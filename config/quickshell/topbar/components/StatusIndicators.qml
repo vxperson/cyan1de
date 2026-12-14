@@ -61,6 +61,29 @@ Flow {
         }
     }
 
+    Item {
+        id: controllerChip
+        visible: ControllerState.connected
+        width: 26
+        height: 26
+
+        Rectangle {
+            anchors.fill: parent
+            radius: Theme.controlRadiusFor(width, height)
+            color: Theme.barActive
+            border.width: 1
+            border.color: Theme.barBorder
+        }
+
+        Text {
+            anchors.centerIn: parent
+            text: "\uf11b"
+            font.family: Theme.mono
+            font.pixelSize: 14
+            color: Theme.barInk
+        }
+    }
+
     // Flow pins raw children to the cluster's leading edge, so give the
     // separator a full-height slot and centre the rule inside it.
     Item {

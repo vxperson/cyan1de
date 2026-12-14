@@ -80,7 +80,46 @@ ShellRoot {
             // Keep window geometry fresh for maximized-game detection. The
             // event socket can freeze, and Hyprland does not signal every move.
             Hyprland.refreshToplevels();
+
+            // Tray icons, transient status chips and screen size all affect
+            // whether the action section needs its overflow menu.
+            for (let i = 0; i < root.bars.length; i++)
+                root.bars[i].refreshActionOverflow();
         }
+    }
+
+    // Controller hotplug does not emit a QML signal. Watch udev for joystick
+    // events so the status chip changes on the same event that creates the
+    // device node, without grabbing the controller.
+    Process {
+        id: controllerMonitor
+        command: ["stdbuf", "-oL", "udevadm", "monitor",
+            "--subsystem-match=input", "--property"]
+
+        stdout: SplitParser {
+            onRead: function (line) {
+                if (line.indexOf("joystick") >= 0
+                    || line.indexOf("/js") >= 0
+                    || line.indexOf("ID_INPUT_JOYSTICK") >= 0)
+                    ControllerState.refresh();
+            }
+        }
+
+        onExited: controllerRestartTimer.start()
+    }
+
+    Timer {
+        id: controllerRestartTimer
+        interval: 1000
+        onTriggered: controllerMonitor.running = true
+    }
+
+    // Cheap fallback for events emitted before the monitor starts.
+    Timer {
+        interval: 500
+        repeat: true
+        running: true
+        onTriggered: ControllerState.refresh()
     }
 
     // The rolling replay buffer is a detached process so it survives bar
@@ -138,6 +177,8 @@ ShellRoot {
         Quickshell.execDetached([root.replayScript, "ensure"]);
         ReplayState.refresh();
         IdleState.refresh();
+        ControllerState.refresh();
+        controllerMonitor.running = true;
     }
 
     readonly property var panelScreens: {

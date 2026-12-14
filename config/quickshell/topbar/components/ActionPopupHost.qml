@@ -27,13 +27,20 @@ PopupWindow {
 
     anchor.window: bar
     anchor.rect.x: bar ? bar.actionPopupX(width) : 0
-    anchor.rect.y: bar ? bar.actionPopupY(height) : 0
+    // The overflow dropdown opens after the action icons instead of centred on
+    // them, which keeps it clear of the clock on a portrait bar.
+    anchor.rect.y: bar
+        ? (host.activeContent && host.activeContent.actionKey === "overflow"
+            ? bar.overflowPopupY(height)
+            : bar.actionPopupY(height))
+        : 0
 
     property string activeKey: ""
     property var activeContent: null
 
     readonly property var contentKeys: [
-        "bluetooth", "network", "volume", "brightness", "battery", "power"
+        "bluetooth", "network", "volume", "brightness", "battery", "power",
+        "overflow"
     ]
 
     // SUPER + A follows the bar's visual action order. Battery is skipped on
@@ -53,6 +60,7 @@ PopupWindow {
     readonly property var networkPopup: networkLoader.item
     readonly property var batteryPopup: batteryLoader.item
     readonly property var powerPopup: powerLoader.item
+    readonly property var overflowPopup: overflowLoader.item
 
     // Every panel is loaded and stays at the same fixed position. Only one is
     // visible at a time; the rounded popup frame itself never moves.
@@ -104,6 +112,17 @@ PopupWindow {
         onLoaded: item.host = host
     }
 
+    // The overflow dropdown shares this window with the action panels. A
+    // separate popup window mapped on click cleared the bar's focus grab and
+    // dismissed the menu as soon as it appeared.
+    Loader {
+        id: overflowLoader
+        source: "ActionOverflowPopup.qml"
+        active: true
+        anchors.fill: parent
+        onLoaded: item.host = host
+    }
+
     function contentFor(key) {
         if (key === "volume") return volumeLoader.item;
         if (key === "brightness") return brightnessLoader.item;
@@ -111,6 +130,7 @@ PopupWindow {
         if (key === "network") return networkLoader.item;
         if (key === "battery") return batteryLoader.item;
         if (key === "power") return powerLoader.item;
+        if (key === "overflow") return overflowLoader.item;
         return null;
     }
 

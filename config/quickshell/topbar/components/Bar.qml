@@ -19,6 +19,15 @@ PanelWindow {
     property var activePopup: null
     property bool switchingPopup: false
 
+    // A freshly mapped popup can briefly clear the Hyprland focus grab. Ignore
+    // that transition so the menu is not dismissed on the same click that
+    // opens it, while still allowing normal outside-click dismissal later.
+    Timer {
+        id: popupSwitchGuard
+        interval: 180
+        onTriggered: bar.switchingPopup = false
+    }
+
     // HyprlandFocusGrab routes popup keys to this bar. The popup windows stay
     // focusable by pointer, so keyboard navigation is dispatched from here
     // instead of giving the popups an xdg keyboard grab that swallowed clicks.
@@ -50,6 +59,7 @@ PanelWindow {
     readonly property var networkPopup: actionPopupHost.networkPopup
     readonly property var batteryPopup: actionPopupHost.batteryPopup
     readonly property var powerPopup: actionPopupHost.powerPopup
+    readonly property var overflowPopup: actionPopupHost.overflowPopup
 
     readonly property string notificationHistoryPath: Quickshell.env("HOME")
         + "/.config/quickshell/notification-history.json"
@@ -120,6 +130,7 @@ PanelWindow {
         bar.islandReveal = bar.islandRevealed ? 1 : 0;
         if (bar.shellRoot)
             bar.shellRoot.registerBar(bar);
+        Qt.callLater(function () { bar.refreshActionOverflow(); });
     }
 
     Component.onDestruction: {
@@ -232,7 +243,17 @@ PanelWindow {
     // not break its popup anchor.
     property var elementButtons: ({})
     readonly property var actionElementKeys: ["bluetooth", "network", "volume",
-        "brightness", "battery", "power"]
+        "brightness", "battery", "power", "overflow"]
+
+    // The action section can outgrow a narrow screen edge. These are calculated
+    // from offscreen measurements so sectionElements() never depends on the
+    // size of the Flow it is directly feeding (which would create a loop).
+    property bool measureOnly: false
+    property var rightBaseKeys: []
+    property var rightMeasuredKeys: []
+    property var rightVisibleKeys: []
+    property var overflowKeys: []
+    property bool overflowActive: false
 
     screen: modelData
 
@@ -364,9 +385,10 @@ PanelWindow {
             return;
         }
 
-        // Changing the focus-grab window list can briefly clear the grab. Keep
-        // that from closing the popup we are switching to.
+        // Mapping or changing a popup can briefly clear the focus grab. Keep
+        // that from closing the popup we are opening.
         switchingPopup = true;
+        popupSwitchGuard.restart();
         const fromKey = bar.popupActionKey(activePopup);
         const toKey = bar.popupActionKey(popup);
 
@@ -380,7 +402,6 @@ PanelWindow {
             popup.open();
         }
         popupKeySink.forceActiveFocus(Qt.PopupFocusReason);
-        Qt.callLater(function () { bar.switchingPopup = false; });
     }
 
     function closePopup() {
@@ -429,6 +450,214 @@ PanelWindow {
         return margin + f * span;
     }
 
+    function sameKeys(first, second) {
+        const a = first || [];
+        const b = second || [];
+        if (a.length !== b.length)
+            return false;
+        for (let i = 0; i < a.length; i++) {
+            if (a[i] !== b[i])
+                return false;
+        }
+        return true;
+    }
+
+    function baseRightKeys() {
+        const layout = Theme.elementLayout || ({});
+        const list = layout.right || [];
+        const out = [];
+        for (let i = 0; i < list.length; i++) {
+            const key = list[i];
+            if (bar.elementVisible(key) && out.indexOf(key) < 0)
+                out.push(key);
+        }
+        return out;
+    }
+
+    function statusAxisSize() {
+        if (!bar.elementVisible("status"))
+            return 0;
+
+        let count = 0;
+        let total = 0;
+        function add(size, slots) {
+            total += size * slots;
+            count += slots;
+        }
+
+        if (RecordingState.active)
+            add(bar.vertical ? 44 : 62, 1);
+        if (RecordingState.active && ReplayState.active)
+            add(1, 1);
+        if (ReplayState.active)
+            add(bar.vertical ? 44 : 62, 1);
+        if (IdleState.active)
+            add(26, 1);
+        if (ControllerState.connected)
+            add(26, 1);
+        if (bar.statusHasTrailing() && count > 0)
+            add(1, 1);
+
+        return total + Math.max(0, count - 1) * 2;
+    }
+
+    function trayAxisSize() {
+        if (!bar.elementVisible("tray"))
+            return 0;
+        const count = SystemTray.items.values.length;
+        return count > 0 ? count * 24 + 1 : 0;
+    }
+
+    function measuredAxisSize(item) {
+        return bar.vertical ? item.implicitHeight : item.implicitWidth;
+    }
+
+    function availableRightSize() {
+        const s = bar.screen;
+        const axis = bar.vertical
+            ? (s ? s.height : bar.height)
+            : (s ? s.width : bar.width);
+        const margin = (bar.cornersAttached ? 0 : Theme.sideMargin)
+            + bar.contentInset;
+        const centerSize = bar.vertical
+            ? centerContent.implicitHeight
+            : centerContent.implicitWidth;
+
+        let centerEnd;
+        if (bar.island) {
+            // The island is sized from its sections, so use its saved fraction
+            // instead of reading a position that depends on the action section.
+            const f = Math.min(1, Math.max(0, Theme.pillCenter));
+            centerEnd = f * Math.max(0, axis - centerSize) + centerSize;
+        } else {
+            centerEnd = (bar.vertical ? centerContent.y : centerContent.x)
+                + centerSize;
+        }
+        return Math.max(0, axis - margin - centerEnd - bar.sectionGap);
+    }
+
+    // Update offscreen measurements first, then calculate in a later frame so
+    // the Loader-created children have their final implicit sizes.
+    function refreshActionOverflow() {
+        const keys = bar.baseRightKeys();
+        if (!bar.sameKeys(keys, bar.rightBaseKeys)) {
+            const measured = [];
+            for (let i = 0; i < keys.length; i++) {
+                if (keys[i] !== "tray" && keys[i] !== "status")
+                    measured.push(keys[i]);
+            }
+
+            bar.measureOnly = true;
+            fullMeasureRepeater.model = measured;
+            bar.measureOnly = false;
+
+            bar.rightBaseKeys = keys;
+            bar.rightMeasuredKeys = measured;
+            Qt.callLater(function () { bar.measureActionOverflow(); });
+            return;
+        }
+        bar.measureActionOverflow();
+    }
+
+    function measureActionOverflow() {
+        const keys = bar.rightBaseKeys || [];
+        const sizes = [];
+        const spacing = 2;
+
+        for (let i = 0; i < keys.length; i++) {
+            if (keys[i] === "tray") {
+                sizes.push(bar.trayAxisSize());
+                continue;
+            }
+            if (keys[i] === "status") {
+                sizes.push(bar.statusAxisSize());
+                continue;
+            }
+
+            const index = bar.rightMeasuredKeys.indexOf(keys[i]);
+            const loader = index >= 0 ? fullMeasureRepeater.itemAt(index) : null;
+            sizes.push(loader && loader.item
+                ? bar.measuredAxisSize(loader.item) : 26);
+        }
+
+        let full = Math.max(0, keys.length - 1) * spacing;
+        for (let i = 0; i < sizes.length; i++)
+            full += sizes[i];
+
+        const available = bar.availableRightSize();
+        let visible = keys.slice();
+        let hidden = [];
+        let active = false;
+
+        if (full > available && keys.length > 0) {
+            const moreSize = Math.max(26, bar.measuredAxisSize(overflowProbe));
+            let drop = 0;
+            for (; drop < keys.length; drop++) {
+                let candidate = moreSize;
+                const remaining = keys.length - drop - 1;
+                if (remaining > 0) {
+                    for (let i = drop + 1; i < keys.length; i++)
+                        candidate += sizes[i];
+                    candidate += remaining * spacing;
+                }
+                if (candidate <= available)
+                    break;
+            }
+
+            hidden = keys.slice(0, drop);
+            visible = keys.slice(drop);
+            active = true;
+        }
+
+        if (!bar.sameKeys(visible, bar.rightVisibleKeys)
+            || !bar.sameKeys(hidden, bar.overflowKeys)
+            || active !== bar.overflowActive) {
+            bar.rightVisibleKeys = visible;
+            bar.overflowKeys = hidden;
+            bar.overflowActive = active;
+        }
+    }
+
+    function overflowIcon(key) {
+        switch (key) {
+            case "tray": return "󰀻";
+            case "status": return "󰅶";
+            case "bluetooth": return bar.bluetoothIcon();
+            case "network": return bar.networkIcon;
+            case "volume": return bar.volumeIcon();
+            case "brightness": return "󰃠";
+            case "battery": return bar.batteryIcon();
+            case "power": return "⏻";
+        }
+        return "";
+    }
+
+    function overflowLabel(key) {
+        switch (key) {
+            case "tray": return "System tray";
+            case "status": return "Status";
+            case "bluetooth": return "Bluetooth";
+            case "network": return "Network";
+            case "volume": return "Volume";
+            case "brightness": return "Brightness";
+            case "battery": return "Battery";
+            case "power": return "Power";
+        }
+        return key;
+    }
+
+    function activateOverflowKey(key) {
+        switch (key) {
+            case "bluetooth": bar.togglePopup(bluetoothPopup); break;
+            case "network": bar.togglePopup(networkPopup); break;
+            case "volume": bar.togglePopup(volumePopup); break;
+            case "brightness": bar.togglePopup(brightnessPopup); break;
+            case "battery": bar.togglePopup(batteryPopup); break;
+            case "power": bar.togglePopup(powerPopup); break;
+            default: break;
+        }
+    }
+
     // Elements can be reassigned to any section from the Appearance preview.
     // A section is only laid out when at least one of its elements is usable.
     function elementVisible(key) {
@@ -439,10 +668,11 @@ PanelWindow {
             case "tray": return Theme.showTray && SystemTray.items.values.length > 0;
             case "bluetooth": return Theme.showBluetooth;
             // One status slot before Bluetooth. All active symbols are drawn
-            // together: replay, recording, and the idle inhibitor.
+            // together: replay, recording, the idle inhibitor and any game
+            // controller that is currently plugged in.
             case "status":
                 return RecordingState.active || ReplayState.active
-                    || IdleState.active;
+                    || IdleState.active || ControllerState.connected;
             case "network": return Theme.showNetwork;
             case "volume": return Theme.showVolume;
             case "brightness":
@@ -457,6 +687,11 @@ PanelWindow {
     }
 
     function sectionElements(which) {
+        if (which === "right" && bar.overflowActive) {
+            const visible = bar.rightVisibleKeys || [];
+            return ["overflow"].concat(visible);
+        }
+
         const layout = Theme.elementLayout || ({});
         const list = layout[which] || [];
         const out = [];
@@ -507,6 +742,7 @@ PanelWindow {
         if (key === "tray") return trayComponent;
         if (key === "bluetooth") return bluetoothComponent;
         if (key === "status") return statusComponent;
+        if (key === "overflow") return overflowComponent;
         if (key === "network") return networkComponent;
         if (key === "volume") return volumeComponent;
         if (key === "brightness") return brightnessComponent;
@@ -516,7 +752,7 @@ PanelWindow {
     }
 
     function registerElement(key, item) {
-        if (!item) return;
+        if (!item || bar.measureOnly) return;
         const next = {};
         for (const k in elementButtons) next[k] = elementButtons[k];
         next[key] = item;
@@ -524,7 +760,7 @@ PanelWindow {
     }
 
     function unregisterElement(key, item) {
-        if (elementButtons[key] !== item) return;
+        if (bar.measureOnly || elementButtons[key] !== item) return;
         const next = {};
         for (const k in elementButtons) {
             if (k !== key) next[k] = elementButtons[k];
@@ -753,6 +989,45 @@ PanelWindow {
         return Math.round(y);
     }
 
+    // End of the visible action icons along the bar's long axis. The overflow
+    // dropdown hangs off this edge so it never sits on top of the clock.
+    function actionSectionEnd() {
+        let end = -Infinity;
+        for (let i = 0; i < bar.actionElementKeys.length; i++) {
+            const item = bar.elementButton(bar.actionElementKeys[i]);
+            if (!item || !item.visible)
+                continue;
+            const p = item.mapToItem(bar.contentItem, 0, 0);
+            const edge = bar.vertical ? p.y + item.height : p.x + item.width;
+            end = Math.max(end, edge);
+        }
+
+        if (end === -Infinity) {
+            const p = rightContent.mapToItem(bar.contentItem, 0, 0);
+            end = bar.vertical ? p.y + rightContent.implicitHeight
+                               : p.x + rightContent.implicitWidth;
+        }
+        return end;
+    }
+
+    function overflowPopupY(popupHeight) {
+        if (!bar.vertical)
+            return bar.actionPopupY(popupHeight);
+
+        let y = bar.actionSectionEnd() + 2;
+        const screenObj = bar.screen;
+        if (screenObj) {
+            const min = 8 - bar.screenOriginY;
+            const max = screenObj.height - popupHeight - 8 - bar.screenOriginY;
+            y = min <= max
+                ? Math.max(min, Math.min(y, max))
+                : (screenObj.height - popupHeight) / 2 - bar.screenOriginY;
+        } else {
+            y = Math.min(y, bar.height - popupHeight - 8);
+        }
+        return Math.round(Math.max(0, y));
+    }
+
     function signalIcon(strength) {
         if (strength > 75) return "󰤨";
         if (strength > 50) return "󰤥";
@@ -966,6 +1241,35 @@ PanelWindow {
             model: bar.sectionElements("right")
             delegate: Loader { sourceComponent: bar.componentFor(modelData) }
         }
+    }
+
+    // Offscreen copies used only to measure the full action section. Keeping
+    // these separate lets the visible section shrink without a binding loop.
+    Flow {
+        id: fullMeasure
+        flow: bar.vertical ? Flow.TopToBottom : Flow.LeftToRight
+        spacing: 2
+        x: -10000
+        y: -10000
+        opacity: 0
+        enabled: false
+
+        Repeater {
+            id: fullMeasureRepeater
+            model: []
+            delegate: Loader { sourceComponent: bar.componentFor(modelData) }
+        }
+    }
+
+    BarButton {
+        id: overflowProbe
+        vertical: bar.vertical
+        icon: "⋯"
+        label: ""
+        x: -10000
+        y: -10000
+        opacity: 0
+        enabled: false
     }
 
     // ---- Element components --------------------------------------------
@@ -1342,6 +1646,24 @@ PanelWindow {
 
                 onClicked: bar.togglePopup(powerPopup)
             }
+        }
+    }
+
+    Component {
+        id: overflowComponent
+
+        BarButton {
+            id: overflowBtn
+            vertical: bar.vertical
+            active: overflowPopup && overflowPopup.visible
+
+            icon: "⋯"
+            tooltip: "More actions"
+
+            Component.onCompleted: bar.registerElement("overflow", overflowBtn)
+            Component.onDestruction: bar.unregisterElement("overflow", overflowBtn)
+
+            onClicked: bar.togglePopup(overflowPopup)
         }
     }
 
