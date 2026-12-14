@@ -375,7 +375,13 @@ Rectangle {
 
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
             || event.key === Qt.Key_Space) {
-            root.activateFocused();
+            const item = root.focusedItem();
+            if (item && typeof item.keyboardPress === "function") {
+                if (!event.isAutoRepeat)
+                    item.keyboardPress();
+            } else if (!event.isAutoRepeat) {
+                root.activateFocused();
+            }
             event.accepted = true;
             return;
         }
@@ -396,8 +402,29 @@ Rectangle {
         }
     }
 
+    function handleKeyRelease(event) {
+        if (!root.keyboardNavigation || root.keyboardPassthrough
+            || event.accepted)
+            return;
+        if (root.isTextEntry(root.focusedItem()))
+            return;
+        if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter
+            && event.key !== Qt.Key_Space)
+            return;
+        if (!event.isAutoRepeat) {
+            const item = root.focusedItem();
+            if (item && typeof item.keyboardRelease === "function")
+                item.keyboardRelease();
+        }
+        event.accepted = true;
+    }
+
     Keys.onPressed: function (event) {
         root.handleKey(event);
+    }
+
+    Keys.onReleased: function (event) {
+        root.handleKeyRelease(event);
     }
 
     // Wait for the frame to finish opening before rebuilding keyboard focus.

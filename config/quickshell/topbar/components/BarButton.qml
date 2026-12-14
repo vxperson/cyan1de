@@ -14,6 +14,20 @@ Item {
     property bool vertical: false
     property string tooltip: ""
     property real press: 0
+    // Optional animated status renderer. The default glyph Text remains in the
+    // tree for sizing/center metrics, so layout stays identical across states.
+    property string iconKind: ""
+    property bool iconOn: false
+    property bool iconConnected: false
+    property bool iconBusy: false
+    property bool iconMuted: false
+    property bool iconCharging: false
+    property bool iconLow: false
+    property real iconValue: 0
+    property real iconStrength: 0
+    property string iconMode: ""
+    property bool animationsActive: true
+    readonly property bool customIcon: root.iconKind !== ""
     readonly property Item activeIconItem: root.vertical ? verticalIcon : horizontalIcon
 
     FontMetrics {
@@ -49,6 +63,18 @@ Item {
     }
 
     function iconVisualWidth() {
+        if (root.customIcon) {
+            switch (root.iconKind) {
+            case "bluetooth": return 12;
+            case "network":
+                return root.iconMode === "ethernet" ? 14 : 15;
+            case "volume": return 14;
+            case "brightness": return 15;
+            case "battery": return 16;
+            case "power": return 13;
+            default: return 14;
+            }
+        }
         const target = root.activeIconItem;
         const ink = iconMetrics.tightBoundingRect(root.icon);
         if (ink.width > 0)
@@ -108,7 +134,8 @@ Item {
         visible: !root.vertical
         anchors.centerIn: parent
         spacing: ((root.icon !== "" && root.badgeText === "")
-                    || root.badgeText !== "") && root.label !== "" ? 6 : 0
+                    || root.badgeText !== "") && root.label !== ""
+            ? (root.customIcon ? 8 : 6) : 0
 
         Behavior on spacing {
             NumberAnimation {
@@ -218,7 +245,7 @@ Item {
 
             Text {
                 id: horizontalIcon
-                visible: root.icon !== "" && root.badgeText === ""
+                visible: !root.customIcon && root.icon !== "" && root.badgeText === ""
                 text: root.icon
                 font.family: Theme.iconFont
                 font.pixelSize: Theme.iconSize + 1
@@ -227,6 +254,28 @@ Item {
                 y: root.iconYFor(horizontalIcon, horizontalIconBox.height)
 
                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            }
+
+            AnimatedStatusIcon {
+                id: horizontalStatusIcon
+                anchors.fill: parent
+                visible: root.customIcon && root.icon !== ""
+                    && root.badgeText === "" && !root.vertical
+                kind: root.iconKind
+                glyph: root.icon
+                vertical: false
+                animationsActive: root.animationsActive
+                iconOn: root.iconOn
+                iconConnected: root.iconConnected
+                iconBusy: root.iconBusy
+                iconMuted: root.iconMuted
+                iconCharging: root.iconCharging
+                iconLow: root.iconLow
+                iconValue: root.iconValue
+                iconStrength: root.iconStrength
+                iconMode: root.iconMode
+                iconHovered: mouse.containsMouse
+                iconPressed: mouse.containsPress
             }
         }
 
@@ -326,7 +375,8 @@ Item {
 
     Text {
         id: verticalIcon
-        visible: root.vertical && root.icon !== "" && root.badgeText === ""
+        visible: !root.customIcon && root.vertical && root.icon !== ""
+            && root.badgeText === ""
         text: root.icon
         font.family: Theme.iconFont
         font.pixelSize: Theme.iconSize + 1
@@ -335,6 +385,28 @@ Item {
         y: root.iconYFor(verticalIcon, 26)
 
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+    }
+
+    AnimatedStatusIcon {
+        id: verticalStatusIcon
+        anchors.fill: parent
+        visible: root.customIcon && root.vertical && root.icon !== ""
+            && root.badgeText === ""
+        kind: root.iconKind
+        glyph: root.icon
+        vertical: true
+        animationsActive: root.animationsActive
+        iconOn: root.iconOn
+        iconConnected: root.iconConnected
+        iconBusy: root.iconBusy
+        iconMuted: root.iconMuted
+        iconCharging: root.iconCharging
+        iconLow: root.iconLow
+        iconValue: root.iconValue
+        iconStrength: root.iconStrength
+        iconMode: root.iconMode
+        iconHovered: mouse.containsMouse
+        iconPressed: mouse.containsPress
     }
 
     MouseArea {

@@ -10,6 +10,7 @@ singleton IdleState 1.0 IdleState.qml
 singleton ControllerState 1.0 ControllerState.qml
 singleton GameWindows 1.0 GameWindows.qml
 ActionButton 1.0 ActionButton.qml
+AnimatedStatusIcon 1.0 AnimatedStatusIcon.qml
 AttachedPopupShape 1.0 AttachedPopupShape.qml
 ActionOverflowPopup 1.0 ActionOverflowPopup.qml
 ActionPopupHost 1.0 ActionPopupHost.qml

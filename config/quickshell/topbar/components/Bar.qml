@@ -42,6 +42,13 @@ PanelWindow {
                 return;
             popup.popupSurface.handleKey(event);
         }
+
+        Keys.onReleased: function (event) {
+            const popup = bar.activePopup;
+            if (!popup || !popup.popupSurface)
+                return;
+            popup.popupSurface.handleKeyRelease(event);
+        }
     }
 
     // A fixed grab list avoids tearing down and reacquiring the focus grab on
@@ -164,6 +171,8 @@ PanelWindow {
     // display. Fullscreen windows are handled by the workspace check above.
     readonly property bool gameMaximizedHere: GameWindows.maximizedOn(bar.screen)
     readonly property bool hiddenHere: bar.fullscreenHere || bar.gameMaximizedHere
+    // Animated status glyphs stop their optional loops while the bar is hidden.
+    readonly property bool animationsActive: bar.visible && !bar.hiddenHere
 
     onHiddenHereChanged: {
         if (!bar.hiddenHere)
@@ -332,6 +341,43 @@ PanelWindow {
         if (wiredDevice)
             return "Ethernet";
         return "Offline";
+    }
+
+    readonly property string networkMode: {
+        if (connectedNetwork)
+            return "wifi";
+        if (wiredDevice)
+            return "ethernet";
+        return wifiDevice ? "wifi" : "offline";
+    }
+
+    readonly property real networkSignal: connectedNetwork
+        ? connectedNetwork.signalStrength : 0
+
+    readonly property bool networkOn: connectedNetwork !== null
+        || wiredDevice !== null
+        || (wifiDevice !== null && Networking.wifiEnabled)
+
+    readonly property bool networkBusy: {
+        if (wiredDevice !== null && connectedNetwork === null)
+            return false;
+        if (wifiDevice) {
+            if (wifiDevice.state === ConnectionState.Connecting)
+                return true;
+            const list = wifiDevice.networks.values;
+            for (let i = 0; i < list.length; i++) {
+                if (list[i].state === ConnectionState.Connecting)
+                    return true;
+            }
+            if (wifiDevice.scannerEnabled)
+                return true;
+        }
+        const devices = Networking.devices.values;
+        for (let i = 0; i < devices.length; i++) {
+            if (devices[i].state === ConnectionState.Connecting)
+                return true;
+        }
+        return false;
     }
 
     readonly property var battery: UPower.displayDevice
@@ -1257,7 +1303,11 @@ PanelWindow {
         Repeater {
             id: fullMeasureRepeater
             model: []
-            delegate: Loader { sourceComponent: bar.componentFor(modelData) }
+            delegate: Loader {
+                sourceComponent: bar.componentFor(modelData)
+                onLoaded: if (item && "animationsActive" in item)
+                    item.animationsActive = false
+            }
         }
     }
 
@@ -1266,6 +1316,7 @@ PanelWindow {
         vertical: bar.vertical
         icon: "⋯"
         label: ""
+        animationsActive: false
         x: -10000
         y: -10000
         opacity: 0
@@ -1569,6 +1620,12 @@ PanelWindow {
             vertical: bar.vertical
             active: bluetoothPopup.visible
             muted: !bar.btOn && bar.btPrimaryDevice === null
+            animationsActive: bar.animationsActive
+
+            iconKind: "bluetooth"
+            iconOn: bar.btOn
+            iconConnected: bar.btPrimaryDevice !== null
+            iconBusy: !!(bar.btAdapter && bar.btAdapter.discovering)
 
             icon: bar.bluetoothIcon()
             label: bar.bluetoothLabel
@@ -1597,6 +1654,15 @@ PanelWindow {
             externalActiveFill: true
             vertical: bar.vertical
             active: networkPopup.visible
+            animationsActive: bar.animationsActive
+
+            iconKind: "network"
+            iconMode: bar.networkMode
+            iconOn: bar.networkOn
+            iconConnected: bar.connectedNetwork !== null
+                || bar.wiredDevice !== null
+            iconBusy: bar.networkBusy
+            iconStrength: bar.networkSignal
 
             icon: bar.networkIcon
             label: bar.networkLabel
@@ -1616,6 +1682,15 @@ PanelWindow {
             externalActiveFill: true
             vertical: bar.vertical
             active: volumePopup.visible
+            animationsActive: bar.animationsActive
+
+            iconKind: "volume"
+            iconOn: volumePopup.sinkAudio !== null
+            iconConnected: volumePopup.sinkAudio !== null
+            iconMuted: volumePopup.sinkAudio
+                ? volumePopup.sinkAudio.muted : false
+            iconValue: volumePopup.sinkAudio
+                ? volumePopup.sinkAudio.volume : 0
 
             icon: bar.volumeIcon()
             label: volumePopup.sinkAudio
@@ -1637,6 +1712,10 @@ PanelWindow {
             externalActiveFill: true
             vertical: bar.vertical
             active: brightnessPopup.visible
+            animationsActive: bar.animationsActive
+
+            iconKind: "brightness"
+            iconValue: brightnessPopup.percent
 
             icon: "󰃠"
             label: brightnessPopup.percent + "%"
@@ -1656,6 +1735,13 @@ PanelWindow {
             externalActiveFill: true
             vertical: bar.vertical
             active: batteryPopup.visible
+            animationsActive: bar.animationsActive
+
+            iconKind: "battery"
+            iconValue: bar.batteryPercent
+            iconCharging: bar.battery !== null
+                && bar.battery.state === UPowerDeviceState.Charging
+            iconLow: bar.batteryPercent < 20
 
             icon: bar.batteryIcon()
             label: bar.battery && bar.battery.isPresent
@@ -1712,6 +1798,8 @@ PanelWindow {
                 vertical: bar.vertical
                 active: powerPopup.visible
                 externalActiveFill: true
+                animationsActive: bar.animationsActive
+                iconKind: "power"
                 icon: "⏻"
 
                 x: bar.vertical
@@ -2257,12 +2345,8 @@ PanelWindow {
         target: bar.elementButton("clock")
     }
 
-    // ---- Active action indicator -------------------------------------
+    // ---- Active action pill ------------------------------------------
 
-    property rect actionIndicatorRect: Qt.rect(0, 0, 0, 0)
-    property bool actionIndicatorVisible: false
-    property bool actionIndicatorAnimate: false
-    property real actionIndicatorLeftNudge: 1
     property rect actionPillRect: Qt.rect(0, 0, 0, 0)
     property bool actionPillVisible: false
     property bool actionPillAnimate: false
@@ -2271,43 +2355,6 @@ PanelWindow {
         if (!popup || popup === calendarPopup)
             return "";
         return popup.actionKey || "";
-    }
-
-    function actionIndicatorGeometry() {
-        const key = bar.popupActionKey(bar.activePopup);
-        if (!key)
-            return null;
-
-        const item = bar.elementButton(key);
-        if (!item)
-            return null;
-
-        const itemOrigin = item.mapToItem(bar.contentItem, 0, 0);
-        const visual = item.iconVisualWidth();
-        const thickness = Theme.m3Expressive ? 3 : 2;
-
-        if (bar.vertical) {
-            const center = item.mapToItem(bar.contentItem, 0,
-                item.iconVisualCenterY());
-            const length = Math.max(10, visual);
-            return Qt.rect(
-                itemOrigin.x + item.width - thickness - 3,
-                center.y - length / 2,
-                thickness,
-                length
-            );
-        }
-
-        const iconCenter = item.mapToItem(bar.contentItem,
-            item.iconVisualCenterX(), 0);
-        // Keep the underline inside the button's own bounds instead of
-        // anchoring it to the glyph bottom (which protruded below the bar).
-        return Qt.rect(
-            iconCenter.x - visual / 2 - bar.actionIndicatorLeftNudge,
-            itemOrigin.y + item.height - thickness - 3,
-            visual,
-            thickness
-        );
     }
 
     function actionPillGeometry() {
@@ -2341,54 +2388,23 @@ PanelWindow {
         }
     }
 
-    function syncActionIndicator() {
-        const rect = bar.actionIndicatorGeometry();
-        if (!rect) {
-            bar.actionIndicatorVisible = false;
-            bar.actionIndicatorAnimate = false;
-            return;
-        }
-
-        if (!bar.actionIndicatorVisible) {
-            // A freshly opened popup snaps to its icon; only direct icon-to-
-            // icon switches animate the bar across the action section.
-            bar.actionIndicatorAnimate = false;
-            bar.actionIndicatorRect = rect;
-            bar.actionIndicatorVisible = true;
-            Qt.callLater(function () {
-                if (bar.actionIndicatorVisible)
-                    bar.actionIndicatorAnimate = true;
-            });
-        } else {
-            bar.actionIndicatorRect = rect;
-        }
-    }
-
     Connections {
         target: bar
         ignoreUnknownSignals: true
 
         function onActivePopupChanged() {
-            bar.syncActionIndicator();
             bar.syncActionPill();
         }
         function onElementButtonsChanged() {
-            bar.syncActionIndicator();
             bar.syncActionPill();
         }
     }
 
-    onWidthChanged: {
-        bar.syncActionIndicator();
-        bar.syncActionPill();
-    }
-    onHeightChanged: {
-        bar.syncActionIndicator();
-        bar.syncActionPill();
-    }
+    onWidthChanged: bar.syncActionPill()
+    onHeightChanged: bar.syncActionPill()
 
-    // Sliding active-container pill behind the action buttons. Like the
-    // underline it glides between controls when switching popups.
+    // Sliding active-container pill behind the action buttons. It glides
+    // between controls when switching popups.
     Rectangle {
         z: -0.5
         x: bar.actionPillRect.x
@@ -2447,63 +2463,6 @@ PanelWindow {
         }
         Behavior on height {
             enabled: bar.actionPillAnimate
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
-            }
-        }
-    }
-
-    Rectangle {
-        x: bar.actionIndicatorRect.x
-        y: bar.actionIndicatorRect.y
-        width: bar.actionIndicatorRect.width
-        height: bar.actionIndicatorRect.height
-        radius: Math.min(width, height) / 2
-        color: Theme.barInk
-        opacity: bar.actionIndicatorVisible ? 1 : 0
-        z: 2
-
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
-
-        Behavior on x {
-            enabled: bar.actionIndicatorAnimate
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
-            }
-        }
-
-        Behavior on y {
-            enabled: bar.actionIndicatorAnimate
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
-            }
-        }
-
-        Behavior on width {
-            enabled: bar.actionIndicatorAnimate
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
-            }
-        }
-
-        Behavior on height {
-            enabled: bar.actionIndicatorAnimate
             NumberAnimation {
                 duration: Theme.m3Expressive
                     ? Theme.motionSpringFast : Theme.motionBase

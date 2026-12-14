@@ -10,17 +10,19 @@ Item {
     property var host
     property Item target
     property alias popupSurface: surface
-    property string pending: ""
-    property var pendingCommand: null
+    property string holdingAction: ""
+    property bool interactionActive: false
     visible: false
 
+    readonly property bool holdActive: popup.holdingAction !== ""
+
     function prepare() {
-        // ActionButton.visibleChanged handles the stagger when the host maps
-        // this popup; the surface spring reveal handles the container.
+        popup.holdingAction = "";
+        popup.interactionActive = true;
     }
     function cleanup() {
-        pending = "";
-        pendingCommand = null;
+        popup.holdingAction = "";
+        popup.interactionActive = false;
     }
     function open() { if (popup.host) popup.host.openPopup(popup); }
     function close() { if (popup.host) popup.host.closePopup(popup); }
@@ -30,25 +32,13 @@ Item {
         close();
     }
 
-    function request(name, command) {
-        if (pending === name) {
-            pending = "";
-            pendingCommand = null;
-            runNow(command);
-        } else {
-            pending = name;
-            pendingCommand = command;
-            confirmTimer.restart();
-        }
+    function beginHold(key) {
+        popup.holdingAction = key;
     }
 
-    Timer {
-        id: confirmTimer
-        interval: 3000
-        onTriggered: {
-            popup.pending = "";
-            popup.pendingCommand = null;
-        }
+    function endHold(key) {
+        if (popup.holdingAction === key)
+            popup.holdingAction = "";
     }
 
     PopupSurface {
@@ -81,11 +71,12 @@ Item {
             Item { Layout.fillWidth: true }
 
             Text {
-                visible: popup.pending !== ""
-                text: "Click again to confirm"
+                text: popup.holdActive ? "Hold to confirm…" : "Hold to confirm"
                 font.family: Theme.mono
                 font.pixelSize: 9
-                color: Theme.yellow
+                color: popup.holdActive ? Theme.yellow : Theme.subtext
+
+                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
             }
         }
 
@@ -108,7 +99,13 @@ Item {
                 icon: "󰌾"
                 label: "Lock"
                 accent: Theme.accent
-                onClicked: popup.runNow([Quickshell.env("HOME") + "/.config/quickshell/lockscreen/lock.sh"])
+                holdToConfirm: true
+                holdEnabled: popup.interactionActive
+                onHoldStarted: popup.beginHold("lock")
+                onHoldEnded: popup.endHold("lock")
+                onHoldCompleted: popup.runNow([
+                    Quickshell.env("HOME") + "/.config/quickshell/lockscreen/lock.sh"
+                ])
             }
 
             ActionButton {
@@ -118,29 +115,43 @@ Item {
                 icon: "󰒲"
                 label: "Suspend"
                 accent: Theme.mauve
-                onClicked: popup.runNow(["systemctl", "suspend"])
+                holdToConfirm: true
+                holdEnabled: popup.interactionActive
+                onHoldStarted: popup.beginHold("suspend")
+                onHoldEnded: popup.endHold("suspend")
+                onHoldCompleted: popup.runNow(["systemctl", "suspend"])
             }
 
             ActionButton {
+                id: logoutBtn
                 entranceEnabled: true
                 entranceIndex: 2
                 Layout.fillWidth: true
                 icon: "󰍃"
-                label: popup.pending === "logout" ? "Confirm?" : "Log out"
-                accent: popup.pending === "logout" ? Theme.red : Theme.yellow
-                danger: popup.pending === "logout"
-                onClicked: popup.request("logout", ["hyprctl", "dispatch", "exit"])
+                label: "Log out"
+                accent: popup.holdingAction === "logout" ? Theme.red : Theme.yellow
+                danger: popup.holdingAction === "logout"
+                holdToConfirm: true
+                holdEnabled: popup.interactionActive
+                onHoldStarted: popup.beginHold("logout")
+                onHoldEnded: popup.endHold("logout")
+                onHoldCompleted: popup.runNow(["hyprctl", "dispatch", "exit"])
             }
 
             ActionButton {
+                id: rebootBtn
                 entranceEnabled: true
                 entranceIndex: 3
                 Layout.fillWidth: true
                 icon: "󰜉"
-                label: popup.pending === "reboot" ? "Confirm?" : "Reboot"
-                accent: popup.pending === "reboot" ? Theme.red : Theme.yellow
-                danger: popup.pending === "reboot"
-                onClicked: popup.request("reboot", ["systemctl", "reboot"])
+                label: "Reboot"
+                accent: popup.holdingAction === "reboot" ? Theme.red : Theme.yellow
+                danger: popup.holdingAction === "reboot"
+                holdToConfirm: true
+                holdEnabled: popup.interactionActive
+                onHoldStarted: popup.beginHold("reboot")
+                onHoldEnded: popup.endHold("reboot")
+                onHoldCompleted: popup.runNow(["systemctl", "reboot"])
             }
 
             ActionButton {
@@ -149,10 +160,14 @@ Item {
                 Layout.fillWidth: true
                 Layout.columnSpan: 2
                 icon: "󰐥"
-                label: popup.pending === "shutdown" ? "Confirm?" : "Shut down"
+                label: "Shut down"
                 accent: Theme.red
-                danger: popup.pending === "shutdown"
-                onClicked: popup.request("shutdown", ["systemctl", "poweroff"])
+                danger: true
+                holdToConfirm: true
+                holdEnabled: popup.interactionActive
+                onHoldStarted: popup.beginHold("shutdown")
+                onHoldEnded: popup.endHold("shutdown")
+                onHoldCompleted: popup.runNow(["systemctl", "poweroff"])
             }
         }
     }
