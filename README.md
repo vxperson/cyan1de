@@ -23,7 +23,7 @@ The shipped defaults use JetBrainsMono Nerd Font, a dark surface palette, and a 
 - Notification banners with hover pause, history, low-battery warnings, and configurable placement
 - Single-line OSD for volume, brightness, keyboard brightness, and night light
 - App launcher with application, file, calculator, and web-search actions
-- Package store for pacman, AUR and Flatpak with Browse, Installed and Settings views
+- Package store for pacman, AUR and Flathub with Browse, Installed, Updates and Settings views
 - Emoji picker with search, clipboard history, and paste
 - Lockscreen with a crash watchdog
 - Graphical settings app that rewrites the managed Hyprland Lua files
@@ -234,19 +234,17 @@ Hand-edited files that Settings does not rewrite:
 
 ## Store
 
-Open the store with **Super + Shift + P** or the **cyan1de Store** launcher entry.
+Open the store with **Super + Shift + P** or the **cyan1de Store** launcher entry. One search surface covers the Arch repositories (`core`, `extra`, `multilib`), the AUR and Flathub.
 
-- **Browse** shows popular packages before you search, then searches pacman,
-  AUR and Flathub together.
-- **Installed** lists GUI packages from pacman/AUR and Flatpak apps. Removal
-  asks for a second click.
-- **Settings** toggles each source, chooses the AUR helper and Flatpak scope,
-  refreshes package databases and adds the Flathub remote.
+- **Search** every source at once, with `All / core / extra / multilib / AUR / Flathub` chips, relevance/popularity/name sorting, and debounced incremental results. Press `/` or `Ctrl + F` to focus the search field and `Esc` to step back.
+- **Browse** featured picks when the search box is empty, with package icons, repo badges and thumbnails. Open a card for the detail drawer with the full description, version, maintainer, licenses, screenshots and Install/Update/Remove/Launch actions.
+- **Installed** and **Updates** views list pacman, AUR and Flatpak packages, with confirmation before removal.
+- **Settings** shows repository health (sync status and package counts), source toggles, AUR helper selection, Flatpak scope, and elevation mode.
+- Package actions run in the background and stream their output into a console panel, so the window never blocks. Exit status is reported when the operation finishes.
 
-pacman installs ask for the password inside the store and run `sudo`. AUR
-installs run inside the store with `yay` or `paru`; without a helper the
-store falls back to `git clone` + `makepkg -si`. Flatpak installs are per-user
-by default.
+Elevated actions prefer passwordless `sudo`, then polkit, then a sudo password dialog. The password is passed over stdin and never written to disk or the process list. AUR installs use `yay` or `paru`; without a helper the store falls back to `git clone` + `makepkg -si`. Flatpak installs are per-user by default. When `multilib` is disabled in `/etc/pacman.conf`, the store explains how to enable it instead of failing silently.
+
+Icons and screenshots are cached under `~/.cache/cyan1de/store/` (or `$XDG_CACHE_HOME/cyan1de/store/`).
 
 ![cyan1de Store](demopics/store.png)
 
@@ -346,6 +344,8 @@ cyan1de/
 ├── README.md
 ├── demopics/
 └── config/
+    ├── applications/
+    │   └── cyan1de-store.desktop
     ├── hypr/
     │   ├── hypridle.conf
     │   ├── hyprland.lua
@@ -364,12 +364,16 @@ cyan1de/
         ├── power/
         ├── recorder/
         ├── settings/
+        ├── shared/
+        ├── store/
         ├── topbar/
         ├── welcome/
         └── settings.json
 ```
 
-Quickshell runs as separate named sessions: `topbar`, `osd`, `launcher`, `emoji`, `background`, `settings`, `notifications`, and `welcome`, plus the lockscreen watchdog.
+Quickshell runs as separate named sessions: `topbar`, `osd`, `launcher`, `emoji`, `background`, `settings`, `store`, `notifications`, and `welcome`, plus the lockscreen watchdog.
+
+The package store lives in `config/quickshell/store/`: `shell.qml` and its QML components form the UI, while `backend/store.py` answers JSON requests and streams package actions.
 
 ---
 

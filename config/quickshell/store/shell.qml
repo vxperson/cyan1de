@@ -1,98 +1,35 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls.Basic
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "shared"
 
-// cyan1de Store — pacman, AUR and Flatpak in one glass panel.
+// cyan1de package store.
+//
+// One surface over pacman's core/extra/multilib repositories, the AUR and
+// Flathub. The Python backend returns JSON for lists and details and streams
+// JSON lines for package actions, so the UI never blocks on a subprocess.
 ShellRoot {
     id: root
 
     readonly property string home: Quickshell.env("HOME") || ""
-    readonly property string python: "python3"
-    readonly property string backendPath: decodeURIComponent(
-        Qt.resolvedUrl("backend/store.py").toString().replace("file://", ""))
-    readonly property string askpassPath: decodeURIComponent(
-        Qt.resolvedUrl("askpass.sh").toString().replace("file://", ""))
-    readonly property string askpassFile: "/tmp/cyan1de-store-askpass"
+    readonly property string backendPath: {
+        let url = Qt.resolvedUrl("backend/store.py").toString();
+        if (url.indexOf("file://") === 0)
+            url = decodeURIComponent(url.substring(7));
+        return url;
+    }
+    readonly property string cacheRoot:
+        (Quickshell.env("XDG_CACHE_HOME") || (root.home + "/.cache"))
+        + "/cyan1de/store"
 
-    readonly property int baseWidth: 1220
-    readonly property int baseHeight: 780
-    readonly property int sideWidth: 214
-
+    // -----------------------------------------------------------------------
+    // Surface state
+    // -----------------------------------------------------------------------
     property bool shown: false
     property bool closing: false
     property real reveal: 0
-    property int page: 0
-    property int previousPage: 0
-    property bool swappingPages: false
-    property bool navHighlightAnimate: false
-    property rect navHighlightRect: Qt.rect(0, 0, 0, 0)
-    property bool authViaAskpass: false
-    property string query: ""
-    property string inputText: ""
-    property string filter: "all"
-    property var apps: []
-    property var installed: []
-    property var selected: null
-    property var storeSettings: ({ sources: { pacman: true, aur: true, flatpak: true },
-        aurHelper: "auto", flatpakScope: "user", flatpakRemote: "flathub" })
-    property var tools: ({})
-    property bool loading: false
-    property bool searching: false
-    property string status: ""
-    property bool statusError: false
-    property string logText: ""
-    property bool actionRunning: false
-    property string actionKind: ""
-    property string actionId: ""
-    property string removeConfirm: ""
-    property string searchSent: ""
-    property string pendingSelect: ""
-    property string actionSource: ""
-    property bool authOpen: false
-    property string authPassword: ""
-    property string authPrompt: ""
-    property var authCommand: []
-    property string authKind: ""
-    property string authTarget: ""
-    property string authSource: ""
-
-    readonly property var navItems: [
-        { icon: "󰀻", label: "Browse", page: 0 },
-        { icon: "󰄬", label: "Installed", page: 1 },
-        { icon: "󰒓", label: "Settings", page: 2 }
-    ]
-
-    readonly property var filterItems: {
-        const sources = root.storeSettings.sources || ({});
-        const items = [{ id: "all", label: "All" }];
-        if (sources.pacman !== false) items.push({ id: "pacman", label: "Official" });
-        if (sources.aur !== false) items.push({ id: "aur", label: "AUR" });
-        if (sources.flatpak !== false) items.push({ id: "flatpak", label: "Flatpak" });
-        return items;
-    }
-
-    readonly property var visibleApps: {
-        const list = root.apps || [];
-        if (root.filter === "all") return list;
-        return list.filter(function (app) { return app.source === root.filter; });
-    }
-
-    readonly property var visibleInstalled: {
-        const list = root.installed || [];
-        const term = root.query.trim().toLowerCase();
-        if (!term) return list;
-        return list.filter(function (app) {
-            return (app.name || "").toLowerCase().indexOf(term) >= 0
-                || (app.id || "").toLowerCase().indexOf(term) >= 0;
-        });
-    }
-
-    readonly property bool canAur: (root.tools.aurMode || root.tools.aurHelper || "").length > 0
-    readonly property bool canFlatpak: (root.tools.flatpak || "").length > 0
 
     Behavior on reveal {
         NumberAnimation {
@@ -100,69 +37,703 @@ ShellRoot {
             easing.type: Easing.OutCubic
         }
     }
+    property string view: "browse"
+    property string query: ""
+    property string filter: "all"
+    property string sortMode: "relevance"
+    property int selected: 0
 
-    function syncNavHighlight() {
-        const item = navRepeater.itemAt(root.page);
-        if (!item) {
-            root.navHighlightRect = Qt.rect(0, 0, 0, 0);
-            return;
-        }
-        const pos = item.mapToItem(navColumn, 0, 0);
-        root.navHighlightRect = Qt.rect(0, pos.y, navColumn.width, item.height);
-        if (!root.navHighlightAnimate) {
-            Qt.callLater(function () { root.navHighlightAnimate = true; });
-        }
+    // -----------------------------------------------------------------------
+    // Data state
+    // -----------------------------------------------------------------------
+    property var apps: []
+    property var featured: []
+    property var installedApps: []
+    property var updates: []
+    property int updateCount: 0
+    property var settings: ({ "sources": {} })
+    property var repos: []
+    property var tools: ({})
+    property bool detected: false
+    property bool detecting: false
+    property bool loading: false
+    property bool installedLoading: false
+    property string errorText: ""
+    property real lastPopularAt: 0
+    property real lastInstalledAt: 0
+    property int searchToken: 0
+
+    // -----------------------------------------------------------------------
+    // Detail drawer
+    // -----------------------------------------------------------------------
+    property var detail: null
+    property bool detailLoading: false
+    property bool detailOpen: false
+    property int detailToken: 0
+
+    // -----------------------------------------------------------------------
+    // Operations
+    // -----------------------------------------------------------------------
+    property bool consoleOpen: false
+    property string consoleTitle: ""
+    property string actionStatus: ""
+    property string actionKind: ""
+    property var actionApp: null
+    property bool actionRunning: false
+    property bool actionDone: false
+    property bool actionOk: false
+    property bool actionFinalized: false
+    property int actionProgress: -1
+    property int actionExitCode: 0
+    property var logs: []
+
+    // -----------------------------------------------------------------------
+    // Dialogs
+    // -----------------------------------------------------------------------
+    property bool confirmOpen: false
+    property string confirmKind: ""
+    property var confirmApp: null
+    property bool passwordOpen: false
+    property string passwordText: ""
+    property var pendingAction: null
+    property string passwordError: ""
+
+    // -----------------------------------------------------------------------
+    // Toast
+    // -----------------------------------------------------------------------
+    property string toastText: ""
+    property string toastKind: "info"
+    property bool toastShown: false
+
+    // -----------------------------------------------------------------------
+    // Helpers
+    // -----------------------------------------------------------------------
+    readonly property var filterOptions: [
+        { "value": "all", "label": "All" },
+        { "value": "core", "label": "core" },
+        { "value": "extra", "label": "extra" },
+        { "value": "multilib", "label": "multilib" },
+        { "value": "aur", "label": "AUR" },
+        { "value": "flathub", "label": "Flathub" }
+    ]
+    readonly property var sortOptions: [
+        { "value": "relevance", "label": "Relevance" },
+        { "value": "popularity", "label": "Popularity" },
+        { "value": "name", "label": "Name" }
+    ]
+
+    function sourceEnabled(key) {
+        if (!root.settings || !root.settings.sources)
+            return true;
+        return root.settings.sources[key] !== false;
     }
 
-    Component.onCompleted: Qt.callLater(root.syncNavHighlight)
-
-    // ---------------------------------------------------------------------
-    // Data
-    // ---------------------------------------------------------------------
-    function parse(text, fallback) {
-        try {
-            const value = JSON.parse(String(text));
-            return value === null || value === undefined ? fallback : value;
-        } catch (e) {
-            return fallback;
-        }
+    function toolLabel() {
+        if (!root.tools)
+            return "";
+        if (root.tools.aurMode === "makepkg")
+            return "makepkg";
+        return root.tools.aurMode || "";
     }
 
-    function open() {
-        if (root.shown && !root.closing)
+    function countSource(value) {
+        const list = root.baseApps;
+        if (!list)
+            return 0;
+        if (value === "all") {
+            let visible = 0;
+            for (let i = 0; i < list.length; i++) {
+                if (root.sourceEnabled(String(list[i].source))
+                        || list[i].source === "local")
+                    visible += 1;
+            }
+            return visible;
+        }
+        let total = 0;
+        for (let i = 0; i < list.length; i++) {
+            if (String(list[i].source) === value)
+                total += 1;
+        }
+        return total;
+    }
+
+    readonly property var baseApps: {
+        if (root.view === "installed")
+            return root.installedApps;
+        if (root.view === "updates") {
+            const result = [];
+            for (let i = 0; i < root.installedApps.length; i++) {
+                if (root.installedApps[i].updateAvailable === true)
+                    result.push(root.installedApps[i]);
+            }
+            return result;
+        }
+        return root.apps;
+    }
+
+    function localScore(app, q) {
+        const name = String(app.id || "").toLowerCase();
+        const display = String(app.name || "").toLowerCase();
+        const summary = String(app.summary || "").toLowerCase();
+        if (name === q || display === q) return 0;
+        if (name.indexOf(q) === 0) return 1;
+        if (display.indexOf(q) === 0) return 2;
+        if (name.indexOf(q) >= 0) return 3;
+        if (display.indexOf(q) >= 0) return 4;
+        if (summary.indexOf(q) >= 0) return 5;
+        return 6;
+    }
+
+    function popularityScore(app) {
+        const installs = Number(app.installs) || 0;
+        const votes = Number(app.votes) || 0;
+        const pop = Number(app.popularity) || 0;
+        return installs + votes * 12 + pop * 120;
+    }
+
+    readonly property var visibleApps: {
+        const q = root.query.trim().toLowerCase();
+        const installedView = root.view === "installed" || root.view === "updates";
+        let list = [];
+
+        for (let i = 0; i < root.baseApps.length; i++) {
+            const app = root.baseApps[i];
+            if (root.filter !== "all" && String(app.source) !== root.filter)
+                continue;
+            if (String(app.source) !== "local"
+                    && !root.sourceEnabled(String(app.source)))
+                continue;
+            if (installedView && q.length > 0 && root.localScore(app, q) > 5)
+                continue;
+            list.push(app);
+        }
+
+        const mode = root.sortMode;
+        if (mode === "name") {
+            list.sort(function (a, b) {
+                return String(a.name || a.id).localeCompare(String(b.name || b.id));
+            });
+        } else if (mode === "popularity") {
+            list.sort(function (a, b) {
+                return root.popularityScore(b) - root.popularityScore(a)
+                    || String(a.name || a.id).localeCompare(String(b.name || b.id));
+            });
+        } else if (q.length > 0) {
+            list.sort(function (a, b) {
+                return root.localScore(a, q) - root.localScore(b, q)
+                    || root.popularityScore(b) - root.popularityScore(a)
+                    || String(a.name || a.id).localeCompare(String(b.name || b.id));
+            });
+        }
+        return list;
+    }
+
+    readonly property int gridColumns: Math.max(1, Math.floor(contentArea.width / 266))
+
+    readonly property string subtitle: {
+        if (root.view === "settings")
+            return "Sources, repositories and execution preferences";
+        if (root.view === "installed")
+            return root.installedApps.length + " packages · "
+                + root.updateCount + " updates available";
+        if (root.view === "updates")
+            return root.updateCount > 0
+                ? root.updateCount + " update" + (root.updateCount === 1 ? "" : "s") + " ready"
+                : "Everything is up to date";
+        if (root.query.trim().length > 0)
+            return root.visibleApps.length + " results for “" + root.query.trim() + "”";
+        return "Featured picks from core, extra, multilib, AUR and Flathub";
+    }
+
+    function showToast(text, kind) {
+        root.toastText = String(text || "");
+        root.toastKind = kind || "info";
+        root.toastShown = false;
+        toastTimer.restart();
+    }
+
+    // -----------------------------------------------------------------------
+    // Backend calls
+    // -----------------------------------------------------------------------
+    Component { id: jsonCallComponent; JsonCall {} }
+
+    property var activeCalls: ({})
+
+    function callJson(key, args, callback, stdinText, sendStdin) {
+        const previous = root.activeCalls[key];
+        if (previous) {
+            root.activeCalls[key] = null;
+            previous.destroy();
+        }
+        const call = jsonCallComponent.createObject(root, {
+            "args": args,
+            "stdinPayload": stdinText || "",
+            "sendStdin": sendStdin === true
+        });
+        if (!call) {
+            if (callback) callback(null, "Could not start the backend");
             return;
-        hideTimer.stop();
-        Theme.reload();
-        root.page = 0;
-        root.query = "";
-        root.inputText = "";
-        root.filter = "all";
-        root.selected = null;
-        root.logText = "";
-        root.status = "";
-        root.statusError = false;
-        root.removeConfirm = "";
-        root.actionRunning = false;
-        root.closing = false;
-        root.shown = true;
-        root.reveal = 1;
-        if (searchField)
-            searchField.text = "";
-        root.loadDetect();
-        root.loadPopular();
-        root.loadInstalled();
-        Qt.callLater(function () {
-            if (searchField) searchField.forceActiveFocus();
+        }
+        root.activeCalls[key] = call;
+        call.finished.connect(function (data) {
+            root.activeCalls[key] = null;
+            if (callback) callback(data, "");
+        });
+        call.failed.connect(function (message) {
+            root.activeCalls[key] = null;
+            if (callback) callback(null, String(message || "Backend error"));
+        });
+        call.start();
+    }
+
+    function loadDetect() {
+        if (root.detecting)
+            return;
+        root.detecting = true;
+        root.callJson("detect", ["detect"], function (data, err) {
+            root.detecting = false;
+            if (!data) {
+                if (err)
+                    console.warn("store detect:", err);
+                return;
+            }
+            root.detected = true;
+            root.repos = data.repos || [];
+            root.tools = data.tools || ({});
+            if (data.settings) {
+                root.settings = data.settings;
+                if (data.settings.sort)
+                    root.sortMode = data.settings.sort;
+            }
+            if (root.filter !== "all" && !root.sourceEnabled(root.filter))
+                root.filter = "all";
         });
     }
 
+    function loadPopular(force) {
+        if (!force && root.featured.length > 0
+                && Date.now() - root.lastPopularAt < 120000) {
+            root.apps = root.featured;
+            return;
+        }
+        root.loading = true;
+        root.errorText = "";
+        const token = ++root.searchToken;
+        root.callJson("popular", ["popular"], function (data, err) {
+            if (token !== root.searchToken)
+                return;
+            root.loading = false;
+            if (!data) {
+                root.errorText = err || "Could not load featured packages.";
+                return;
+            }
+            root.featured = data.apps || [];
+            root.apps = root.featured;
+            root.lastPopularAt = Date.now();
+            root.errorText = (data.errors && data.errors.length > 0)
+                ? data.errors.join(" · ") : "";
+            root.cacheRemoteIcons(root.apps);
+        });
+    }
+
+    function runSearch(text) {
+        const value = String(text || "").trim();
+        if (value.length === 0) {
+            root.loadPopular(false);
+            return;
+        }
+        root.loading = true;
+        root.errorText = "";
+        const token = ++root.searchToken;
+        root.callJson("search", ["search", value], function (data, err) {
+            if (token !== root.searchToken)
+                return;
+            root.loading = false;
+            if (!data) {
+                root.apps = [];
+                root.errorText = err || "Search failed.";
+                return;
+            }
+            root.apps = data.apps || [];
+            root.selected = 0;
+            root.errorText = (data.errors && data.errors.length > 0)
+                ? data.errors.join(" · ") : "";
+            root.cacheRemoteIcons(root.apps);
+        });
+    }
+
+    function cacheRemoteIcons(list) {
+        const items = [];
+        for (let i = 0; i < list.length && items.length < 48; i++) {
+            const app = list[i];
+            if (app.source !== "flathub" || !app.iconUrl)
+                continue;
+            if (String(app.icon || "").indexOf("http") !== 0)
+                continue;
+            items.push({
+                "source": app.source,
+                "id": app.id,
+                "url": app.iconUrl
+            });
+        }
+        if (items.length === 0)
+            return;
+        root.callJson("icons", ["cache-icons"], null,
+            JSON.stringify({ "items": items }), true);
+    }
+
+    function loadInstalled(force) {
+        if (root.installedLoading)
+            return;
+        if (!force && root.installedApps.length > 0
+                && Date.now() - root.lastInstalledAt < 45000) {
+            if (root.view === "installed" || root.view === "updates")
+                root.apps = root.installedApps;
+            return;
+        }
+        root.installedLoading = true;
+        if (root.view === "installed" || root.view === "updates")
+            root.loading = root.installedApps.length === 0;
+        root.callJson("installed", ["installed"], function (data, err) {
+            root.installedLoading = false;
+            if (root.view === "installed" || root.view === "updates")
+                root.loading = false;
+            if (!data) {
+                if (err)
+                    root.showToast(err, "error");
+                return;
+            }
+            root.installedApps = data.apps || [];
+            root.updates = data.updates || [];
+            root.updateCount = root.updates.length;
+            root.lastInstalledAt = Date.now();
+            if (root.view === "installed" || root.view === "updates")
+                root.apps = root.installedApps;
+        });
+    }
+
+    // -----------------------------------------------------------------------
+    // Detail
+    // -----------------------------------------------------------------------
+    function openDetail(app) {
+        if (!app)
+            return;
+        root.detail = app;
+        root.detailOpen = true;
+        root.detailLoading = true;
+        const source = String(app.source || "");
+        if (source === "local" || source.length === 0) {
+            root.detailLoading = false;
+            return;
+        }
+        const token = ++root.detailToken;
+        root.callJson("info", ["info", source, String(app.id || "")],
+            function (data, err) {
+                if (token !== root.detailToken)
+                    return;
+                root.detailLoading = false;
+                if (data) {
+                    root.detail = data;
+                } else if (err) {
+                    root.showToast(err, "error");
+                }
+            });
+    }
+
+    function closeDetail() {
+        root.detailOpen = false;
+        root.detailToken += 1;
+    }
+
+    function reloadDetailIfOpen(app) {
+        if (!root.detailOpen || !root.detail)
+            return;
+        if (String(root.detail.id) === String(app.id)
+                && String(root.detail.source) === String(app.source))
+            root.openDetail(root.detail);
+    }
+
+    // -----------------------------------------------------------------------
+    // Actions
+    // -----------------------------------------------------------------------
+    function needsPassword(kind, app) {
+        if (!root.tools || root.tools.sudoPasswordless === true)
+            return false;
+        if (root.settings.privilege !== "password")
+            return false;
+        if (kind === "refresh") {
+            return app && (app.source === "pacman" || app.source === "flathub");
+        }
+        if (!app)
+            return false;
+        if (app.source === "aur")
+            return true;
+        if (app.source === "flathub")
+            return (app.scope || root.settings.flatpakScope || "user") === "system";
+        return app.source === "core" || app.source === "extra"
+            || app.source === "multilib";
+    }
+
+    function requestAction(kind, app) {
+        if (root.actionRunning) {
+            root.showToast("Another operation is still running", "warning");
+            return;
+        }
+        if (kind === "remove") {
+            if (!app)
+                return;
+            if (app.protected === true) {
+                root.showToast("This package is protected by cyan1de", "warning");
+                return;
+            }
+            root.confirmKind = kind;
+            root.confirmApp = app;
+            root.confirmOpen = true;
+            return;
+        }
+        beginAction(kind, app);
+    }
+
+    function beginAction(kind, app) {
+        if (root.needsPassword(kind, app) && root.passwordText.length === 0) {
+            root.pendingAction = { "kind": kind, "app": app };
+            root.passwordOpen = true;
+            root.passwordError = "";
+            passwordField.text = "";
+            passwordFocus.restart();
+            return;
+        }
+        runAction(kind, app);
+    }
+
+    function runAction(kind, app) {
+        const source = app && app.source ? String(app.source) : "pacman";
+        const name = app && app.id ? String(app.id) : "repositories";
+        const args = [kind];
+
+        root.actionKind = kind;
+        root.actionApp = app;
+        root.actionRunning = true;
+        root.actionDone = false;
+        root.actionOk = false;
+        root.actionFinalized = false;
+        root.actionProgress = -1;
+        root.actionExitCode = 0;
+        root.logs = [];
+        root.consoleOpen = true;
+
+        if (kind === "refresh") {
+            args.push(source === "pacman" ? "pacman" : source);
+            root.consoleTitle = source === "flathub"
+                ? "Refreshing Flatpak appstream" : "Refreshing pacman databases";
+        } else if (kind === "add-flathub") {
+            root.consoleTitle = "Adding the Flathub remote";
+        } else {
+            args.push(source);
+            args.push(name);
+            root.consoleTitle = (kind === "install" ? "Installing "
+                : kind === "remove" ? "Removing " : "Updating ")
+                + (app && app.name ? app.name : name);
+        }
+        root.actionStatus = "Starting…";
+
+        const environment = {};
+        if (root.settings.privilege === "password" && root.passwordText.length > 0)
+            environment["CYAN1DE_STORE_AUTH"] = "password";
+        actionProc.environment = environment;
+        actionProc.stdinEnabled = root.settings.privilege === "password";
+
+        const command = ["python3", root.backendPath].concat(args);
+        actionProc.command = command;
+        actionProc.running = true;
+    }
+
+    function handleActionLine(line) {
+        let event = null;
+        try {
+            event = JSON.parse(line);
+        } catch (e) {
+            event = { "type": "log", "text": String(line || "") };
+        }
+        if (!event)
+            return;
+        if (event.type === "log") {
+            const text = String(event.text || "");
+            if (text.length === 0)
+                return;
+            const next = root.logs.slice();
+            next.push(text);
+            if (next.length > 800)
+                next.splice(0, next.length - 800);
+            root.logs = next;
+            if (root.actionStatus === "Starting…")
+                root.actionStatus = "Running…";
+        } else if (event.type === "progress") {
+            root.actionProgress = Math.max(0, Math.min(100, Number(event.value) || 0));
+        } else if (event.type === "done") {
+            root.actionDone = true;
+            root.actionOk = event.ok === true;
+        } else if (event.type === "error") {
+            root.actionDone = true;
+            root.actionOk = false;
+            const next = root.logs.slice();
+            next.push("error: " + String(event.error || ""));
+            root.logs = next;
+        }
+    }
+
+    function finalizeAction(code) {
+        if (root.actionFinalized)
+            return;
+        root.actionFinalized = true;
+        root.actionRunning = false;
+        root.actionStatus = root.actionOk ? "Completed" : "Failed"
+            + (code !== 0 ? " (exit " + code + ")" : "");
+        if (root.actionOk)
+            root.actionProgress = 100;
+
+        const name = root.actionApp && root.actionApp.name
+            ? root.actionApp.name : "packages";
+        if (root.actionOk) {
+            root.showToast(root.actionKind === "remove"
+                ? name + " removed"
+                : root.actionKind === "update" ? name + " updated"
+                : root.actionKind === "refresh" ? "Repositories refreshed"
+                : root.actionKind === "add-flathub" ? "Flathub is ready"
+                : name + " installed", "success");
+            if (root.detailOpen && root.actionApp)
+                root.reloadDetailIfOpen(root.actionApp);
+            if (root.query.trim().length > 0 && root.view === "browse")
+                root.runSearch(root.query);
+            else if (root.view === "browse")
+                root.loadPopular(true);
+            root.loadInstalled(true);
+            root.loadDetect();
+        } else {
+            root.showToast(root.actionKind === "remove" ? "Remove failed"
+                : root.actionKind === "update" ? "Update failed"
+                : root.actionKind === "refresh" ? "Refresh failed"
+                : "Operation failed", "error");
+        }
+    }
+
+    function launchApp(app) {
+        if (!app)
+            return;
+        if (app.source === "flathub") {
+            Quickshell.execDetached(["flatpak", "run", String(app.id)]);
+        } else {
+            let id = String(app.desktopId || "");
+            if (id.length === 0) {
+                root.showToast("No desktop launcher for this package", "warning");
+                return;
+            }
+            id = id.replace(/\.desktop$/, "");
+            Quickshell.execDetached(["gtk-launch", id]);
+        }
+        root.close();
+    }
+
+    // -----------------------------------------------------------------------
+    // Settings
+    // -----------------------------------------------------------------------
+    function persistSettings() {
+        if (!root.detected)
+            return;
+        root.callJson("save", ["save-settings", JSON.stringify(root.settings)],
+            function (data, err) {
+                if (err)
+                    root.showToast("Could not save settings: " + err, "error");
+            });
+    }
+
+    function patchSettings(mutator) {
+        const next = JSON.parse(JSON.stringify(root.settings || {}));
+        if (!next.sources)
+            next.sources = {};
+        mutator(next);
+        root.settings = next;
+        root.persistSettings();
+    }
+
+    function setSource(key, value) {
+        root.patchSettings(function (next) {
+            next.sources[key] = value;
+        });
+        if (!value && root.filter === key)
+            root.filter = "all";
+        if (value && root.view === "browse")
+            root.loadPopular(false);
+    }
+
+    function setSort(value) {
+        root.sortMode = value;
+        root.patchSettings(function (next) {
+            next.sort = value;
+        });
+    }
+
+    function setHelper(value) {
+        root.patchSettings(function (next) {
+            next.aurHelper = value;
+        });
+        root.loadDetect();
+    }
+
+    function setScope(value) {
+        root.patchSettings(function (next) {
+            next.flatpakScope = value;
+        });
+        root.loadDetect();
+    }
+
+    function setPrivilege(value) {
+        root.patchSettings(function (next) {
+            next.privilege = value;
+        });
+        root.passwordText = "";
+        root.loadDetect();
+    }
+
+    // -----------------------------------------------------------------------
+    // Navigation and window
+    // -----------------------------------------------------------------------
+    function open() {
+        if (root.shown && !root.closing) {
+            focusTimer.restart();
+            return;
+        }
+        exitTimer.stop();
+        root.closing = false;
+        root.shown = true;
+        if (Theme.glassEnabled) {
+            // Let the live backdrop rebuild for the current workspace before
+            // the card fades in. The guard reveals it anyway if capture is
+            // unavailable, so solid mode never gets stuck hidden.
+            reveal = 0;
+            backdrop.begin();
+            glassGuard.restart();
+        } else {
+            reveal = 1;
+        }
+        root.selected = 0;
+        root.loadDetect();
+        if (root.apps.length === 0)
+            root.loadPopular(false);
+        root.loadInstalled(false);
+        focusTimer.restart();
+    }
+
     function close() {
-        if (!root.shown)
+        if (!root.shown || root.closing)
             return;
         root.closing = true;
-        root.reveal = 0;
-        root.selected = null;
-        hideTimer.restart();
+        glassGuard.stop();
+        reveal = 0;
+        root.passwordOpen = false;
+        root.confirmOpen = false;
+        root.passwordText = "";
+        exitTimer.restart();
     }
 
     function toggle() {
@@ -172,546 +743,222 @@ ShellRoot {
             root.open();
     }
 
-    function switchPage(index) {
-        if (index < 0 || index >= root.navItems.length)
-            return;
-        const samePage = index === root.page;
-        if (!samePage) {
-            root.previousPage = root.page;
-            root.page = index;
-            root.swappingPages = true;
-            pageSwapTimer.restart();
-            Qt.callLater(root.syncNavHighlight);
-        }
-        root.selected = null;
-        root.logText = "";
-        root.status = "";
-        root.removeConfirm = "";
-        if (samePage && root.apps.length > 0) {
-            if (searchField) {
-                searchField.text = root.query;
-                root.inputText = root.query;
-                if (index !== 2)
-                    searchField.forceActiveFocus();
-            }
-            return;
-        }
-        if (index === 1 && (root.installed || []).length === 0)
-            root.loadInstalled();
-        if (index === 0 && !root.loading) {
-            if (root.query.trim().length > 0) root.runSearch();
-            else root.loadPopular();
-        }
-        if (searchField) {
-            searchField.text = root.query;
-            root.inputText = root.query;
-            if (index !== 2)
-                searchField.forceActiveFocus();
-        }
-    }
-
     function focusSearch() {
-        if (searchField) searchField.forceActiveFocus();
+        field.forceActiveFocus();
+        field.cursorPosition = field.text.length;
     }
 
-    function loadDetect() {
-        detectProc.running = false;
-        detectProc.running = true;
+    function moveSelection(delta) {
+        if (root.visibleApps.length === 0)
+            return;
+        root.selected = Math.max(0, Math.min(root.visibleApps.length - 1,
+            root.selected + delta));
+        grid.positionViewAtIndex(root.selected, GridView.Contain);
     }
 
-    function onDetect(text) {
-        if (!String(text).trim()) return;
-        const data = root.parse(text, null);
-        if (!data || data.error) {
-            root.status = data && data.error ? data.error : "Could not read the store tools";
-            root.statusError = true;
+    function handleEscape() {
+        if (root.passwordOpen) {
+            root.passwordOpen = false;
+            root.pendingAction = null;
             return;
         }
-        if (data.settings) root.storeSettings = data.settings;
-        if (data.tools) root.tools = data.tools;
-    }
-
-    function loadPopular() {
-        root.loading = true;
-        root.searching = false;
-        root.apps = [];
-        popularProc.running = false;
-        popularProc.running = true;
-    }
-
-    function onPopular(text) {
-        if (!String(text).trim()) return;
-        const data = root.parse(text, null);
-        root.loading = false;
-        if (!data || data.error) {
-            root.apps = [];
-            root.status = data && data.error ? data.error : "Could not load packages";
-            root.statusError = true;
+        if (root.confirmOpen) {
+            root.confirmOpen = false;
             return;
         }
-        root.apps = data.apps || [];
-        if ((data.errors || []).length > 0) {
-            root.status = data.errors[0];
-            root.statusError = false;
-        }
-        root.tryPendingSelect();
-    }
-
-    function runSearch() {
-        if (root.page !== 0)
-            return;
-        const term = root.query.trim();
-        if (term.length === 0) {
-            root.filter = "all";
-            root.loadPopular();
+        if (root.detailOpen) {
+            root.closeDetail();
             return;
         }
-        root.loading = true;
-        root.searching = true;
-        root.apps = [];
-        root.searchSent = term;
-        searchProc.running = false;
-        searchProc.command = [root.python, root.backendPath, "search", term];
-        searchProc.running = true;
-    }
-
-    function onSearch(text) {
-        if (!String(text).trim()) return;
-        if (root.searchSent !== root.query.trim())
-            return;
-        const data = root.parse(text, null);
-        root.loading = false;
-        root.searching = false;
-        if (!data || data.error) {
-            root.apps = [];
-            root.status = data && data.error ? data.error : "Search failed";
-            root.statusError = true;
+        if (root.consoleOpen) {
+            root.consoleOpen = false;
             return;
         }
-        root.apps = data.apps || [];
-        root.status = (data.errors || []).length > 0 ? data.errors[0] : "";
-        root.statusError = false;
-        root.tryPendingSelect();
-    }
-
-    function tryPendingSelect() {
-        if (!root.pendingSelect) return;
-        for (var i = 0; i < root.apps.length; i++) {
-            const app = root.apps[i];
-            if ((app.source + "/" + app.id) === root.pendingSelect) {
-                root.selectApp(app);
-                root.pendingSelect = "";
-                return;
-            }
-        }
-    }
-
-    function loadInstalled() {
-        installedProc.running = false;
-        installedProc.running = true;
-    }
-
-    function onInstalled(text) {
-        if (!String(text).trim()) return;
-        const data = root.parse(text, null);
-        if (data && !data.error) root.installed = data.apps || [];
-    }
-
-    function applySearch() {
-        const term = root.inputText.trim();
-        root.query = term;
-        if (root.page === 0) {
-            if (term.length === 0) root.loadPopular();
-            else root.runSearch();
-        }
-    }
-
-    function iconSource(app) {
-        if (!app || !app.icon) return "";
-        if (app.icon.indexOf("http") === 0 || app.icon.indexOf("/") === 0)
-            return app.icon;
-        return Quickshell.iconPath(app.icon, "application-x-executable");
-    }
-
-    function isInstalled(app) {
-        if (!app) return false;
-        const list = root.installed || [];
-        for (var i = 0; i < list.length; i++) {
-            if (list[i].source === app.source && list[i].id === app.id)
-                return true;
-        }
-        return false;
-    }
-
-    function selectApp(app) {
-        root.selected = app;
-        root.logText = "";
-        root.status = "";
-        root.removeConfirm = "";
-    }
-
-    function needsPassword(app) {
-        if (!app) return false;
-        if (app.source === "pacman" || app.source === "aur") return true;
-        return app.source === "flatpak" && root.storeSettings.flatpakScope === "system";
-    }
-
-    function sudoCommand(kind, app) {
-        const scope = root.storeSettings.flatpakScope || "user";
-        const remote = root.storeSettings.flatpakRemote || "flathub";
-        if (app.source === "pacman") {
-            if (kind === "remove")
-                return ["sudo", "-S", "-p", "", "pacman", "-Rns", "--noconfirm", app.id];
-            return ["sudo", "-S", "-p", "", "pacman", "-S", "--needed", "--noconfirm", app.id];
-        }
-        if (app.source === "flatpak") {
-            if (kind === "remove")
-                return ["sudo", "-S", "-p", "", "flatpak", "uninstall", "--system", "-y", app.id];
-            return ["sudo", "-S", "-p", "", "flatpak", "install", "--system",
-                "--noninteractive", "-y", remote, app.id];
-        }
-        if (app.source === "aur")
-            return [];
-        return [];
-    }
-
-    function openAuth(kind, app) {
-        root.authKind = kind;
-        root.authTarget = app.id;
-        root.authSource = app.source;
-        root.authPrompt = kind === "refresh"
-            ? "Refresh package databases"
-            : (kind === "remove" ? "Remove " : "Install ") + app.name;
-        root.authCommand = root.sudoCommand(kind, app);
-        root.authViaAskpass = app.source === "aur";
-        root.authPassword = "";
-        if (authField) authField.text = "";
-        root.authOpen = true;
-        Qt.callLater(function () { if (authField) authField.forceActiveFocus(); });
-    }
-
-    function cancelAuth() {
-        root.authOpen = false;
-        root.authPassword = "";
-        root.authViaAskpass = false;
-        root.actionRunning = false;
-        if (authField) authField.text = "";
-    }
-
-    function submitAuth() {
-        if (!root.authOpen || root.authPassword.length === 0)
-            return;
-        root.authOpen = false;
-        root.actionRunning = true;
-        root.actionKind = root.authKind;
-        root.actionId = root.authTarget;
-        root.actionSource = root.authSource;
-        root.logText = "";
-        root.status = "Authenticating…";
-        root.statusError = false;
-        if (root.authViaAskpass) {
-            askpassWriteProc.running = false;
-            askpassWriteProc.command = [
-                "bash", "-c",
-                "umask 077; mkdir -p \"$(dirname \"$1\")\"; IFS= read -r pw; printf '%s\\n' \"$pw\" > \"$1\"",
-                "store-askpass", root.askpassFile
-            ];
-            askpassWriteProc.running = true;
+        if (root.query.length > 0) {
+            field.text = "";
+            root.query = "";
+            root.focusSearch();
             return;
         }
-        sudoProc.running = false;
-        sudoProc.command = root.authCommand;
-        sudoProc.stdinEnabled = true;
-        sudoProc.running = true;
+        root.close();
     }
 
-    function startAurAction() {
-        root.actionRunning = true;
-        root.status = "Working…";
-        actionProc.running = false;
-        actionProc.environment = {
-            SUDO_ASKPASS: root.askpassPath,
-            SUDO_ASKPASS_REQUIRE: "force"
-        };
-        actionProc.command = [root.python, root.backendPath,
-            root.actionKind, root.actionSource, root.actionId];
-        actionProc.running = true;
-    }
-
-    function startAction(kind, app) {
-        if (root.actionRunning || !app)
-            return;
-        root.selected = app;
-        root.actionKind = kind;
-        root.actionId = app.id;
-        root.actionSource = app.source;
-        root.logText = "";
-        root.status = "";
-        root.statusError = false;
-        if (root.needsPassword(app)) {
-            root.openAuth(kind, app);
-            return;
+    function selectView(name) {
+        if (root.detailOpen)
+            root.closeDetail();
+        root.view = name;
+        root.selected = 0;
+        root.query = "";
+        field.text = "";
+        if (name === "installed" || name === "updates") {
+            root.loadInstalled(false);
+            root.apps = root.installedApps;
+        } else if (name === "browse") {
+            root.apps = root.featured;
+            if (root.apps.length === 0)
+                root.loadPopular(false);
         }
-        root.actionRunning = true;
-        actionProc.running = false;
-        actionProc.environment = {};
-        actionProc.command = [root.python, root.backendPath, kind, app.source, app.id];
-        actionProc.running = true;
+        if (name === "installed" && root.updateCount === 0)
+            root.loadInstalled(true);
+        root.focusSearch();
     }
 
-    function startRefresh(source) {
-        if (root.actionRunning)
-            return;
-        root.actionKind = "refresh";
-        root.actionId = source;
-        root.actionSource = source;
-        root.logText = "";
-        root.status = "";
-        root.statusError = false;
-        if (source === "pacman") {
-            root.openAuth("refresh", { source: "pacman", id: "pacman", name: "pacman databases" });
-            return;
-        }
-        root.actionRunning = true;
-        actionProc.running = false;
-        actionProc.environment = {};
-        actionProc.command = [root.python, root.backendPath, "refresh", source];
-        actionProc.running = true;
+    function openFilter(value) {
+        root.filter = value;
+        root.selected = 0;
+        if (root.view === "settings")
+            root.view = "browse";
+        if (root.view === "browse" && root.apps.length === 0)
+            root.loadPopular(false);
     }
 
-    function addFlathub() {
-        if (root.actionRunning) return;
-        root.status = "Adding the Flathub remote…";
-        root.statusError = false;
-        utilityProc.running = false;
-        utilityProc.command = [root.python, root.backendPath, "add-flathub"];
-        utilityProc.running = true;
-    }
-
-    function onUtilityFinished(text) {
-        const data = root.parse(text, null);
-        if (data && data.ok) {
-            root.status = "Flathub is ready";
-            root.statusError = false;
-            root.loadDetect();
-        } else {
-            root.status = "Could not add Flathub";
-            root.statusError = true;
-        }
-    }
-
-    function addLog(line) {
-        const text = String(line || "");
-        if (!text.length) return;
-        const lines = root.logText.length > 0 ? root.logText.split("\n") : [];
-        lines.push(text);
-        while (lines.length > 90) lines.shift();
-        root.logText = lines.join("\n");
-    }
-
-    function onActionLine(line) {
-        const value = root.parse(line, null);
-        if (!value) {
-            root.addLog(line);
-            return;
-        }
-        if (value.type === "log") {
-            root.addLog(value.text || "");
-        } else if (value.type === "done") {
-            root.finishAction(value.ok === true);
-        }
-    }
-
-    function finishAction(ok) {
-        if (!root.actionRunning)
-            return;
-        root.actionRunning = false;
-        if (root.actionSource === "aur")
-            askpassCleanupProc.running = true;
-        root.authViaAskpass = false;
-        const kind = root.actionKind;
-        const target = root.actionId;
-        let message = "";
-        let failed = !ok;
-        if (kind === "refresh") {
-            message = ok ? "Package databases refreshed" : "Refresh failed";
-        } else if (kind === "install") {
-            message = ok ? "Installed " + target : "Install failed; see the log";
-            if (ok && root.selected && root.selected.id === target) {
-                root.selected = Object.assign({}, root.selected, { installed: true });
-            }
-        } else if (kind === "remove") {
-            message = ok ? "Removed " + target : "Remove failed; see the log";
-            if (ok && root.selected && root.selected.id === target) {
-                root.selected = Object.assign({}, root.selected, { installed: false });
-            }
-        }
-        root.status = message;
-        root.statusError = failed;
-        if (ok) {
-            root.loadInstalled();
-            if (root.page === 0) {
-                if (root.query.trim().length === 0) root.loadPopular();
-                else root.runSearch();
-            }
-        }
-    }
-
-    function requestRemove(app) {
-        if (root.actionRunning || !app) return;
-        const key = app.source + "/" + app.id;
-        if (root.removeConfirm === key) {
-            root.removeConfirm = "";
-            root.startAction("remove", app);
-        } else {
-            root.removeConfirm = key;
-            confirmTimer.restart();
-        }
-    }
-
-    function saveSettings() {
-        saveProc.running = false;
-        saveProc.command = [root.python, root.backendPath, "save-settings",
-            JSON.stringify(root.storeSettings)];
-        saveProc.running = true;
-    }
-
-    function cloneSettings() {
-        return JSON.parse(JSON.stringify(root.storeSettings));
-    }
-
-    function setSource(key, value) {
-        const next = root.cloneSettings();
-        if (!next.sources) next.sources = {};
-        next.sources[key] = value;
-        root.storeSettings = next;
-        if (!value && root.filter === key) root.filter = "all";
-        root.saveSettings();
-        if (root.page === 0) {
-            if (root.query.trim().length === 0) root.loadPopular();
-            else root.runSearch();
-        }
-    }
-
-    function setAurHelper(value) {
-        const next = root.cloneSettings();
-        next.aurHelper = value;
-        root.storeSettings = next;
-        root.saveSettings();
-    }
-
-    function setFlatpakScope(value) {
-        const next = root.cloneSettings();
-        next.flatpakScope = value;
-        root.storeSettings = next;
-        root.saveSettings();
-    }
-
-    // ---------------------------------------------------------------------
-    // Window
-    // ---------------------------------------------------------------------
+    // -----------------------------------------------------------------------
+    // Timers and dynamic calls
+    // -----------------------------------------------------------------------
     Timer {
-        id: hideTimer
-        interval: Theme.motionFast + 20
+        interval: 1000
+        repeat: true
+        running: true
+        onTriggered: Theme.reload()
+    }
+
+    Timer {
+        id: exitTimer
+        interval: Theme.motionBase + 30
         onTriggered: {
             root.shown = false;
             root.closing = false;
+            root.detailOpen = false;
+            root.consoleOpen = false;
+            root.featured = [];
+            root.apps = [];
+            root.detail = null;
         }
     }
 
     Timer {
-        id: confirmTimer
-        interval: 3500
-        onTriggered: root.removeConfirm = ""
+        id: focusTimer
+        interval: 50
+        onTriggered: root.focusSearch()
     }
 
     Timer {
-        id: pageSwapTimer
-        interval: Theme.motionBase + 40
-        onTriggered: root.swappingPages = false
-    }
-
-    Process {
-        id: detectProc
-        command: [root.python, root.backendPath, "detect"]
-        stdout: StdioCollector { onStreamFinished: root.onDetect(text) }
-    }
-
-    Process {
-        id: popularProc
-        command: [root.python, root.backendPath, "popular"]
-        stdout: StdioCollector { onStreamFinished: root.onPopular(text) }
-    }
-
-    Process {
-        id: searchProc
-        command: []
-        stdout: StdioCollector { onStreamFinished: root.onSearch(text) }
-    }
-
-    Process {
-        id: installedProc
-        command: [root.python, root.backendPath, "installed"]
-        stdout: StdioCollector { onStreamFinished: root.onInstalled(text) }
-    }
-
-    Process {
-        id: askpassWriteProc
-        command: []
-        stdinEnabled: true
-        onStarted: {
-            askpassWriteProc.write(root.authPassword + "\n");
-            root.authPassword = "";
-        }
-        onExited: function (code) {
-            if (code !== 0) {
-                root.addLog("Could not prepare authentication.");
-                root.finishAction(false);
+        id: searchDebounce
+        interval: 155
+        onTriggered: {
+            if (root.view !== "browse")
                 return;
-            }
-            root.startAurAction();
+            if (root.query.trim().length === 0)
+                root.loadPopular(false);
+            else
+                root.runSearch(root.query);
         }
     }
 
-    Process {
-        id: askpassCleanupProc
-        command: ["rm", "-f", root.askpassFile]
+    Timer {
+        id: toastTimer
+        interval: 30
+        onTriggered: root.toastShown = true
     }
 
+    Timer {
+        id: passwordFocus
+        interval: 60
+        onTriggered: passwordField.forceActiveFocus()
+    }
+
+    Timer {
+        id: glassGuard
+        interval: 220
+        onTriggered: if (root.shown && root.reveal < 0.01) root.reveal = 1
+    }
+
+    Timer {
+        id: actionExitTimer
+        interval: 160
+        onTriggered: root.finalizeAction(root.actionExitCode)
+    }
+
+    Timer {
+        id: installedPoll
+        interval: 240000
+        repeat: true
+        running: root.shown
+        onTriggered: if (root.shown) root.loadInstalled(true)
+    }
+
+    // -----------------------------------------------------------------------
+    // The action process streams JSON lines.
+    // -----------------------------------------------------------------------
     Process {
         id: actionProc
-        command: []
-        environment: ({})
-        stdout: SplitParser { onRead: function (line) { root.onActionLine(line) } }
-        stderr: SplitParser { onRead: function (line) { root.onActionLine(line) } }
-        onExited: function (code) { root.finishAction(code === 0) }
-    }
 
-    Process {
-        id: sudoProc
+        stdinEnabled: false
         command: []
-        stdinEnabled: true
-        stdout: SplitParser { onRead: function (line) { root.addLog(line) } }
-        stderr: SplitParser { onRead: function (line) { root.addLog(line) } }
+
         onStarted: {
-            sudoProc.write(root.authPassword + "\n");
-            root.authPassword = "";
+            if (root.settings.privilege === "password" && stdinEnabled)
+                write(root.passwordText + "\n");
         }
-        onExited: function (code) { root.finishAction(code === 0) }
+
+        onExited: function (code, status) {
+            root.actionExitCode = code;
+            actionExitTimer.restart();
+        }
+
+        stdout: SplitParser {
+            onRead: function (line) {
+                root.handleActionLine(line);
+            }
+        }
+
+        stderr: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                const raw = text.trim();
+                if (raw.length > 0) {
+                    root.handleActionLine(JSON.stringify({
+                        "type": "log",
+                        "text": raw
+                    }));
+                }
+            }
+        }
     }
 
-    Process {
-        id: saveProc
-        command: []
-        stdout: StdioCollector { onStreamFinished: {} }
+    IpcHandler {
+        target: "store"
+
+        function open(): void { root.open() }
+        function close(): void { root.close() }
+        function toggle(): void { root.toggle() }
+        function search(term: string): void {
+            if (!root.shown)
+                root.open();
+            field.text = term;
+            root.query = term;
+        }
+        function inspect(source: string, id: string): void {
+            if (!root.shown)
+                root.open();
+            root.openDetail({
+                "source": source,
+                "repo": source,
+                "id": id,
+                "name": id,
+                "installed": false
+            });
+        }
+        function view(name: string): void {
+            if (!root.shown)
+                root.open();
+            root.selectView(name);
+        }
     }
 
-    Process {
-        id: utilityProc
-        command: []
-        stdout: StdioCollector { onStreamFinished: root.onUtilityFinished(text) }
-    }
-
+    // -----------------------------------------------------------------------
+    // Window
+    // -----------------------------------------------------------------------
     PanelWindow {
         id: window
 
@@ -729,18 +976,14 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-store-surface"
         WlrLayershell.keyboardFocus: root.shown
-            ? WlrKeyboardFocus.Exclusive
-            : WlrKeyboardFocus.None
+            ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        DesktopBackdrop {
-            id: glassCapture
-            screen: window.screen
-            wallpaperSource: Theme.resolvedWallpaper.length > 0
-                ? "file://" + Theme.resolvedWallpaper : ""
-            wallpaperMode: Theme.wallpaperMode
-            backgroundColor: Theme.bg
-            active: root.shown
-            opacity: 0.001
+        // Dimmed desktop behind the card. The card itself is opaque after a
+        // short fade, so this doubles as the open animation backdrop.
+        Rectangle {
+            anchors.fill: parent
+            color: "#000000"
+            opacity: 0.46 * root.reveal
         }
 
         MouseArea {
@@ -748,967 +991,1679 @@ ShellRoot {
             onClicked: root.close()
         }
 
+        // Liquid glass is optional. The live desktop is reconstructed by the
+        // shared component so the shader never captures the store itself.
+        DesktopBackdrop {
+            id: backdrop
+            screen: window.screen
+            wallpaperSource: Theme.resolvedWallpaper.length > 0
+                ? "file://" + Theme.resolvedWallpaper : ""
+            wallpaperMode: Theme.wallpaperMode
+            backgroundColor: Theme.bg
+            opacity: 0.001
+            active: root.shown && Theme.glassEnabled && !root.closing
+            onCaptured: {
+                glassGuard.stop();
+                if (root.shown && !root.closing)
+                    root.reveal = 1;
+            }
+        }
+
         Rectangle {
             id: card
 
-            readonly property real fitScale: Math.max(0.1, Math.min(1,
-                (window.width - 80) / root.baseWidth,
-                (window.height - 60) / root.baseHeight))
-
-            width: root.baseWidth
-            height: root.baseHeight
             anchors.centerIn: parent
-            radius: Theme.panelRadius
+            width: Math.min(parent.width - 56, 1320)
+            height: Math.min(parent.height - 52, 900)
+            radius: Theme.cardRadius + 4
             color: Theme.glassEnabled ? "transparent" : Theme.surface
-            border.width: Theme.glassEnabled ? 0 : 1
-            border.color: Theme.border
+            border.width: 1
+            border.color: Theme.glassEnabled
+                ? "transparent" : Theme.border
+            clip: true
+
             opacity: root.reveal
-            scale: fitScale * (Theme.motionEnterScale
-                + (1 - Theme.motionEnterScale) * root.reveal)
+            scale: Theme.motionEnterScale
+                + (1 - Theme.motionEnterScale) * root.reveal
             transform: Translate {
-                y: -(1 - root.reveal) * Theme.motionEnterOffset * card.fitScale
+                y: -(1 - root.reveal) * Theme.motionEnterOffset
             }
 
-            Loader {
+            GlassSurface {
                 anchors.fill: parent
-                active: Theme.glassEnabled && root.shown
-                sourceComponent: Component {
-                    GlassSurface {
-                        anchors.fill: parent
-                        radius: card.radius
-                        active: Theme.glassEnabled
-                        backdrop: glassCapture
-                        hideBackdrop: false
-                        sourceRect: {
-                            const p = card.mapToItem(window.contentItem, 0, 0);
-                            const s = card.scale;
-                            return Qt.rect(p.x, p.y, card.width * s, card.height * s);
-                        }
-                        margin: 48
-                        pad: 10
-                        blur: Theme.glassBlur * 1.4
-                        tint: Math.min(0.55, Theme.glassTint + 0.18)
-                        tintColor: Theme.surface
-                        lighten: Theme.lightMode ? 0 : 0.02
-                        grain: 0
-                        lift: Theme.glassLift * 0.8
-                        strength: Theme.glassStrength
-                        dark: !Theme.lightMode
-                        fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.92)
-                        z: -1
-                    }
-                }
+                z: -1
+                radius: card.radius
+                active: Theme.glassEnabled
+                backdrop: backdrop
+                hideBackdrop: false
+                sourceRect: Qt.rect(card.x, card.y, card.width, card.height)
+                margin: 48
+                pad: 10
+                blur: Theme.glassBlur * 1.3
+                tint: Theme.glassTint * 0.6
+                tintColor: Theme.surface
+                grain: 0
+                lift: Theme.glassLift * 0.7
+                strength: Theme.glassStrength
+                dark: !Theme.lightMode
+                fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g,
+                    Theme.surface.b, 0.94)
+                fallbackBorder: Theme.border
             }
 
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.focusSearch()
+            }
+
+            // -----------------------------------------------------------------
+            // Header
+            // -----------------------------------------------------------------
             Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: Math.max(0, card.radius - 1)
-                color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b,
-                    Theme.lightMode ? 0.62 : 0.74)
-                z: -0.5
-            }
+                id: header
 
-            MouseArea { anchors.fill: parent }
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 68
+                color: Theme.withAlpha(Theme.surfaceAlt, 0.28)
 
-            Shortcut {
-                sequence: "Ctrl+F"
-                enabled: root.shown
-                onActivated: root.focusSearch()
-            }
+                Row {
+                    anchors.fill: parent
+                    anchors.leftMargin: 18
+                    anchors.rightMargin: 14
+                    spacing: 14
 
-            Shortcut {
-                sequence: "Escape"
-                enabled: root.shown
-                onActivated: {
-                    if (root.authOpen) root.cancelAuth();
-                    else if (root.selected) root.selected = null;
-                    else root.close();
-                }
-            }
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: 14
-                spacing: 0
-
-                // ---------------------------------------------------------
-                // Sidebar
-                // ---------------------------------------------------------
-                Item {
-                    Layout.preferredWidth: root.sideWidth
-                    Layout.fillHeight: true
-
-                    Rectangle {
-                        id: navHighlight
-                        y: navColumn.y + root.navHighlightRect.y
-                        width: navColumn.width
-                        height: root.navHighlightRect.height
-                        radius: Theme.controlRadius
-                        color: Theme.active
-                        visible: root.navHighlightRect.height > 0
-                        z: -1
-
-                        Behavior on y {
-                            enabled: root.navHighlightAnimate
-                            NumberAnimation {
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-
-                        Behavior on height {
-                            enabled: root.navHighlightAnimate
-                            NumberAnimation {
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
-                            }
-                        }
+                    // Brand
+                    Row {
+                        width: 186
+                        height: parent.height
+                        spacing: 11
 
                         Rectangle {
-                            width: 3
-                            height: 18
-                            radius: 2
-                            color: Theme.accent
-                            anchors.left: parent.left
-                            anchors.leftMargin: 1
+                            width: 36
+                            height: 36
+                            radius: 11
                             anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-
-                    Column {
-                        id: navColumn
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.topMargin: 4
-                        spacing: 4
-
-                        Row {
-                            width: parent.width
-                            spacing: 10
-                            x: 5
-                            bottomPadding: 18
-
-                            Rectangle {
-                                width: 30
-                                height: 30
-                                radius: 8
-                                color: Theme.accent
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰏗"
-                                    font.family: Theme.font
-                                    font.pixelSize: 15
-                                    color: Theme.accentInk
-                                }
-                            }
-
-                            Column {
-                                anchors.verticalCenter: parent.verticalCenter
-                                Text {
-                                    text: "cyan1de"
-                                    font.family: Theme.font
-                                    font.pixelSize: 13
-                                    font.weight: Font.Bold
-                                    color: Theme.text
-                                }
-                                Text {
-                                    text: "store"
-                                    font.family: Theme.mono
-                                    font.pixelSize: 9
-                                    color: Theme.dim
-                                }
-                            }
-                        }
-
-                        Repeater {
-                            id: navRepeater
-                            model: root.navItems
-                            delegate: NavItem {
-                                width: navColumn.width
-                                icon: modelData.icon
-                                label: modelData.label
-                                active: root.page === modelData.page
-                                onClicked: root.switchPage(modelData.page)
-                            }
-                        }
-                    }
-
-                    Column {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        spacing: 6
-
-                        Rectangle {
-                            width: parent.width
-                            height: 1
-                            color: Theme.border
-                        }
-
-                        Text {
-                            text: "pacman · AUR · flatpak"
-                            font.family: Theme.mono
-                            font.pixelSize: 9
-                            color: Theme.dim
-                            x: 6
-                        }
-
-                        Text {
-                            text: root.canAur
-                                ? "AUR via " + (root.tools.aurHelper || root.tools.aurMode)
-                                : "AUR unavailable"
-                            font.family: Theme.mono
-                            font.pixelSize: 9
-                            color: root.canAur ? Theme.subtext : Theme.yellow
-                            x: 6
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.preferredWidth: 1
-                    Layout.fillHeight: true
-                    color: Theme.border
-                }
-
-                // ---------------------------------------------------------
-                // Main
-                // ---------------------------------------------------------
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 16
-                        spacing: 10
-
-                        Rectangle {
-                            visible: root.page !== 2
-                            Layout.fillWidth: true
-                            height: 40
-                            radius: 8
-                            color: Qt.rgba(Theme.surfaceAlt.r, Theme.surfaceAlt.g, Theme.surfaceAlt.b, 0.78)
-                            border.width: 1
-                            border.color: Theme.border
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 11
-                                anchors.rightMargin: 8
-                                spacing: 8
-
-                                Text {
-                                    text: "󰍉"
-                                    font.family: Theme.font
-                                    font.pixelSize: 14
-                                    color: Theme.dim
-                                }
-
-                                TextField {
-                                    id: searchField
-                                    Layout.fillWidth: true
-                                    placeholderText: root.page === 1
-                                        ? "Filter installed packages"
-                                        : "Search official repositories, AUR and Flathub"
-                                    placeholderTextColor: Theme.dim
-                                    color: Theme.text
-                                    font.family: Theme.font
-                                    font.pixelSize: 12
-                                    selectByMouse: true
-                                    background: null
-                                    padding: 0
-                                    onTextChanged: {
-                                        root.inputText = text;
-                                    }
-                                    onAccepted: {
-                                        root.applySearch();
-                                    }
-                                }
-
-                                Text {
-                                    visible: root.query.length > 0
-                                    text: "󰅖"
-                                    font.family: Theme.font
-                                    font.pixelSize: 13
-                                    color: Theme.dim
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            searchField.text = "";
-                                            root.inputText = "";
-                                            root.query = "";
-                                            root.applySearch();
-                                            searchField.forceActiveFocus();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Row {
-                            visible: root.page === 0
-                            spacing: 5
-                            height: 24
-
-                            Repeater {
-                                model: root.filterItems
-                                delegate: Rectangle {
-                                    width: chipText.implicitWidth + 18
-                                    height: 24
-                                    radius: 6
-                                    color: root.filter === modelData.id
-                                        ? Theme.active
-                                        : (chipHover.containsMouse ? Theme.hover : "transparent")
-                                    border.width: 1
-                                    border.color: root.filter === modelData.id
-                                        ? Theme.accent : Theme.border
-
-                                    Text {
-                                        id: chipText
-                                        anchors.centerIn: parent
-                                        text: modelData.label
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                        color: root.filter === modelData.id
-                                            ? Theme.text : Theme.subtext
-                                    }
-
-                                    MouseArea {
-                                        id: chipHover
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.filter = modelData.id
-                                    }
-                                }
-                            }
-
-                            Item { width: 1; height: 1 }
-
-                            Text {
-                                text: root.page === 0 && root.query.length > 0
-                                    ? root.visibleApps.length + " results" : ""
-                                font.family: Theme.mono
-                                font.pixelSize: 9
-                                color: Theme.dim
-                                anchors.verticalCenter: parent.verticalCenter
-                                x: 8
-                            }
-                        }
-
-                        Text {
-                            visible: root.status.length > 0
-                            Layout.fillWidth: true
-                            text: root.status
-                            elide: Text.ElideRight
-                            font.family: Theme.mono
-                            font.pixelSize: 9
-                            color: root.statusError ? Theme.red : Theme.subtext
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-
-                            // -------------------------------------------------
-                            // Browse
-                            // -------------------------------------------------
-                            RowLayout {
-                                anchors.fill: parent
-                                visible: root.page === 0
-                                    || (root.swappingPages && root.previousPage === 0)
-                                enabled: root.page === 0
-                                opacity: root.page === 0 ? 1 : 0
-                                x: root.page === 0 ? 0 : 10
-                                z: root.page === 0 ? 1 : 0
-                                spacing: 14
-
-                                Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: Theme.motionFast
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
-
-                                Behavior on x {
-                                    NumberAnimation {
-                                        duration: Theme.motionFast
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
-
-                                Item {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-
-                                    GridView {
-                                        id: grid
-                                        anchors.fill: parent
-                                        clip: true
-                                        cellWidth: Math.max(220,
-                                            Math.floor(width / (root.selected ? 2 : 3)))
-                                        cellHeight: 162
-                                        model: root.visibleApps
-                                        delegate: AppCard {
-                                            width: grid.cellWidth - 12
-                                            height: grid.cellHeight - 12
-                                            app: modelData
-                                            installed: root.isInstalled(modelData)
-                                            iconSource: root.iconSource(modelData)
-                                            selected: root.selected !== null
-                                                && root.selected.source === modelData.source
-                                                && root.selected.id === modelData.id
-                                            onClicked: root.selectApp(modelData)
-                                        }
-                                    }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        visible: root.loading
-                                        text: "loading…"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 11
-                                        color: Theme.dim
-                                    }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        visible: !root.loading && root.visibleApps.length === 0
-                                        text: root.query.length > 0
-                                            ? "Nothing matched \"" + root.query + "\""
-                                            : "No packages available"
-                                        font.family: Theme.font
-                                        font.pixelSize: 11
-                                        color: Theme.dim
-                                    }
-                                }
-
-                                Rectangle {
-                                    visible: root.selected !== null
-                                    Layout.preferredWidth: 350
-                                    Layout.fillHeight: true
-                                    radius: 10
-                                    color: Qt.rgba(Theme.surfaceAlt.r, Theme.surfaceAlt.g, Theme.surfaceAlt.b, 0.86)
-                                    border.width: 1
-                                    border.color: Theme.border
-
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        anchors.margins: 16
-                                        spacing: 8
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 10
-
-                                            AppIcon {
-                                                width: 42
-                                                height: 42
-                                                source: root.iconSource(root.selected)
-                                                name: root.selected ? root.selected.name : ""
-                                            }
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: root.selected ? root.selected.name : ""
-                                                elide: Text.ElideRight
-                                                font.family: Theme.font
-                                                font.pixelSize: 16
-                                                font.weight: Font.Bold
-                                                color: Theme.text
-                                            }
-
-                                            Text {
-                                                text: "󰅖"
-                                                font.family: Theme.font
-                                                font.pixelSize: 14
-                                                color: Theme.dim
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: root.selected = null
-                                                }
-                                            }
-                                        }
-
-                                        Row {
-                                            spacing: 8
-                                            SourceBadge {
-                                                source: root.selected ? root.selected.source : ""
-                                            }
-                                            Text {
-                                                visible: root.isInstalled(root.selected)
-                                                text: "installed"
-                                                font.family: Theme.mono
-                                                font.pixelSize: 8
-                                                color: Theme.green
-                                            }
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: root.selected ? (root.selected.description || "No description") : ""
-                                            wrapMode: Text.WordWrap
-                                            font.family: Theme.font
-                                            font.pixelSize: 10
-                                            lineHeight: 1.5
-                                            color: Theme.subtext
-                                            maximumLineCount: 5
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: root.selected
-                                                ? (root.selected.version || "—")
-                                                    + (root.selected.repo ? "  ·  " + root.selected.repo : "")
-                                                : ""
-                                            font.family: Theme.mono
-                                            font.pixelSize: 9
-                                            color: Theme.dim
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Text {
-                                            visible: root.selected && root.selected.source === "aur"
-                                            Layout.fillWidth: true
-                                            text: root.selected
-                                                ? (root.selected.votes || 0) + " votes  ·  popularity "
-                                                    + (root.selected.popularity || 0).toFixed(2)
-                                                : ""
-                                            font.family: Theme.mono
-                                            font.pixelSize: 9
-                                            color: Theme.dim
-                                        }
-
-                                        Item { Layout.fillHeight: true }
-
-                                        Text {
-                                            visible: root.logText.length > 0 || root.actionRunning
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 100
-                                            text: root.logText.length > 0 ? root.logText
-                                                : "Starting…"
-                                            clip: true
-                                            wrapMode: Text.WrapAnywhere
-                                            verticalAlignment: Text.AlignBottom
-                                            font.family: Theme.mono
-                                            font.pixelSize: 8
-                                            color: Theme.dim
-                                        }
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 8
-
-                                            StoreButton {
-                                                Layout.fillWidth: true
-                                                label: root.selected && root.selected.installed
-                                                    ? "Installed"
-                                                    : (root.selected && root.selected.installable === false
-                                                        ? "Unavailable"
-                                                        : (root.actionRunning ? "Working…" : "Install"))
-                                                enabled: root.selected !== null
-                                                    && !root.selected.installed
-                                                    && root.selected.installable !== false
-                                                    && !root.actionRunning
-                                                onClicked: root.startAction("install", root.selected)
-                                            }
-
-                                            StoreButton {
-                                                visible: root.selected !== null && root.isInstalled(root.selected)
-                                                Layout.preferredWidth: 92
-                                                primary: false
-                                                label: root.selected && root.selected.protected
-                                                    ? "Required"
-                                                    : (root.selected
-                                                        && root.removeConfirm === root.selected.source + "/" + root.selected.id
-                                                        ? "Confirm" : "Remove")
-                                                enabled: !root.actionRunning
-                                                    && root.selected !== null
-                                                    && root.selected.protected !== true
-                                                onClicked: root.requestRemove(root.selected)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // -------------------------------------------------
-                            // Installed
-                            // -------------------------------------------------
-                            ListView {
-                                id: installedList
-                                anchors.fill: parent
-                                visible: root.page === 1
-                                    || (root.swappingPages && root.previousPage === 1)
-                                enabled: root.page === 1
-                                opacity: root.page === 1 ? 1 : 0
-                                x: root.page === 1 ? 0 : 10
-                                z: root.page === 1 ? 1 : 0
-                                clip: true
-                                spacing: 6
-                                model: root.visibleInstalled
-
-                                Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: Theme.motionFast
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
-
-                                Behavior on x {
-                                    NumberAnimation {
-                                        duration: Theme.motionFast
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
-
-                                delegate: Rectangle {
-                                    width: installedList.width
-                                    height: 54
-                                    radius: 8
-                                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.72)
-                                    border.width: 1
-                                    border.color: Theme.border
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 12
-                                        anchors.rightMargin: 8
-                                        spacing: 10
-
-                                        AppIcon {
-                                            width: 30
-                                            height: 30
-                                            source: root.iconSource(modelData)
-                                            name: modelData.name
-                                        }
-
-                                        SourceBadge {
-                                            source: modelData.source
-                                            Layout.alignment: Qt.AlignVCenter
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: modelData.name
-                                            elide: Text.ElideRight
-                                            font.family: Theme.font
-                                            font.pixelSize: 12
-                                            color: Theme.text
-                                        }
-
-                                        Text {
-                                            text: modelData.version || ""
-                                            font.family: Theme.mono
-                                            font.pixelSize: 9
-                                            color: Theme.dim
-                                        }
-
-                                        StoreButton {
-                                            Layout.preferredWidth: 88
-                                            label: modelData.protected
-                                                ? "Required"
-                                                : (root.removeConfirm === modelData.source + "/" + modelData.id
-                                                    ? "Confirm" : "Remove")
-                                            primary: false
-                                            enabled: !root.actionRunning && !modelData.protected
-                                            onClicked: root.requestRemove(modelData)
-                                        }
-                                    }
-                                }
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: Theme.accent }
+                                GradientStop { position: 1; color: Theme.accentTeal }
                             }
 
                             Text {
                                 anchors.centerIn: parent
-                                visible: root.page === 1 && root.visibleInstalled.length === 0
-                                text: root.query.length > 0
-                                    ? "No installed package matches"
-                                    : "Nothing installed"
+                                text: "󰏗"
                                 font.family: Theme.font
-                                font.pixelSize: 11
+                                font.pixelSize: 18
+                                color: Theme.accentInk
+                            }
+                        }
+
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+
+                            Text {
+                                text: "cyan1de"
+                                font.family: Theme.font
+                                font.pixelSize: 14
+                                font.weight: Font.Bold
+                                color: Theme.text
+                            }
+
+                            Text {
+                                text: "PACKAGE STORE"
+                                font.family: Theme.mono
+                                font.pixelSize: 7
+                                font.letterSpacing: 1.5
                                 color: Theme.dim
                             }
+                        }
+                    }
 
-                            // -------------------------------------------------
-                            // Settings
-                            // -------------------------------------------------
-                            Flickable {
-                                anchors.fill: parent
-                                visible: root.page === 2
-                                    || (root.swappingPages && root.previousPage === 2)
-                                enabled: root.page === 2
-                                opacity: root.page === 2 ? 1 : 0
-                                x: root.page === 2 ? 0 : 10
-                                z: root.page === 2 ? 1 : 0
-                                clip: true
-                                contentWidth: width
-                                contentHeight: settingsColumn.height + 24
+                    // Search
+                    Rectangle {
+                        id: searchBox
 
-                                Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: Theme.motionFast
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
+                        width: Math.min(560, Math.max(220,
+                            header.width - 186 - 14 * 4 - 250))
+                        height: 38
+                        radius: 11
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: root.query.length > 0 || field.activeFocus
+                            ? Theme.withAlpha(Theme.surfaceAlt, 0.9)
+                            : Theme.withAlpha(Theme.bg, 0.4)
+                        border.width: 1
+                        border.color: field.activeFocus
+                            ? Theme.withAlpha(Theme.accent, 0.62) : Theme.border
 
-                                Behavior on x {
-                                    NumberAnimation {
-                                        duration: Theme.motionFast
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
+                        Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
-                                ColumnLayout {
-                                    id: settingsColumn
-                                    width: parent.width
-                                    spacing: 14
+                        Text {
+                            x: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "󰍉"
+                            font.family: Theme.font
+                            font.pixelSize: 14
+                            color: field.activeFocus ? Theme.accent : Theme.dim
+                        }
 
-                                    Text {
-                                        text: "Store settings"
-                                        font.family: Theme.font
-                                        font.pixelSize: 16
-                                        font.weight: Font.Bold
-                                        color: Theme.text
-                                    }
+                        TextInput {
+                            id: field
 
-                                    Text {
-                                        text: "Sources"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 9
-                                        color: Theme.accent
-                                    }
+                            anchors.left: parent.left
+                            anchors.leftMargin: 34
+                            anchors.right: clearButton.left
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: parent.height
+                            verticalAlignment: TextInput.AlignVCenter
+                            clip: true
+                            selectByMouse: true
+                            font.family: Theme.font
+                            font.pixelSize: 12
+                            color: Theme.text
+                            selectionColor: Theme.withAlpha(Theme.accent, 0.4)
+                            selectedTextColor: Theme.text
 
-                                    SettingToggle {
-                                        Layout.fillWidth: true
-                                        label: "Official repositories"
-                                        description: "Search and install packages with pacman."
-                                        checked: root.storeSettings.sources.pacman !== false
-                                        onToggled: function (value) { root.setSource("pacman", value); }
-                                    }
+                            onTextChanged: {
+                                if (root.query !== text)
+                                    root.query = text;
+                                if (root.view === "browse")
+                                    searchDebounce.restart();
+                                else
+                                    searchDebounce.stop();
+                            }
 
-                                    SettingToggle {
-                                        Layout.fillWidth: true
-                                        label: "AUR"
-                                        description: "Search the Arch User Repository. Installs run here with yay, paru or makepkg."
-                                        checked: root.storeSettings.sources.aur !== false
-                                        onToggled: function (value) { root.setSource("aur", value); }
-                                    }
-
-                                    SettingToggle {
-                                        Layout.fillWidth: true
-                                        label: "Flatpak"
-                                        description: "Search Flathub and install per-user Flatpak apps."
-                                        checked: root.storeSettings.sources.flatpak !== false
-                                        onToggled: function (value) { root.setSource("flatpak", value); }
-                                    }
-
-                                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
-
-                                    Text {
-                                        text: "Install behaviour"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 9
-                                        color: Theme.accent
-                                    }
-
-                                    SettingChoice {
-                                        Layout.fillWidth: true
-                                        label: "AUR helper"
-                                        description: root.canAur
-                                            ? (root.tools.aurHelper
-                                                ? "Detected: " + root.tools.aurHelper
-                                                : "No helper; using git + makepkg inside the store.")
-                                            : "Install yay, paru or base-devel + git to use AUR."
-                                        options: [
-                                            { value: "auto", label: "Auto" },
-                                            { value: "yay", label: "yay" },
-                                            { value: "paru", label: "paru" }
-                                        ]
-                                        value: root.storeSettings.aurHelper || "auto"
-                                        onChosen: function (value) { root.setAurHelper(value); }
-                                    }
-
-                                    SettingChoice {
-                                        Layout.fillWidth: true
-                                        label: "Flatpak scope"
-                                        description: "User installs do not need a password. System installs ask inside the store."
-                                        options: [
-                                            { value: "user", label: "User" },
-                                            { value: "system", label: "System" }
-                                        ]
-                                        value: root.storeSettings.flatpakScope || "user"
-                                        onChosen: function (value) { root.setFlatpakScope(value); }
-                                    }
-
-                                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
-
-                                    Text {
-                                        text: "Maintenance"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 9
-                                        color: Theme.accent
-                                    }
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 8
-
-                                        StoreButton {
-                                            label: "Refresh pacman"
-                                            primary: false
-                                            enabled: !root.actionRunning
-                                            onClicked: root.startRefresh("pacman")
-                                        }
-
-                                        StoreButton {
-                                            label: "Refresh Flatpak"
-                                            primary: false
-                                            enabled: !root.actionRunning && root.canFlatpak
-                                            onClicked: root.startRefresh("flatpak")
-                                        }
-
-                                        StoreButton {
-                                            label: "Add Flathub"
-                                            primary: false
-                                            enabled: !root.actionRunning && root.canFlatpak
-                                            onClicked: root.addFlathub()
-                                        }
-                                    }
-
-                                    Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
-
-                                    Text {
-                                        text: "Tools"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 9
-                                        color: Theme.accent
-                                    }
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: "pacman  " + (root.tools.pacman ? "ready" : "missing") + "\n"
-                                            + "AUR     " + (root.canAur ? root.tools.aurHelper : "not installed") + "\n"
-                                            + "Flatpak " + (root.canFlatpak ? root.tools.flatpak : "not installed")
-                                        font.family: Theme.mono
-                                        font.pixelSize: 10
-                                        lineHeight: 1.6
-                                        color: Theme.subtext
-                                    }
-
-                                    Text {
-                                        visible: root.status.length > 0
-                                        Layout.fillWidth: true
-                                        text: root.status
-                                        wrapMode: Text.WordWrap
-                                        font.family: Theme.mono
-                                        font.pixelSize: 9
-                                        color: root.statusError ? Theme.red : Theme.subtext
-                                    }
-
-                                    Item { Layout.fillHeight: true }
+                            onAccepted: {
+                                if (root.view === "settings") {
+                                    root.view = "browse";
+                                    searchDebounce.stop();
+                                    if (root.query.trim().length === 0)
+                                        root.loadPopular(false);
+                                    else
+                                        root.runSearch(root.query);
+                                } else if (root.view === "browse") {
+                                    searchDebounce.stop();
+                                    if (root.query.trim().length === 0)
+                                        root.loadPopular(false);
+                                    else
+                                        root.runSearch(root.query);
+                                } else if (root.visibleApps.length > 0) {
+                                    root.openDetail(root.visibleApps[root.selected]);
                                 }
                             }
+
+                            Keys.onEscapePressed: function (event) {
+                                root.handleEscape();
+                                event.accepted = true;
+                            }
+                            Keys.onDownPressed: function (event) {
+                                root.moveSelection(root.gridColumns);
+                                event.accepted = true;
+                            }
+                            Keys.onUpPressed: function (event) {
+                                root.moveSelection(-root.gridColumns);
+                                event.accepted = true;
+                            }
+                            Keys.onLeftPressed: function (event) {
+                                if (cursorPosition === 0) {
+                                    root.moveSelection(-1);
+                                    event.accepted = true;
+                                } else {
+                                    event.accepted = false;
+                                }
+                            }
+                            Keys.onRightPressed: function (event) {
+                                if (cursorPosition >= text.length) {
+                                    root.moveSelection(1);
+                                    event.accepted = true;
+                                } else {
+                                    event.accepted = false;
+                                }
+                            }
+                            Keys.onPressed: function (event) {
+                                if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                                        && (event.modifiers & Qt.ControlModifier)) {
+                                    if (root.visibleApps.length > 0) {
+                                        const app = root.visibleApps[root.selected];
+                                        if (app.installed)
+                                            root.requestAction("update", app);
+                                        else
+                                            root.requestAction("install", app);
+                                    }
+                                    event.accepted = true;
+                                }
+                            }
+                        }
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 34
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: field.text.length === 0
+                            text: "Search packages, AUR and Flathub…"
+                            font.family: Theme.font
+                            font.pixelSize: 11
+                            color: Theme.dim
+                        }
+
+                        Rectangle {
+                            id: clearButton
+
+                            width: field.text.length > 0 ? 24 : 0
+                            height: 24
+                            radius: 7
+                            visible: width > 0
+                            anchors.right: hint.left
+                            anchors.rightMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: clearArea.containsMouse ? Theme.hover : "transparent"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰅖"
+                                font.family: Theme.font
+                                font.pixelSize: 11
+                                color: clearArea.containsMouse ? Theme.text : Theme.subtext
+                            }
+
+                            MouseArea {
+                                id: clearArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    field.text = "";
+                                    root.query = "";
+                                    root.loadPopular(false);
+                                    root.focusSearch();
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            id: hint
+
+                            width: 38
+                            height: 20
+                            radius: 6
+                            anchors.right: parent.right
+                            anchors.rightMargin: 9
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: Theme.withAlpha(Theme.bg, 0.45)
+                            border.width: 1
+                            border.color: Theme.border
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "/"
+                                font.family: Theme.mono
+                                font.pixelSize: 9
+                                color: Theme.dim
+                            }
+                        }
+
+                        Shortcut {
+                            sequence: "Ctrl+F"
+                            context: Qt.WindowShortcut
+                            onActivated: root.focusSearch()
+                        }
+
+                        // "/" focuses search from anywhere in the surface. While
+                        // the field already has focus it is disabled so the
+                        // character can still be typed.
+                        Shortcut {
+                            sequence: "/"
+                            context: Qt.WindowShortcut
+                            enabled: !field.activeFocus
+                                && !root.passwordOpen && !root.confirmOpen
+                            onActivated: root.focusSearch()
+                        }
+                    }
+
+                    Item {
+                        width: Math.max(0, header.width - 18 - 14 - 186
+                            - searchBox.width - 34 - 34 - 14 * 4)
+                        height: 1
+                    }
+
+                    // Refresh all databases
+                    Rectangle {
+                        width: 34
+                        height: 34
+                        radius: 9
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: refreshArea.containsMouse ? Theme.hover : "transparent"
+                        opacity: root.actionRunning ? 0.45 : 1
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰑐"
+                            font.family: Theme.font
+                            font.pixelSize: 14
+                            color: refreshArea.containsMouse ? Theme.text : Theme.subtext
+                        }
+
+                        MouseArea {
+                            id: refreshArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: !root.actionRunning
+                            onClicked: root.requestAction("refresh",
+                                { "source": "pacman", "id": "pacman",
+                                  "name": "pacman databases" })
+                        }
+                    }
+
+                    // Close
+                    Rectangle {
+                        width: 34
+                        height: 34
+                        radius: 9
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: closeArea.containsMouse
+                            ? Theme.withAlpha(Theme.red, 0.16) : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰅖"
+                            font.family: Theme.font
+                            font.pixelSize: 14
+                            color: closeArea.containsMouse ? Theme.red : Theme.subtext
+                        }
+
+                        MouseArea {
+                            id: closeArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.close()
                         }
                     }
                 }
             }
 
             Rectangle {
-                anchors.fill: parent
-                radius: card.radius
-                color: Qt.rgba(0, 0, 0, 0.55)
-                visible: root.authOpen
-                z: 100
+                anchors.top: header.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 1
+                color: Theme.border
+            }
 
-                MouseArea { anchors.fill: parent }
+            // -----------------------------------------------------------------
+            // Body: sidebar + content
+            // -----------------------------------------------------------------
+            Row {
+                anchors.top: header.bottom
+                anchors.topMargin: 1
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+
+                // Sidebar
+                Column {
+                    id: sidebar
+
+                    width: card.width > 980 ? 216 : 0
+                    height: parent.height
+                    visible: width > 0
+                    spacing: 0
+
+                    Item {
+                        width: parent.width
+                        height: 12
+                    }
+
+                    Column {
+                        width: parent.width
+                        spacing: 2
+
+                        NavItem {
+                            width: parent.width - 20
+                            x: 10
+                            icon: "󰀻"
+                            label: "Browse"
+                            active: root.view === "browse"
+                            onClicked: root.selectView("browse")
+                        }
+
+                        NavItem {
+                            width: parent.width - 20
+                            x: 10
+                            icon: "󰏗"
+                            label: "Installed"
+                            active: root.view === "installed"
+                            badge: root.installedApps.length
+                            onClicked: root.selectView("installed")
+                        }
+
+                        NavItem {
+                            width: parent.width - 20
+                            x: 10
+                            icon: "󰚰"
+                            label: "Updates"
+                            active: root.view === "updates"
+                            badge: root.updateCount
+                            onClicked: root.selectView("updates")
+                        }
+
+                        NavItem {
+                            width: parent.width - 20
+                            x: 10
+                            icon: "󰒓"
+                            label: "Settings"
+                            active: root.view === "settings"
+                            onClicked: root.selectView("settings")
+                        }
+                    }
+
+                    Item { width: 1; height: 14 }
+
+                    Text {
+                        x: 20
+                        text: "REPOSITORIES"
+                        font.family: Theme.mono
+                        font.pixelSize: 8
+                        font.letterSpacing: 1.1
+                        color: Theme.dim
+                    }
+
+                    Item { width: 1; height: 7 }
+
+                    Column {
+                        width: parent.width
+                        spacing: 1
+
+                        Repeater {
+                            model: root.repos
+
+                            delegate: Item {
+                                required property var modelData
+
+                                width: sidebar.width
+                                height: 32
+
+                                readonly property color dotColor:
+                                    modelData.available ? Theme.green
+                                    : (modelData.enabled ? Theme.yellow : Theme.red)
+
+                                Rectangle {
+                                    x: 20
+                                    width: 5
+                                    height: 5
+                                    radius: 2.5
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: dotColor
+                                }
+
+                                Text {
+                                    x: 32
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: Theme.sourceLabel(modelData.id)
+                                    font.family: Theme.mono
+                                    font.pixelSize: 10
+                                    color: root.filter === modelData.id
+                                        ? Theme.text : Theme.subtext
+                                }
+
+                                Text {
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 18
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: modelData.available
+                                        ? String(modelData.packages) : "off"
+                                    font.family: Theme.mono
+                                    font.pixelSize: 8
+                                    color: modelData.available ? Theme.dim : dotColor
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: modelData.available
+                                        ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: if (modelData.available)
+                                        root.openFilter(modelData.id)
+                                }
+                            }
+                        }
+
+                        // AUR
+                        Item {
+                            width: sidebar.width
+                            height: 32
+
+                            Rectangle {
+                                x: 20
+                                width: 5
+                                height: 5
+                                radius: 2.5
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: root.tools.aurOnline && root.toolLabel().length > 0
+                                    ? Theme.green
+                                    : (root.toolLabel().length > 0
+                                        ? Theme.yellow : Theme.red)
+                            }
+
+                            Text {
+                                x: 32
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "AUR"
+                                font.family: Theme.mono
+                                font.pixelSize: 10
+                                color: root.filter === "aur" ? Theme.text : Theme.subtext
+                            }
+
+                            Text {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 18
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.toolLabel().length > 0 ? root.toolLabel() : "none"
+                                font.family: Theme.mono
+                                font.pixelSize: 8
+                                color: root.toolLabel().length > 0 ? Theme.dim : Theme.red
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.openFilter("aur")
+                            }
+                        }
+
+                        // Flathub
+                        Item {
+                            width: sidebar.width
+                            height: 32
+
+                            Rectangle {
+                                x: 20
+                                width: 5
+                                height: 5
+                                radius: 2.5
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: root.tools.flatpakBin ? Theme.green : Theme.red
+                            }
+
+                            Text {
+                                x: 32
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Flathub"
+                                font.family: Theme.mono
+                                font.pixelSize: 10
+                                color: root.filter === "flathub" ? Theme.text : Theme.subtext
+                            }
+
+                            Text {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 18
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.tools.flatpakBin ? "flatpak" : "missing"
+                                font.family: Theme.mono
+                                font.pixelSize: 8
+                                color: root.tools.flatpakBin ? Theme.dim : Theme.red
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.openFilter("flathub")
+                            }
+                        }
+                    }
+
+                    Item { width: 1; height: 16 }
+
+                    Rectangle {
+                        x: 10
+                        width: parent.width - 20
+                        height: 1
+                        color: Theme.border
+                    }
+
+                    Item { width: 1; height: 14 }
+
+                    // Footer status
+                    Item {
+                        x: 16
+                        width: parent.width - 32
+                        height: 46
+
+                        Column {
+                            width: parent.width
+                            spacing: 3
+
+                            Text {
+                                text: root.installedLoading ? "Reading package databases…"
+                                    : "cache"
+                                font.family: Theme.mono
+                                font.pixelSize: 8
+                                color: Theme.dim
+                            }
+
+                            Text {
+                                width: parent.width
+                                text: root.cacheRoot
+                                elide: Text.ElideMiddle
+                                font.family: Theme.mono
+                                font.pixelSize: 7
+                                color: Theme.withAlpha(Theme.dim, 0.8)
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Quickshell.execDetached(["xdg-open", root.cacheRoot])
+                        }
+                    }
+                }
+
+                // Divider
+                Rectangle {
+                    width: sidebar.visible ? 1 : 0
+                    height: parent.height
+                    color: Theme.border
+                }
+
+                // Main content
+                Item {
+                    id: contentArea
+
+                    width: parent.width - sidebar.width - (sidebar.visible ? 1 : 0)
+                    height: parent.height
+
+                    // Page header
+                    Item {
+                        id: pageHeader
+
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 66
+
+                        Column {
+                            x: 18
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 3
+
+                            Text {
+                                text: root.view === "installed" ? "Installed"
+                                    : root.view === "updates" ? "Updates"
+                                    : root.view === "settings" ? "Settings"
+                                    : (root.query.trim().length > 0
+                                        ? "Search" : "Discover")
+                                font.family: Theme.font
+                                font.pixelSize: 20
+                                font.weight: Font.Bold
+                                color: Theme.text
+                            }
+
+                            Text {
+                                text: root.subtitle
+                                font.family: Theme.mono
+                                font.pixelSize: 9
+                                color: Theme.dim
+                            }
+                        }
+
+                        Row {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 18
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 16
+                            visible: root.view !== "settings"
+
+                            Repeater {
+                                model: root.sortOptions
+
+                                delegate: Item {
+                                    required property var modelData
+
+                                    width: sortText.implicitWidth
+                                    height: 24
+
+                                    Text {
+                                        id: sortText
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.label
+                                        font.family: Theme.mono
+                                        font.pixelSize: 9
+                                        font.weight: root.sortMode === modelData.value
+                                            ? Font.DemiBold : Font.Normal
+                                        color: root.sortMode === modelData.value
+                                            ? Theme.text : Theme.dim
+                                    }
+
+                                    Rectangle {
+                                        anchors.bottom: parent.bottom
+                                        width: parent.width
+                                        height: 2
+                                        radius: 1
+                                        color: Theme.accent
+                                        opacity: root.sortMode === modelData.value ? 1 : 0
+                                        Behavior on opacity {
+                                            NumberAnimation { duration: Theme.motionFast }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.setSort(modelData.value)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Filter chips
+                    Item {
+                        id: filterBar
+
+                        anchors.top: pageHeader.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 40
+                        visible: root.view !== "settings"
+
+                        Flickable {
+                            anchors.fill: parent
+                            anchors.leftMargin: 18
+                            anchors.rightMargin: 18
+                            contentWidth: chipRow.width
+                            contentHeight: height
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            flickableDirection: Flickable.HorizontalFlick
+
+                            Row {
+                                id: chipRow
+                                spacing: 7
+
+                                Repeater {
+                                    model: root.filterOptions
+
+                                    delegate: FilterChip {
+                                        required property var modelData
+
+                                        label: modelData.label
+                                        value: modelData.value
+                                        active: root.filter === modelData.value
+                                        count: root.countSource(modelData.value)
+                                        enabled: modelData.value === "all"
+                                            || root.sourceEnabled(modelData.value)
+                                        onClicked: root.openFilter(modelData.value)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Error line
+                    Rectangle {
+                        id: errorLine
+
+                        anchors.top: root.view === "settings"
+                            ? pageHeader.bottom : filterBar.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: visible ? 26 : 0
+                        visible: root.errorText.length > 0 && !root.loading
+                        color: Theme.withAlpha(Theme.yellow, 0.08)
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 18
+                            anchors.right: parent.right
+                            anchors.rightMargin: 18
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.errorText
+                            elide: Text.ElideRight
+                            font.family: Theme.mono
+                            font.pixelSize: 8
+                            color: Theme.yellow
+                        }
+                    }
+
+                    // Content
+                    Item {
+                        id: resultArea
+
+                        anchors.top: errorLine.visible ? errorLine.bottom
+                            : (root.view === "settings"
+                                ? pageHeader.bottom : filterBar.bottom)
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 12
+
+                        // Package grid
+                        GridView {
+                            id: grid
+
+                            anchors.fill: parent
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 14
+                            visible: root.view !== "settings"
+                                && !root.loading && root.visibleApps.length > 0
+                            clip: true
+                            model: root.visibleApps
+                            cellWidth: Math.max(1, Math.floor(width
+                                / Math.max(1, Math.floor(width / 266))))
+                            cellHeight: 184
+                            boundsBehavior: Flickable.StopAtBounds
+                            cacheBuffer: 900
+
+                            delegate: AppCard {
+                                width: Math.max(220, grid.cellWidth - 14)
+                                height: 172
+                                selected: index === root.selected
+                                onClicked: {
+                                    root.selected = index;
+                                    root.openDetail(modelData);
+                                }
+                            }
+                        }
+
+                        // Skeleton grid
+                        GridView {
+                            id: skeletonGrid
+
+                            anchors.fill: parent
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 14
+                            visible: root.view !== "settings" && root.loading
+                            model: 8
+                            interactive: false
+                            cellWidth: Math.max(1, Math.floor(width
+                                / Math.max(1, Math.floor(width / 266))))
+                            cellHeight: 184
+
+                            delegate: SkeletonCard {
+                                width: Math.max(220, skeletonGrid.cellWidth - 14)
+                                height: 172
+                            }
+                        }
+
+                        // Empty / error / updates clear
+                        Column {
+                            anchors.centerIn: parent
+                            width: Math.min(400, parent.width - 60)
+                            spacing: 10
+                            visible: root.view !== "settings" && !root.loading
+                                && root.visibleApps.length === 0
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: root.errorText.length > 0 ? "󰅚"
+                                    : (root.view === "updates" ? "󰄬"
+                                    : (root.query.length > 0 ? "󰍉" : "󰏗"))
+                                font.family: Theme.font
+                                font.pixelSize: 34
+                                color: root.errorText.length > 0
+                                    ? Theme.red : Theme.dim
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                text: root.errorText.length > 0
+                                    ? "The backend could not complete that request."
+                                    : (root.view === "updates"
+                                        ? "All packages are up to date."
+                                        : (root.query.length > 0
+                                            ? "No packages matched “"
+                                                + root.query.trim() + "”."
+                                            : "No packages in this source."))
+                                font.family: Theme.font
+                                font.pixelSize: 13
+                                color: Theme.subtext
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                visible: root.errorText.length > 0
+                                text: root.errorText
+                                font.family: Theme.mono
+                                font.pixelSize: 8
+                                color: Theme.dim
+                            }
+
+                            StoreButton {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                visible: root.errorText.length > 0
+                                label: "Retry"
+                                icon: "󰑐"
+                                onClicked: {
+                                    if (root.query.trim().length > 0)
+                                        root.runSearch(root.query);
+                                    else if (root.view === "installed"
+                                            || root.view === "updates")
+                                        root.loadInstalled(true);
+                                    else
+                                        root.loadPopular(true);
+                                }
+                            }
+                        }
+
+                        // Settings page
+                        Flickable {
+                            id: settingsView
+
+                            anchors.fill: parent
+                            visible: root.view === "settings"
+                            contentWidth: width
+                            contentHeight: settingsColumn.height + 40
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+
+                            Column {
+                                id: settingsColumn
+
+                                x: 22
+                                y: 8
+                                width: Math.min(720, settingsView.width - 44)
+                                spacing: 18
+
+                                // Sources
+                                Column {
+                                    width: parent.width
+                                    spacing: 4
+
+                                    Text {
+                                        text: "SOURCES"
+                                        font.family: Theme.mono
+                                        font.pixelSize: 8
+                                        font.letterSpacing: 1.2
+                                        color: Theme.dim
+                                    }
+
+                                    SettingToggle {
+                                        width: parent.width
+                                        label: "core"
+                                        description: "The Arch Linux base repository."
+                                        checked: root.sourceEnabled("core")
+                                        onToggled: function (value) {
+                                            root.setSource("core", value);
+                                        }
+                                    }
+
+                                    SettingToggle {
+                                        width: parent.width
+                                        label: "extra"
+                                        description: "Most desktop applications and libraries."
+                                        checked: root.sourceEnabled("extra")
+                                        onToggled: function (value) {
+                                            root.setSource("extra", value);
+                                        }
+                                    }
+
+                                    SettingToggle {
+                                        width: parent.width
+                                        label: "multilib"
+                                        description: multilibRepo.detail
+                                        checked: root.sourceEnabled("multilib")
+                                        onToggled: function (value) {
+                                            root.setSource("multilib", value);
+                                        }
+                                    }
+
+                                    SettingToggle {
+                                        width: parent.width
+                                        label: "AUR"
+                                        description: "Community build scripts. Requires an AUR helper or base-devel + git."
+                                        checked: root.sourceEnabled("aur")
+                                        onToggled: function (value) {
+                                            root.setSource("aur", value);
+                                        }
+                                    }
+
+                                    SettingToggle {
+                                        width: parent.width
+                                        label: "Flathub"
+                                        description: "Flatpak applications from the Flathub remote."
+                                        checked: root.sourceEnabled("flathub")
+                                        onToggled: function (value) {
+                                            root.setSource("flathub", value);
+                                        }
+                                    }
+                                }
+
+                                Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                // Repositories
+                                Column {
+                                    width: parent.width
+                                    spacing: 6
+
+                                    Text {
+                                        text: "REPOSITORY HEALTH"
+                                        font.family: Theme.mono
+                                        font.pixelSize: 8
+                                        font.letterSpacing: 1.2
+                                        color: Theme.dim
+                                    }
+
+                                    Repeater {
+                                        model: root.repos
+
+                                        delegate: Item {
+                                            required property var modelData
+
+                                            width: settingsColumn.width
+                                            height: 48
+
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                radius: 8
+                                                color: Theme.withAlpha(Theme.surfaceAlt, 0.44)
+                                            }
+
+                                            Rectangle {
+                                                x: 12
+                                                width: 6
+                                                height: 6
+                                                radius: 3
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: modelData.available ? Theme.green
+                                                    : (modelData.enabled ? Theme.yellow : Theme.red)
+                                            }
+
+                                            Column {
+                                                x: 26
+                                                width: parent.width - 130
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                spacing: 2
+
+                                                Text {
+                                                    text: modelData.label + "  ·  "
+                                                        + (modelData.available
+                                                            ? modelData.packages + " packages"
+                                                            : modelData.status)
+                                                    font.family: Theme.mono
+                                                    font.pixelSize: 9
+                                                    color: Theme.text
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: modelData.detail
+                                                    elide: Text.ElideRight
+                                                    font.family: Theme.font
+                                                    font.pixelSize: 8
+                                                    color: Theme.dim
+                                                }
+                                            }
+
+                                            Text {
+                                                anchors.right: parent.right
+                                                anchors.rightMargin: 12
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: modelData.lastSync
+                                                    ? modelData.lastSync.replace("T", " ")
+                                                    : "never synced"
+                                                font.family: Theme.mono
+                                                font.pixelSize: 8
+                                                color: Theme.dim
+                                            }
+                                        }
+                                    }
+
+                                    Row {
+                                        spacing: 8
+
+                                        StoreButton {
+                                            label: "Refresh pacman"
+                                            icon: "󰑐"
+                                            enabled: !root.actionRunning
+                                            onClicked: root.requestAction("refresh",
+                                                { "source": "pacman", "id": "pacman",
+                                                  "name": "pacman databases" })
+                                        }
+
+                                        StoreButton {
+                                            label: "Refresh appstream"
+                                            icon: "󰑐"
+                                            enabled: !root.actionRunning
+                                                && !!root.tools.flatpakBin
+                                            onClicked: root.requestAction("refresh",
+                                                { "source": "flathub", "id": "flathub",
+                                                  "name": "Flatpak appstream" })
+                                        }
+
+                                        StoreButton {
+                                            label: "Detect again"
+                                            icon: "󰍉"
+                                            onClicked: root.loadDetect()
+                                        }
+                                    }
+                                }
+
+                                Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                // AUR
+                                Column {
+                                    width: parent.width
+                                    spacing: 8
+
+                                    Text {
+                                        text: "AUR"
+                                        font.family: Theme.mono
+                                        font.pixelSize: 8
+                                        font.letterSpacing: 1.2
+                                        color: Theme.dim
+                                    }
+
+                                    SettingChoice {
+                                        width: parent.width
+                                        label: "Helper"
+                                        value: root.settings.aurHelper || "auto"
+                                        options: [
+                                            { "value": "auto", "label": "Auto" },
+                                            { "value": "yay", "label": "yay" },
+                                            { "value": "paru", "label": "paru" }
+                                        ]
+                                        onSelected: function (value) {
+                                            root.setHelper(value);
+                                        }
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        wrapMode: Text.WordWrap
+                                        text: {
+                                            if (root.tools.aurMode === "makepkg")
+                                                return "No AUR helper found. The store will clone and build packages with makepkg.";
+                                            if (root.tools.aurMode)
+                                                return "Using " + root.tools.aurMode
+                                                    + ". AUR online: "
+                                                    + (root.tools.aurOnline ? "yes" : "no") + ".";
+                                            return "No AUR helper, makepkg or git found. Install yay or the base-devel + git group to enable AUR operations.";
+                                        }
+                                        font.family: Theme.font
+                                        font.pixelSize: 9
+                                        color: Theme.dim
+                                    }
+                                }
+
+                                Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                // Flatpak
+                                Column {
+                                    width: parent.width
+                                    spacing: 8
+
+                                    Text {
+                                        text: "FLATPAK"
+                                        font.family: Theme.mono
+                                        font.pixelSize: 8
+                                        font.letterSpacing: 1.2
+                                        color: Theme.dim
+                                    }
+
+                                    SettingChoice {
+                                        width: parent.width
+                                        label: "Install scope"
+                                        value: root.settings.flatpakScope || "user"
+                                        options: [
+                                            { "value": "user", "label": "User" },
+                                            { "value": "system", "label": "System" }
+                                        ]
+                                        onSelected: function (value) {
+                                            root.setScope(value);
+                                        }
+                                    }
+
+                                    Row {
+                                        spacing: 8
+
+                                        StoreButton {
+                                            label: "Add Flathub"
+                                            icon: "󰐕"
+                                            enabled: !root.actionRunning
+                                                && !!root.tools.flatpakBin
+                                            onClicked: root.requestAction("add-flathub",
+                                                { "source": "flathub", "id": "flathub",
+                                                  "name": "Flathub" })
+                                        }
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: {
+                                                const remotes = root.tools.flatpakRemotes || [];
+                                                const scopes = [];
+                                                for (let i = 0; i < remotes.length; i++)
+                                                    if (String(remotes[i].name) === "flathub")
+                                                        scopes.push(remotes[i].scope);
+                                                return scopes.length > 0
+                                                    ? "flathub remote: " + scopes.join(", ")
+                                                    : "flathub remote not configured";
+                                            }
+                                            font.family: Theme.mono
+                                            font.pixelSize: 8
+                                            color: Theme.dim
+                                        }
+                                    }
+                                }
+
+                                Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                // Privilege
+                                Column {
+                                    width: parent.width
+                                    spacing: 8
+
+                                    Text {
+                                        text: "EXECUTION"
+                                        font.family: Theme.mono
+                                        font.pixelSize: 8
+                                        font.letterSpacing: 1.2
+                                        color: Theme.dim
+                                    }
+
+                                    SettingChoice {
+                                        width: parent.width
+                                        label: "Elevation"
+                                        value: root.settings.privilege || "polkit"
+                                        options: [
+                                            { "value": "polkit", "label": "Polkit" },
+                                            { "value": "password", "label": "Password" }
+                                        ]
+                                        onSelected: function (value) {
+                                            root.setPrivilege(value);
+                                        }
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        wrapMode: Text.WordWrap
+                                        text: {
+                                            if (root.tools.sudoPasswordless)
+                                                return "sudo works without a password here, so elevated actions run directly. Polkit is used as a fallback.";
+                                            if (root.settings.privilege === "password")
+                                                return "The store asks for your sudo password in a focused dialog. It is kept in memory for this session and passed over stdin, never on the command line.";
+                                            if (root.tools.polkit)
+                                                return "Polkit is selected. pkexec needs an authentication agent; if none is running, switch to Password.";
+                                            return "Neither pkexec nor sudo was found. Elevated installs need one of them.";
+                                        }
+                                        font.family: Theme.font
+                                        font.pixelSize: 9
+                                        color: Theme.dim
+                                    }
+
+                                    Row {
+                                        spacing: 8
+
+                                        StoreButton {
+                                            label: "Sort: " + root.sortMode
+                                            icon: "󰒺"
+                                            quiet: true
+                                            onClicked: root.setSort(root.sortMode === "relevance"
+                                                ? "popularity"
+                                                : (root.sortMode === "popularity"
+                                                    ? "name" : "relevance"))
+                                        }
+
+                                        StoreButton {
+                                            label: "Reset password"
+                                            icon: "󰌾"
+                                            quiet: true
+                                            enabled: root.passwordText.length > 0
+                                            onClicked: {
+                                                root.passwordText = "";
+                                                root.showToast("Cached password cleared", "info");
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                // Cache
+                                Column {
+                                    width: parent.width
+                                    spacing: 5
+
+                                    Text {
+                                        text: "CACHE"
+                                        font.family: Theme.mono
+                                        font.pixelSize: 8
+                                        font.letterSpacing: 1.2
+                                        color: Theme.dim
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        text: root.cacheRoot
+                                        elide: Text.ElideMiddle
+                                        font.family: Theme.mono
+                                        font.pixelSize: 9
+                                        color: Theme.subtext
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        wrapMode: Text.WordWrap
+                                        text: "Icons and Flathub screenshots are cached here. Removing this folder only forces the next fetch to download them again."
+                                        font.family: Theme.font
+                                        font.pixelSize: 9
+                                        color: Theme.dim
+                                    }
+                                }
+
+                                Item { width: 1; height: 16 }
+                            }
+                        }
+
+                        // Custom scroll indicator for settings
+                        Rectangle {
+                            width: 3
+                            radius: 1.5
+                            color: Theme.withAlpha(Theme.accent, 0.45)
+                            visible: root.view === "settings"
+                                && settingsView.contentHeight > settingsView.height + 1
+                            height: Math.max(28, settingsView.height
+                                * settingsView.height
+                                / Math.max(1, settingsView.contentHeight))
+                            x: settingsView.width - 8
+                            y: settingsView.contentY * (settingsView.height - height)
+                                / Math.max(1, settingsView.contentHeight
+                                    - settingsView.height)
+                            opacity: settingsView.moving ? 1 : 0.4
+                        }
+                    }
+
+                    // Console
+                    ConsolePanel {
+                        id: consolePanel
+
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.rightMargin: 14
+                        anchors.bottomMargin: 14
+                        width: parent.width - 28
+                        reveal: root.consoleOpen ? 1 : 0
+                        title: root.consoleTitle
+                        status: root.actionStatus
+                        running: root.actionRunning
+                        ok: root.actionOk
+                        progress: root.actionProgress
+                        logs: root.logs
+                        onClose: root.consoleOpen = false
+                    }
+                }
+            }
+
+            // Detail scrim
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.rgba(0, 0, 0, 0.32)
+                visible: opacity > 0.01
+                opacity: root.detailOpen ? 1 : 0
+                z: 30
+
+                Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.closeDetail()
+                }
+            }
+
+            // Detail drawer
+            Item {
+                id: drawerWrap
+
+                width: Math.min(470, card.width - 90)
+                height: card.height
+                z: 40
+                x: card.width - width + (root.detailOpen ? 0 : width + 18)
+                visible: root.detailOpen || x < card.width
+
+                Behavior on x {
+                    NumberAnimation {
+                        duration: root.detailOpen ? Theme.motionBase : Theme.motionFast
+                        easing.type: Easing.OutCubic
+                    }
+                }
 
                 Rectangle {
-                    width: 380
-                    height: 270
-                    anchors.centerIn: parent
-                    radius: 10
+                    anchors.fill: parent
                     color: Theme.surface
                     border.width: 1
                     border.color: Theme.border
+                }
 
-                    ColumnLayout {
-                        anchors.fill: parent
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: 36
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: "transparent" }
+                        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.24) }
+                    }
+                }
+
+                DetailPanel {
+                    anchors.fill: parent
+                    app: root.detail || ({})
+                    loading: root.detailLoading
+                    busy: root.actionRunning
+                    onClose: root.closeDetail()
+                    onInstall: root.requestAction("install", root.detail)
+                    onUpdate: root.requestAction("update", root.detail)
+                    onRemove: root.requestAction("remove", root.detail)
+                    onLaunch: root.launchApp(root.detail)
+                    onOpenUrl: function (url) {
+                        Quickshell.execDetached(["xdg-open", url]);
+                    }
+                }
+            }
+
+            // Toast
+            Toast {
+                id: toast
+
+                anchors.right: parent.right
+                anchors.rightMargin: 18
+                anchors.top: parent.top
+                anchors.topMargin: 78
+                z: 90
+                text: root.toastText
+                kind: root.toastKind
+                shown: root.toastShown
+            }
+
+            // -----------------------------------------------------------------
+            // Confirmation
+            // -----------------------------------------------------------------
+            Rectangle {
+                anchors.fill: parent
+                z: 120
+                visible: root.confirmOpen || root.passwordOpen
+                color: Qt.rgba(0, 0, 0, 0.46)
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        root.confirmOpen = false;
+                        root.passwordOpen = false;
+                        root.pendingAction = null;
+                    }
+                }
+
+                Rectangle {
+                    width: Math.min(420, card.width - 60)
+                    height: confirmColumn.implicitHeight + 34
+                    anchors.centerIn: parent
+                    radius: Theme.cardRadius
+                    color: Theme.surface
+                    border.width: 1
+                    border.color: Theme.border
+                    visible: root.confirmOpen
+                    scale: root.confirmOpen ? 1 : 0.97
+                    Behavior on scale {
+                        NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
+                    }
+
+                    Column {
+                        id: confirmColumn
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
                         anchors.margins: 18
-                        spacing: 10
+                        spacing: 12
 
                         Text {
-                            text: "Authentication required"
+                            text: "Remove package?"
                             font.family: Theme.font
-                            font.pixelSize: 15
-                            font.weight: Font.Bold
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
                             color: Theme.text
                         }
 
                         Text {
-                            Layout.fillWidth: true
-                            text: root.authPrompt
+                            width: parent.width
                             wrapMode: Text.WordWrap
+                            text: root.confirmApp
+                                ? String(root.confirmApp.name || root.confirmApp.id)
+                                    + " and its unneeded dependencies will be removed."
+                                : ""
                             font.family: Theme.font
                             font.pixelSize: 10
                             color: Theme.subtext
                         }
 
-                        TextField {
-                            id: authField
-                            Layout.fillWidth: true
-                            height: 36
-                            placeholderText: "Password"
-                            placeholderTextColor: Theme.dim
-                            echoMode: TextInput.Password
-                            color: Theme.text
-                            font.family: Theme.mono
-                            font.pixelSize: 12
-                            selectByMouse: true
-                            background: Rectangle {
-                                radius: 6
-                                color: Theme.surfaceAlt
-                                border.width: 1
-                                border.color: Theme.border
-                            }
-                            onTextChanged: root.authPassword = text
-                            onAccepted: root.submitAuth()
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: "Your password is used only for this action."
-                            wrapMode: Text.WordWrap
-                            font.family: Theme.mono
-                            font.pixelSize: 8
-                            color: Theme.dim
-                        }
-
-                        Item { Layout.fillHeight: true }
-
-                        RowLayout {
-                            Layout.fillWidth: true
+                        Row {
+                            anchors.right: parent.right
                             spacing: 8
-
-                            Item { Layout.fillWidth: true }
 
                             StoreButton {
                                 label: "Cancel"
-                                primary: false
-                                Layout.preferredWidth: 84
-                                onClicked: root.cancelAuth()
+                                quiet: true
+                                onClicked: root.confirmOpen = false
                             }
 
                             StoreButton {
-                                label: "Authenticate"
-                                Layout.preferredWidth: 110
-                                enabled: root.authPassword.length > 0
-                                onClicked: root.submitAuth()
+                                label: "Remove"
+                                icon: "󰆴"
+                                danger: true
+                                onClicked: {
+                                    const app = root.confirmApp;
+                                    root.confirmOpen = false;
+                                    if (app)
+                                        root.beginAction("remove", app);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    width: Math.min(420, card.width - 60)
+                    height: passwordColumn.implicitHeight + 34
+                    anchors.centerIn: parent
+                    radius: Theme.cardRadius
+                    color: Theme.surface
+                    border.width: 1
+                    border.color: Theme.border
+                    visible: root.passwordOpen
+
+                    Column {
+                        id: passwordColumn
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 18
+                        spacing: 10
+
+                        Text {
+                            text: "sudo password"
+                            font.family: Theme.font
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
+                            color: Theme.text
+                        }
+
+                        Text {
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            text: "Password mode asks once per session. It is passed over stdin and never written to disk or argv."
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            color: Theme.dim
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 38
+                            radius: 9
+                            color: Theme.bg
+                            border.width: 1
+                            border.color: passwordField.activeFocus
+                                ? Theme.accent : Theme.border
+
+                            TextInput {
+                                id: passwordField
+
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                verticalAlignment: TextInput.AlignVCenter
+                                echoMode: TextInput.Password
+                                passwordCharacter: "•"
+                                font.family: Theme.mono
+                                font.pixelSize: 12
+                                color: Theme.text
+                                selectionColor: Theme.withAlpha(Theme.accent, 0.4)
+
+                                onAccepted: submitPassword()
+                            }
+                        }
+
+                        Text {
+                            visible: root.passwordError.length > 0
+                            text: root.passwordError
+                            font.family: Theme.mono
+                            font.pixelSize: 8
+                            color: Theme.red
+                        }
+
+                        Row {
+                            anchors.right: parent.right
+                            spacing: 8
+
+                            StoreButton {
+                                label: "Cancel"
+                                quiet: true
+                                onClicked: {
+                                    root.passwordOpen = false;
+                                    root.pendingAction = null;
+                                }
+                            }
+
+                            StoreButton {
+                                label: "Unlock"
+                                icon: "󰌾"
+                                primary: true
+                                onClicked: submitPassword()
                             }
                         }
                     }
@@ -1717,28 +2672,28 @@ ShellRoot {
         }
     }
 
-    IpcHandler {
-        target: "store"
-        function open(): void { root.open() }
-        function close(): void { root.close() }
-        function toggle(): void { root.toggle() }
-        function page(index: int): void { root.open(); root.switchPage(index); }
-        function install(): void {
-            if (root.selected) root.startAction("install", root.selected);
+    function submitPassword() {
+        const value = passwordField.text;
+        if (value.length === 0) {
+            root.passwordError = "Enter your password or switch to polkit.";
+            return;
         }
-        function select(source: string, id: string): void {
-            root.open();
-            root.switchPage(0);
-            root.pendingSelect = source + "/" + id;
-            root.tryPendingSelect();
+        root.passwordText = value;
+        passwordField.text = "";
+        root.passwordOpen = false;
+        root.passwordError = "";
+        const pending = root.pendingAction;
+        root.pendingAction = null;
+        if (pending)
+            root.runAction(pending.kind, pending.app);
+    }
+
+    // Kept at the root for the settings page guidance text.
+    readonly property var multilibRepo: {
+        for (let i = 0; i < root.repos.length; i++) {
+            if (root.repos[i].id === "multilib")
+                return root.repos[i];
         }
-        function search(term: string): void {
-            root.open();
-            root.switchPage(0);
-            if (searchField) searchField.text = term;
-            root.inputText = term;
-            root.query = term;
-            root.applySearch();
-        }
+        return { "detail": "Enable [multilib] in /etc/pacman.conf, then refresh databases." };
     }
 }

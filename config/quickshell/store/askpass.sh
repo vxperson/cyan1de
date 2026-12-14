@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# sudo calls this for AUR installs. The store writes the password with mode
-# 600 for the duration of the action and removes it afterwards.
-file="/tmp/cyan1de-store-askpass"
-if [ -r "$file" ]; then
-    head -n 1 "$file"
-else
-    printf '\n'
-fi
+# sudo askpass helper for password-mode package actions. The store writes the
+# password to a private temporary file and passes only its path in the
+# environment; the secret never appears in argv or process titles.
+set -u
+
+file="${CYAN1DE_STORE_ASKPASS_FILE:-}"
+[ -n "$file" ] && [ -r "$file" ] || exit 1
+
+IFS= read -r password < "$file" || true
+printf '%s\n' "$password"

@@ -1,70 +1,97 @@
 import QtQuick
 
+// Compact segmented control used for sort mode and small setting choices.
 Item {
     id: root
 
     property string label: ""
-    property string description: ""
     property var options: []
     property string value: ""
-    signal chosen(string value)
+    property bool enabled: true
 
-    implicitHeight: 76
+    signal selected(string value)
 
-    Column {
+    implicitHeight: label.length > 0 ? 46 : 30
+
+    Text {
+        id: caption
+
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 7
+        anchors.top: parent.top
+        visible: root.label.length > 0
+        text: root.label
+        font.family: Theme.mono
+        font.pixelSize: 8
+        font.letterSpacing: 0.7
+        color: Theme.dim
+    }
 
-        Text {
-            text: root.label
-            font.family: Theme.font
-            font.pixelSize: 12
-            color: Theme.text
-        }
+    Rectangle {
+        id: track
 
-        Text {
-            text: root.description
-            font.family: Theme.font
-            font.pixelSize: 10
-            color: Theme.dim
-            width: parent.width
-            wrapMode: Text.Wrap
-        }
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 30
+        radius: 9
+        color: Theme.withAlpha(Theme.surfaceAlt, 0.72)
+        border.width: 1
+        border.color: Theme.border
+        opacity: root.enabled ? 1 : 0.5
 
         Row {
-            spacing: 6
+            id: row
+
+            anchors.fill: parent
+            anchors.margins: 3
+            spacing: 3
 
             Repeater {
                 model: root.options
 
-                Rectangle {
-                    width: Math.max(56, choiceText.implicitWidth + 20)
-                    height: 26
-                    radius: 6
-                    color: root.value === modelData.value
-                        ? Theme.active
-                        : (choiceHover.containsMouse ? Theme.hover : "transparent")
+                delegate: Rectangle {
+                    required property var modelData
+                    required property int index
+
+                    readonly property bool active:
+                        String(modelData.value) === String(root.value)
+
+                    width: {
+                        let total = 0;
+                        const visible = root.options.length;
+                        for (let i = 0; i < visible; i++)
+                            total += 1;
+                        return (row.width - (visible - 1) * row.spacing) / Math.max(1, visible);
+                    }
+                    height: row.height
+                    radius: 7
+                    color: active
+                        ? Theme.withAlpha(Theme.accent, 0.17) : "transparent"
                     border.width: 1
-                    border.color: root.value === modelData.value
-                        ? Theme.accent : Theme.border
+                    border.color: active
+                        ? Theme.withAlpha(Theme.accent, 0.42) : "transparent"
+
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
                     Text {
-                        id: choiceText
                         anchors.centerIn: parent
+                        width: parent.width - 8
                         text: modelData.label
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                        color: root.value === modelData.value ? Theme.text : Theme.subtext
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignHCenter
+                        font.family: Theme.mono
+                        font.pixelSize: 9
+                        font.weight: active ? Font.DemiBold : Font.Normal
+                        color: active ? Theme.text : Theme.subtext
                     }
 
                     MouseArea {
-                        id: choiceHover
                         anchors.fill: parent
-                        hoverEnabled: true
+                        enabled: root.enabled
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.chosen(modelData.value)
+                        onClicked: root.selected(String(modelData.value))
                     }
                 }
             }

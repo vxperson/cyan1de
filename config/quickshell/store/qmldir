@@ -1,8 +1,16 @@
 singleton Theme 1.0 Theme.qml
-NavItem 1.0 NavItem.qml
-SourceBadge 1.0 SourceBadge.qml
-StoreButton 1.0 StoreButton.qml
-SettingToggle 1.0 SettingToggle.qml
-SettingChoice 1.0 SettingChoice.qml
+JsonCall 1.0 JsonCall.qml
 AppCard 1.0 AppCard.qml
 AppIcon 1.0 AppIcon.qml
+ConsolePanel 1.0 ConsolePanel.qml
+DetailPanel 1.0 DetailPanel.qml
+FilterChip 1.0 FilterChip.qml
+NavItem 1.0 NavItem.qml
+SettingChoice 1.0 SettingChoice.qml
+SettingToggle 1.0 SettingToggle.qml
+Shimmer 1.0 Shimmer.qml
+SkeletonCard 1.0 SkeletonCard.qml
+SourceBadge 1.0 SourceBadge.qml
+Spinner 1.0 Spinner.qml
+StoreButton 1.0 StoreButton.qml
+Toast 1.0 Toast.qml

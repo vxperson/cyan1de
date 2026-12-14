@@ -1,0 +1,204 @@
+import QtQuick
+
+// Bottom console for package operations. Logs arrive as JSON lines from the
+// backend; the panel keeps the newest line in view unless the user scrolled up.
+Item {
+    id: root
+
+    property string title: ""
+    property string status: ""
+    property bool running: false
+    property bool ok: false
+    property int progress: -1
+    property var logs: []
+    property real reveal: 0
+
+    signal close()
+
+    height: 214
+    opacity: reveal
+    visible: opacity > 0.01
+    y: (1 - reveal) * 18
+
+    Behavior on reveal {
+        NumberAnimation { duration: Theme.motionBase; easing.type: Easing.OutCubic }
+    }
+
+    function jumpToEnd() {
+        logView.positionViewAtEnd();
+    }
+
+    onLogsChanged: if (logView.atYEnd) logView.positionViewAtEnd()
+
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.cardRadius
+        color: Theme.mixColor(Theme.surface, Theme.bg, 0.34)
+        border.width: 1
+        border.color: root.running
+            ? Theme.withAlpha(Theme.accent, 0.34) : Theme.border
+        clip: true
+
+        Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+    }
+
+    Column {
+        anchors.fill: parent
+
+        // Header
+        Item {
+            width: parent.width
+            height: 42
+
+            Row {
+                anchors.left: parent.left
+                anchors.leftMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 9
+
+                Spinner {
+                    width: 14
+                    height: 14
+                    size: 14
+                    running: root.running
+                    color: Theme.accent
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Rectangle {
+                    visible: !root.running
+                    width: 7
+                    height: 7
+                    radius: 3.5
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: root.ok ? Theme.green : Theme.red
+                }
+
+                Text {
+                    width: Math.min(280, implicitWidth)
+                    text: root.title
+                    elide: Text.ElideRight
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    color: Theme.text
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    visible: root.status.length > 0
+                    text: root.status
+                    font.family: Theme.mono
+                    font.pixelSize: 8
+                    color: root.running ? Theme.accent
+                        : (root.ok ? Theme.green : Theme.red)
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: 9
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Rectangle {
+                    width: 26
+                    height: 26
+                    radius: 7
+                    color: hideArea.containsMouse ? Theme.hover : "transparent"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰅀"
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                        color: hideArea.containsMouse ? Theme.text : Theme.subtext
+                    }
+
+                    MouseArea {
+                        id: hideArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.close()
+                    }
+                }
+            }
+        }
+
+        // Progress
+        Rectangle {
+            width: parent.width
+            height: 2
+            color: Theme.withAlpha(Theme.surfaceAlt, 0.7)
+
+            Rectangle {
+                width: root.progress >= 0
+                    ? parent.width * Math.max(0, Math.min(100, root.progress)) / 100
+                    : (root.running ? parent.width * 0.35 : 0)
+                height: parent.height
+                color: root.running ? Theme.accent : (root.ok ? Theme.green : Theme.red)
+                radius: 1
+
+                Behavior on width {
+                    NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
+                }
+
+                SequentialAnimation on x {
+                    running: root.running && root.progress < 0 && !Theme.reducedMotion
+                    loops: Animation.Infinite
+                    NumberAnimation {
+                        from: -parent.width * 0.35
+                        to: parent.width
+                        duration: 1200
+                        easing.type: Easing.InOutQuad
+                    }
+                }
+            }
+        }
+
+        // Log
+        Flickable {
+            id: logView
+
+            width: parent.width
+            height: parent.height - 44
+            contentWidth: width
+            contentHeight: logColumn.height + 16
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.VerticalFlick
+
+            Column {
+                id: logColumn
+
+                x: 14
+                y: 8
+                width: logView.width - 28
+                spacing: 2
+
+                Repeater {
+                    model: root.logs
+
+                    delegate: Text {
+                        required property var modelData
+
+                        width: logColumn.width
+                        text: String(modelData || "")
+                        wrapMode: Text.WrapAnywhere
+                        textFormat: Text.PlainText
+                        font.family: Theme.mono
+                        font.pixelSize: 9
+                        lineHeight: 1.2
+                        color: text.indexOf("error") >= 0
+                                || text.indexOf("warning") >= 0
+                                || text.indexOf("failed") >= 0
+                            ? Theme.red : Theme.subtext
+                    }
+                }
+            }
+
+        }
+    }
+}
