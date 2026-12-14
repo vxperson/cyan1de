@@ -2,9 +2,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-// Modal card shown after a region capture. It displays the selected part of
-// the frozen frame directly, so no separate crop pass is needed before the
-// card appears. The bottom half holds the editing tools and final actions.
+// Fullscreen screenshot editor. The captured image sits above a docked bottom
+// toolbar that holds every annotation and completion control, so the canvas
+// stays unobstructed and commands stay reachable on every screen edge.
 PanelWindow {
     id: window
 
@@ -26,20 +26,56 @@ PanelWindow {
     property var strokes: []
     property var currentStroke: null
     property bool busy: false
+    property bool closing: false
+    property real overlayReveal: 0
+    property real dockReveal: 0
+    property var pendingCloseCallback: null
 
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string finishScript: home + "/.config/quickshell/screenshot/finish.sh"
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
 
-    readonly property real previewScale: Math.min(
-        Math.max(1, window.width - 64) / imageWidth,
-        Math.max(1, window.height - 260) / imageHeight,
-        2
-    )
-    readonly property int previewW: Math.max(32, Math.round(imageWidth * previewScale))
-    readonly property int previewH: Math.max(32, Math.round(imageHeight * previewScale))
-    readonly property int cardW: Math.min(window.width - 24, Math.max(580, previewW + 32))
-    readonly property int cardH: Math.min(window.height - 24, previewH + 112)
+    readonly property bool motionOff: Theme.motionOff
+    readonly property bool m3: Theme.m3Expressive
+    readonly property int margin: Math.max(10, Math.min(24,
+        Math.round(Math.min(window.width, window.height) * 0.018)))
+    // Keep the dock clear of the panel when it is anchored on the bottom or
+    // side edges; top/other edges only need the normal outer margin.
+    readonly property int safeLeft: (Theme.barEdge === "left"
+        ? Theme.barHeight + 10 : 0) + margin
+    readonly property int safeRight: (Theme.barEdge === "right"
+        ? Theme.barHeight + 10 : 0) + margin
+    readonly property int safeTop: (Theme.barEdge === "top"
+        ? Theme.barHeight + 10 : 0) + margin
+    readonly property int safeBottom: (Theme.barEdge === "bottom"
+        ? Theme.barHeight + 10 : 0) + margin
+
+    readonly property int revealDuration: motionOff ? 1
+        : (m3 ? Theme.motionBase : Theme.motionFast)
+    readonly property int dockDuration: motionOff ? 1
+        : (m3 ? Theme.motionSpringFast : Theme.motionBase)
+    readonly property int controlDuration: motionOff ? 1
+        : (m3 ? Theme.motionSpringFast : Theme.motionFast)
+    readonly property int closeDuration: motionOff ? 1
+        : (m3 ? Theme.motionBase : Theme.motionFast)
+
+    readonly property int dockPad: m3 ? 14 : 10
+    readonly property int dockGap: m3 ? 16 : 12
+    readonly property real toolGroupWidth: toolGroup.implicitWidth
+    readonly property real actionGroupWidth: actionGroup.implicitWidth
+    readonly property real availableDockWidth: Math.max(220,
+        window.width - window.safeLeft - window.safeRight)
+    readonly property real singleDockWidth: toolGroupWidth + actionGroupWidth
+        + dockPad * 2 + dockGap
+    readonly property bool dockSingleRow: availableDockWidth >= singleDockWidth
+    readonly property real dockWidth: dockSingleRow
+        ? Math.min(availableDockWidth, Math.max(360, singleDockWidth))
+        : Math.min(availableDockWidth,
+            Math.max(260, Math.max(toolGroupWidth, actionGroupWidth) + dockPad * 2))
+    readonly property real dockHeight: (dockSingleRow
+        ? Math.max(toolGroup.implicitHeight, actionGroup.implicitHeight)
+        : toolGroup.implicitHeight + actionGroup.implicitHeight + 10)
+        + dockPad * 2
 
     visible: window.active
     color: "transparent"
@@ -57,6 +93,22 @@ PanelWindow {
         right: true
         top: true
         bottom: true
+    }
+
+    Behavior on overlayReveal {
+        enabled: !window.motionOff
+        NumberAnimation {
+            duration: window.closing ? window.closeDuration : window.revealDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+    Behavior on dockReveal {
+        enabled: !window.motionOff
+        NumberAnimation {
+            duration: window.closing ? window.closeDuration : window.dockDuration
+            easing.type: window.m3 ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: window.m3 ? 1.08 : 1.0
+        }
     }
 
     function notify(summary: string, body: string, urgency: string): void {
@@ -104,6 +156,8 @@ PanelWindow {
     }
 
     function startStroke(point: point): void {
+        if (window.busy || window.closing)
+            return;
         const stroke = {
             tool: window.tool,
             color: window.selectedColor,
@@ -116,7 +170,7 @@ PanelWindow {
     }
 
     function extendStroke(point: point): void {
-        if (!window.currentStroke)
+        if (!window.currentStroke || window.busy || window.closing)
             return;
         window.currentStroke.points.push(Qt.point(point.x, point.y));
         annotation.requestPaint();
@@ -126,13 +180,54 @@ PanelWindow {
         window.currentStroke = null;
     }
 
+    function playEntrance(): void {
+        if (!window.active)
+            return;
+        entranceTimer.stop();
+        dockDelayTimer.stop();
+        closeTimer.stop();
+        window.closing = false;
+        if (window.motionOff) {
+            window.overlayReveal = 1;
+            window.dockReveal = 1;
+            return;
+        }
+        window.overlayReveal = 0;
+        window.dockReveal = 0;
+        entranceTimer.restart();
+    }
+
+    function beginClose(callback): void {
+        if (window.closing)
+            return;
+        window.closing = true;
+        window.pendingCloseCallback = callback || null;
+        if (window.motionOff) {
+            window.overlayReveal = 0;
+            window.dockReveal = 0;
+            window.finishClose();
+            return;
+        }
+        window.overlayReveal = 0;
+        window.dockReveal = 0;
+        closeTimer.restart();
+    }
+
+    function finishClose(): void {
+        closeTimer.stop();
+        const callback = window.pendingCloseCallback;
+        window.pendingCloseCallback = null;
+        if (callback)
+            callback();
+        window.busy = false;
+    }
+
     function exportImage(mode: string): void {
-        if (window.busy || baseImage.status !== Image.Ready)
+        if (window.busy || window.closing || baseImage.status !== Image.Ready)
             return;
 
         window.busy = true;
         const target = window.tempPath();
-        const original = window.imagePath;
         const width = window.imageWidth;
         const height = window.imageHeight;
 
@@ -144,9 +239,10 @@ PanelWindow {
             }
 
             Quickshell.execDetached([window.finishScript, target, mode]);
-            Quickshell.execDetached(["rm", "-f", original]);
-            window.busy = false;
-            ScreenshotEditor.close();
+            window.beginClose(function () {
+                window.busy = false;
+                ScreenshotEditor.close();
+            });
         }, Qt.size(width, height));
 
         if (!started) {
@@ -156,13 +252,23 @@ PanelWindow {
     }
 
     function discard(): void {
-        if (window.busy)
+        if (window.busy || window.closing)
             return;
-        Quickshell.execDetached(["rm", "-f", window.imagePath]);
-        ScreenshotEditor.close();
+        window.busy = true;
+        window.beginClose(function () {
+            window.busy = false;
+            ScreenshotEditor.close();
+        });
     }
 
     function resetEditor(): void {
+        entranceTimer.stop();
+        dockDelayTimer.stop();
+        closeTimer.stop();
+        window.pendingCloseCallback = null;
+        window.closing = false;
+        window.overlayReveal = 0;
+        window.dockReveal = 0;
         window.strokes = [];
         window.currentStroke = null;
         window.tool = "brush";
@@ -171,32 +277,69 @@ PanelWindow {
         window.busy = false;
         if (annotation)
             annotation.requestPaint();
+        if (window.active)
+            window.playEntrance();
     }
 
     onRequestChanged: window.resetEditor()
     onActiveChanged: {
-        if (window.active)
-            card.forceActiveFocus();
+        if (window.active) {
+            editorRoot.forceActiveFocus();
+            window.playEntrance();
+        } else {
+            entranceTimer.stop();
+            dockDelayTimer.stop();
+            closeTimer.stop();
+            window.overlayReveal = 0;
+            window.dockReveal = 0;
+            window.closing = false;
+            window.busy = false;
+            window.pendingCloseCallback = null;
+        }
     }
 
+    Timer {
+        id: entranceTimer
+        interval: 16
+        repeat: false
+        onTriggered: {
+            if (!window.active || window.closing)
+                return;
+            window.overlayReveal = 1;
+            dockDelayTimer.restart();
+        }
+    }
+
+    Timer {
+        id: dockDelayTimer
+        interval: window.m3 ? 70 : 24
+        repeat: false
+        onTriggered: {
+            if (window.active && !window.closing)
+                window.dockReveal = 1;
+        }
+    }
+
+    Timer {
+        id: closeTimer
+        interval: window.closeDuration + 20
+        repeat: false
+        onTriggered: window.finishClose()
+    }
+
+    // Dim backdrop fades with the editor reveal.
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.58)
+        color: "#000000"
+        opacity: 0.58 * window.overlayReveal
         visible: window.active
         z: 0
     }
 
-    Rectangle {
-        id: card
+    Item {
+        id: editorRoot
 
-        x: Math.round((window.width - window.cardW) / 2)
-        y: Math.round((window.height - window.cardH) / 2)
-        width: window.cardW
-        height: window.cardH
-        radius: 14
-        color: Theme.surface
-        border.width: 1
-        border.color: Theme.pillBorder
+        anchors.fill: parent
         visible: window.active
         focus: window.active
         z: 1
@@ -208,248 +351,462 @@ PanelWindow {
             window.discard();
         }
 
+        // Preview sits in the area above the docked toolbar.
         Item {
-            id: editorFrame
+            id: previewArea
 
-            width: window.previewW
-            height: window.previewH
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 14
-            clip: true
+            anchors.top: parent.top
+            anchors.topMargin: window.safeTop
+            anchors.left: parent.left
+            anchors.leftMargin: window.safeLeft
+            anchors.right: parent.right
+            anchors.rightMargin: window.safeRight
+            anchors.bottom: dock.top
+            anchors.bottomMargin: window.m3 ? 20 : 16
 
-            Rectangle {
-                anchors.fill: parent
-                color: "#000000"
-            }
+            readonly property real fitScale: Math.min(
+                Math.max(1, width) / window.imageWidth,
+                Math.max(1, height) / window.imageHeight,
+                2
+            )
+            readonly property int frameW: Math.max(32,
+                Math.round(window.imageWidth * fitScale))
+            readonly property int frameH: Math.max(32,
+                Math.round(window.imageHeight * fitScale))
 
-            Image {
-                id: baseImage
+            Item {
+                id: previewCard
 
-                anchors.fill: parent
-                source: window.active && window.imagePath ? "file://" + window.imagePath : ""
-                sourceSize: Qt.size(window.fullWidth, window.fullHeight)
-                sourceClipRect: Qt.rect(window.cropX, window.cropY,
-                    window.imageWidth, window.imageHeight)
-                fillMode: Image.Stretch
-                smooth: true
-            }
+                anchors.centerIn: parent
+                width: previewArea.frameW
+                height: previewArea.frameH
+                opacity: window.overlayReveal
+                scale: window.motionOff ? 1
+                    : 0.985 + 0.015 * window.overlayReveal
 
-            Canvas {
-                id: annotation
-
-                anchors.fill: parent
-                contextType: "2d"
-                onPaint: window.paintAnnotations(annotation.getContext("2d"))
-            }
-
-            MouseArea {
-                id: drawArea
-
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton
-                preventStealing: true
-
-                onPressed: mouse => window.startStroke(Qt.point(mouse.x, mouse.y))
-                onPositionChanged: mouse => {
-                    if (pressed)
-                        window.extendStroke(Qt.point(mouse.x, mouse.y));
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -2
+                    radius: (window.m3 ? Theme.cardRadius : Theme.panelRadius) + 2
+                    color: "#55000000"
+                    z: -1
                 }
-                onReleased: window.endStroke()
-                onCanceled: window.endStroke()
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "#000000"
+                }
+
+                Item {
+                    id: editorFrame
+
+                    anchors.fill: parent
+                    clip: true
+
+                    Image {
+                        id: baseImage
+
+                        anchors.fill: parent
+                        source: window.active && window.imagePath
+                            ? "file://" + window.imagePath : ""
+                        sourceSize: Qt.size(window.fullWidth, window.fullHeight)
+                        sourceClipRect: Qt.rect(window.cropX, window.cropY,
+                            window.imageWidth, window.imageHeight)
+                        fillMode: Image.Stretch
+                        smooth: true
+                    }
+
+                    Canvas {
+                        id: annotation
+
+                        anchors.fill: parent
+                        contextType: "2d"
+                        onPaint: window.paintAnnotations(annotation.getContext("2d"))
+                    }
+
+                    MouseArea {
+                        id: drawArea
+
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton
+                        enabled: !window.busy && !window.closing
+                        preventStealing: true
+                        cursorShape: Qt.CrossCursor
+
+                        onPressed: mouse => window.startStroke(Qt.point(mouse.x, mouse.y))
+                        onPositionChanged: mouse => {
+                            if (pressed)
+                                window.extendStroke(Qt.point(mouse.x, mouse.y));
+                        }
+                        onReleased: window.endStroke()
+                        onCanceled: window.endStroke()
+                    }
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: window.m3 ? Theme.cardRadius : Theme.panelRadius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: window.m3 ? Theme.outlineVariant : Theme.pillBorder
+                    z: 3
+                }
             }
         }
 
-        Row {
-            id: toolRow
+        // Docked editor toolbar anchored along the bottom of the overlay.
+        Rectangle {
+            id: dock
 
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: editorFrame.bottom
-            anchors.topMargin: 10
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            spacing: 10
-            clip: true
+            x: Math.round((window.width - width) / 2)
+            y: window.height - window.safeBottom - height
+            width: window.dockWidth
+            height: window.dockHeight
+            radius: window.m3 ? Theme.dialogRadius : Theme.panelRadius
+            color: window.m3 ? Theme.surfaceContainerHigh : Theme.surface
+            border.width: 1
+            border.color: window.m3 ? Theme.outlineVariant : Theme.pillBorder
+            opacity: window.dockReveal
+            scale: window.motionOff ? 1
+                : 0.965 + 0.035 * window.dockReveal
+            transformOrigin: Item.Bottom
+            transform: Translate {
+                y: (1 - window.dockReveal) * (window.m3 ? 18 : 10)
+            }
 
-            Repeater {
-                model: ["Brush", "Eraser", "Marker"]
+            Row {
+                id: toolGroup
 
-                Rectangle {
-                    width: 64
-                    height: 30
-                    radius: 8
-                    color: window.tool === modelData.toLowerCase()
-                        ? Theme.accent
-                        : Theme.pillFill
-                    border.width: 1
-                    border.color: Theme.pillBorder
+                x: window.dockPad
+                y: window.dockPad
+                spacing: 8
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData
-                        color: window.tool === modelData.toLowerCase()
-                            ? Theme.bg
-                            : Theme.text
-                        font.family: Theme.font
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                    }
+                Repeater {
+                    model: ["Brush", "Eraser", "Marker"]
 
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: window.tool = modelData.toLowerCase()
+                    Rectangle {
+                        id: toolButton
+
+                        readonly property bool selected: window.tool === modelData.toLowerCase()
+                        readonly property bool hovered: toolMouse.containsMouse
+
+                        width: 64
+                        height: 32
+                        radius: window.m3 ? height / 2 : 8
+                        color: selected
+                            ? (window.m3 ? Theme.primaryContainer : Theme.accent)
+                            : (hovered ? Theme.hover : Theme.pillFill)
+                        border.width: 1
+                        border.color: selected
+                            ? (window.m3 ? Theme.primary : Theme.accent)
+                            : (hovered ? Theme.accent : Theme.pillBorder)
+                        opacity: window.busy || window.closing ? 0.65 : 1
+                        scale: window.motionOff ? 1 : (
+                            (selected ? 1.04 : (hovered ? 1.02 : 1))
+                            - (toolMouse.containsPress ? 0.06 : 0))
+
+                        Behavior on color {
+                            ColorAnimation { duration: Theme.motionFast }
+                        }
+                        Behavior on border.color {
+                            ColorAnimation { duration: Theme.motionFast }
+                        }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Theme.motionFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        Behavior on scale {
+                            enabled: !window.motionOff
+                            NumberAnimation {
+                                duration: window.controlDuration
+                                easing.type: window.m3
+                                    ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: window.m3 ? 1.12 : 1.0
+                            }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData
+                            font.family: Theme.font
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            color: toolButton.selected
+                                ? (window.m3 ? Theme.onPrimaryContainer : Theme.bg)
+                                : Theme.text
+
+                            Behavior on color {
+                                ColorAnimation { duration: Theme.motionFast }
+                            }
+                        }
+
+                        MouseArea {
+                            id: toolMouse
+
+                            anchors.fill: parent
+                            enabled: !window.busy && !window.closing
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: window.tool = modelData.toLowerCase()
+                        }
                     }
                 }
-            }
 
-            Rectangle {
-                width: 1
-                height: 26
-                color: Theme.pillBorder
-            }
+                Item {
+                    width: 1
+                    height: 32
 
-            Repeater {
-                model: ["#e5484d", "#f5c518", "#30a46c", "#3b82f6", "#ffffff", "#111111"]
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 1
+                        height: 24
+                        color: window.m3 ? Theme.outlineVariant : Theme.pillBorder
+                    }
+                }
 
-                Rectangle {
-                    width: 18
-                    height: 18
-                    radius: 9
-                    color: modelData
-                    border.width: window.selectedColor === modelData ? 2 : 1
-                    border.color: window.selectedColor === modelData
-                        ? Theme.accentSoft
-                        : Theme.pillBorder
+                Repeater {
+                    model: ["#e5484d", "#f5c518", "#30a46c", "#3b82f6", "#ffffff", "#111111"]
 
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: {
-                            window.selectedColor = modelData;
-                            if (window.tool === "eraser")
-                                window.tool = "brush";
+                    Item {
+                        width: 22
+                        height: 32
+
+                        Rectangle {
+                            id: swatch
+
+                            readonly property bool selected: window.selectedColor === modelData
+
+                            anchors.centerIn: parent
+                            width: 18
+                            height: 18
+                            radius: 9
+                            color: modelData
+                            border.width: selected ? 2 : 1
+                            border.color: selected
+                                ? (window.m3 ? Theme.primary : Theme.accentSoft)
+                                : (window.m3 ? Theme.outlineVariant : Theme.pillBorder)
+                            scale: window.motionOff ? 1 : (
+                                (selected ? 1.18
+                                    : (swatchMouse.containsMouse ? 1.1 : 1))
+                                - (swatchMouse.containsPress ? 0.09 : 0))
+
+                            Behavior on scale {
+                                enabled: !window.motionOff
+                                NumberAnimation {
+                                    duration: window.controlDuration
+                                    easing.type: window.m3
+                                        ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: window.m3 ? 1.18 : 1.0
+                                }
+                            }
+                            Behavior on border.color {
+                                ColorAnimation { duration: Theme.motionFast }
+                            }
+                        }
+
+                        MouseArea {
+                            id: swatchMouse
+
+                            anchors.fill: parent
+                            enabled: !window.busy && !window.closing
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                window.selectedColor = modelData;
+                                if (window.tool === "eraser")
+                                    window.tool = "brush";
+                            }
+                        }
+                    }
+                }
+
+                Item {
+                    width: 1
+                    height: 32
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 1
+                        height: 24
+                        color: window.m3 ? Theme.outlineVariant : Theme.pillBorder
+                    }
+                }
+
+                Repeater {
+                    model: [3, 5, 10, 18]
+
+                    Item {
+                        width: 28
+                        height: 32
+
+                        Rectangle {
+                            id: sizeButton
+
+                            readonly property bool selected: window.thickness === modelData
+
+                            anchors.centerIn: parent
+                            width: 26
+                            height: 26
+                            radius: width / 2
+                            color: selected
+                                ? (window.m3 ? Theme.primaryContainer : Theme.active)
+                                : (sizeMouse.containsMouse ? Theme.hover : Theme.pillFill)
+                            border.width: 1
+                            border.color: selected
+                                ? (window.m3 ? Theme.primary : Theme.accent)
+                                : (sizeMouse.containsMouse
+                                    ? Theme.accent : Theme.pillBorder)
+                            scale: window.motionOff ? 1 : (
+                                (selected ? 1.1
+                                    : (sizeMouse.containsMouse ? 1.05 : 1))
+                                - (sizeMouse.containsPress ? 0.07 : 0))
+
+                            Behavior on color {
+                                ColorAnimation { duration: Theme.motionFast }
+                            }
+                            Behavior on border.color {
+                                ColorAnimation { duration: Theme.motionFast }
+                            }
+                            Behavior on scale {
+                                enabled: !window.motionOff
+                                NumberAnimation {
+                                    duration: window.controlDuration
+                                    easing.type: window.m3
+                                        ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: window.m3 ? 1.14 : 1.0
+                                }
+                            }
+
+                            Rectangle {
+                                width: Math.min(14, modelData + 2)
+                                height: width
+                                radius: width / 2
+                                color: window.tool === "eraser"
+                                    ? Theme.subtext : window.selectedColor
+                                anchors.centerIn: parent
+                            }
+                        }
+
+                        MouseArea {
+                            id: sizeMouse
+
+                            anchors.fill: parent
+                            enabled: !window.busy && !window.closing
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: window.thickness = modelData
                         }
                     }
                 }
             }
 
-            Rectangle {
-                width: 1
-                height: 26
-                color: Theme.pillBorder
-            }
+            Row {
+                id: actionGroup
 
-            Repeater {
-                model: [3, 5, 10, 18]
+                x: window.dockSingleRow
+                    ? dock.width - window.dockPad - actionGroup.implicitWidth
+                    : window.dockPad
+                y: window.dockSingleRow
+                    ? window.dockPad
+                    : window.dockPad + toolGroup.implicitHeight + 10
+                spacing: 8
 
-                Rectangle {
-                    width: 24
-                    height: 24
-                    radius: 12
-                    color: window.thickness === modelData
-                        ? Theme.active
-                        : Theme.pillFill
-                    border.width: 1
-                    border.color: Theme.pillBorder
+                Repeater {
+                    model: [
+                        { label: "Save", action: "save", kind: "primary", width: 78 },
+                        { label: "Copy", action: "copy", kind: "normal", width: 78 },
+                        { label: "Discard", action: "discard", kind: "danger", width: 84 }
+                    ]
 
                     Rectangle {
-                        width: Math.min(14, modelData + 2)
-                        height: width
-                        radius: width / 2
-                        color: window.tool === "eraser"
-                            ? Theme.subtext
-                            : window.selectedColor
-                        anchors.centerIn: parent
+                        id: actionButton
+
+                        readonly property bool hovered: actionMouse.containsMouse
+                        readonly property bool actionable: !window.busy && !window.closing
+                            && (modelData.action === "discard"
+                                || baseImage.status === Image.Ready)
+
+                        width: modelData.width
+                        height: 32
+                        radius: window.m3 ? height / 2 : 8
+                        color: modelData.kind === "danger"
+                            ? (hovered
+                                ? Theme.withAlpha(Theme.red, 0.16) : "transparent")
+                            : (modelData.kind === "primary"
+                                ? (window.m3 ? Theme.primaryContainer : Theme.pillFill)
+                                : (hovered ? Theme.hover
+                                    : (window.m3
+                                        ? Theme.surfaceContainerHighest : Theme.pillFill)))
+                        border.width: 1
+                        border.color: modelData.kind === "danger"
+                            ? Theme.red
+                            : (modelData.kind === "primary"
+                                ? (window.m3 ? Theme.primary : Theme.pillBorder)
+                                : (hovered ? Theme.accent
+                                    : (window.m3
+                                        ? Theme.outlineVariant : Theme.pillBorder)))
+                        opacity: actionable ? 1 : 0.5
+                        scale: window.motionOff ? 1 : (
+                            (hovered && actionable ? 1.02 : 1)
+                            - (actionMouse.containsPress && actionable ? 0.06 : 0))
+
+                        Behavior on color {
+                            ColorAnimation { duration: Theme.motionFast }
+                        }
+                        Behavior on border.color {
+                            ColorAnimation { duration: Theme.motionFast }
+                        }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Theme.motionFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        Behavior on scale {
+                            enabled: !window.motionOff
+                            NumberAnimation {
+                                duration: window.controlDuration
+                                easing.type: window.m3
+                                    ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: window.m3 ? 1.12 : 1.0
+                            }
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            font.family: Theme.font
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            color: modelData.kind === "danger"
+                                ? Theme.red
+                                : (modelData.kind === "primary" && window.m3
+                                    ? Theme.onPrimaryContainer : Theme.text)
+
+                            Behavior on color {
+                                ColorAnimation { duration: Theme.motionFast }
+                            }
+                        }
+
+                        MouseArea {
+                            id: actionMouse
+
+                            anchors.fill: parent
+                            enabled: actionButton.actionable
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (modelData.action === "save")
+                                    window.exportImage("save");
+                                else if (modelData.action === "copy")
+                                    window.exportImage("copy");
+                                else
+                                    window.discard();
+                            }
+                        }
                     }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: window.thickness = modelData
-                    }
-                }
-            }
-        }
-
-        Row {
-            id: actionRow
-
-            anchors.right: parent.right
-            anchors.top: toolRow.bottom
-            anchors.topMargin: 10
-            anchors.rightMargin: 14
-            spacing: 8
-
-            Rectangle {
-                width: 76
-                height: 32
-                radius: 8
-                color: Theme.pillFill
-                border.width: 1
-                border.color: Theme.pillBorder
-                opacity: window.busy ? 0.5 : 1
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "Save"
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: !window.busy && baseImage.status === Image.Ready
-                    onClicked: window.exportImage("save")
-                }
-            }
-
-            Rectangle {
-                width: 76
-                height: 32
-                radius: 8
-                color: Theme.pillFill
-                border.width: 1
-                border.color: Theme.pillBorder
-                opacity: window.busy ? 0.5 : 1
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "Copy"
-                    color: Theme.text
-                    font.family: Theme.font
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: !window.busy && baseImage.status === Image.Ready
-                    onClicked: window.exportImage("copy")
-                }
-            }
-
-            Rectangle {
-                width: 82
-                height: 32
-                radius: 8
-                color: "transparent"
-                border.width: 1
-                border.color: Theme.red
-                opacity: window.busy ? 0.5 : 1
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "Discard"
-                    color: Theme.red
-                    font.family: Theme.font
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: !window.busy
-                    onClicked: window.discard()
                 }
             }
         }

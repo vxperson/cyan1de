@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic
 import Quickshell
 import Quickshell.Networking
 import Quickshell.Wayland
+import "shared"
 
 Item {
     id: popup
@@ -380,22 +381,34 @@ Item {
                     id: passwordField
                     Layout.fillWidth: true
                     Layout.preferredHeight: 38
-                    placeholderText: "Password"
-                    placeholderTextColor: Theme.dim
                     echoMode: TextInput.Password
                     color: Theme.text
                     font.family: Theme.mono
                     font.pixelSize: 12
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.bg
-                    leftPadding: 12
-                    rightPadding: 12
+                    leftPadding: 16
+                    rightPadding: 16
 
                     background: Rectangle {
                         radius: Theme.controlRadius
                         color: Theme.surfaceAlt
                         border.width: 1
                         border.color: passwordField.activeFocus ? Theme.accent : Theme.border
+                    }
+
+                    TypingFeedback {
+                        anchors.fill: parent
+                        z: 20
+                        input: passwordField
+                        container: passwordField
+                        accentColor: Theme.accent
+                        placeholderColor: Theme.dim
+                        placeholderText: "Password"
+                        cornerRadius: Theme.controlRadius
+                        m3Expressive: Theme.m3Expressive
+                        reducedMotion: Theme.reducedMotion
+                        performanceMode: Theme.performanceMode
                     }
 
                     onActiveFocusChanged: popup.popupSurface.keyboardPassthrough = passwordField.activeFocus

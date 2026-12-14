@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.Mpris
+import "shared"
 
 // Compact MPRIS controller shown at the bottom of the calendar popup.
 // Any player publishing MPRIS metadata works: local files in VLC/mpv,
@@ -236,31 +237,48 @@ ColumnLayout {
                     maximumLineCount: 1
                 }
 
-                Rectangle {
+                Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 3
-                    radius: Math.min(1.5, Theme.controlRadius)
-                    color: Theme.border
+                    Layout.preferredHeight: Theme.m3Expressive ? 14 : 3
                     visible: root.player !== null
 
-                    Rectangle {
-                        width: parent.width * root.progress
-                        height: parent.height
-                        radius: parent.radius
-                        color: Theme.accent
-                        visible: root.hasDuration
+                    WavyProgress {
+                        anchors.fill: parent
+                        value: root.hasDuration ? root.progress : 0
+                        active: root.playing && root.hasDuration
+                            && !root.dragging
+                        wave: Theme.m3Expressive
+                        reducedMotion: Theme.reducedMotion
+                        performanceMode: Theme.performanceMode
+                        settleDuration: Theme.motionBase
+                        animateValue: Theme.m3Expressive && !root.dragging
+                        valueDuration: Theme.motionSlow
+                        valueEasing: Easing.OutCubic
+                        valueOvershoot: 1.0
+                        trackThickness: Theme.m3Expressive ? 4 : 3
+                        amplitude: 3
+                        wavelength: 18
+                        activeColor: Theme.m3Expressive
+                            ? Theme.primary : Theme.accent
+                        trackColor: Theme.m3Expressive
+                            ? Theme.surfaceContainerHighest : Theme.border
+                        showEdge: Theme.m3Expressive
+                        edgeColor: Theme.outlineVariant
                     }
 
                     // The dot is the seek handle. For players with no usable
                     // duration it stays dim at the left edge as an indicator
                     // only; Firefox/YouTube does not implement MPRIS seeking.
                     Rectangle {
-                        width: 9
-                        height: 9
-                        radius: 4.5
-                        color: root.hasDuration ? Theme.accent : Theme.dim
-                        border.width: 1
-                        border.color: Theme.surface
+                        width: Theme.m3Expressive ? 14 : 9
+                        height: width
+                        radius: width / 2
+                        color: root.hasDuration
+                            ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
+                            : Theme.dim
+                        border.width: Theme.m3Expressive ? 2 : 1
+                        border.color: Theme.m3Expressive
+                            ? Theme.onPrimary : Theme.surface
                         anchors.verticalCenter: parent.verticalCenter
                         x: Math.max(0, Math.min(parent.width - width,
                             parent.width * root.progress - width / 2))

@@ -28,6 +28,7 @@ The shipped defaults use JetBrainsMono Nerd Font, a dark surface palette, and a 
 - Lockscreen with a crash watchdog
 - Graphical settings app that rewrites the managed Hyprland Lua files
 - Quickshell liquid glass for the bar, launcher, settings and store, with a solid fallback; Hyprland and Alacritty blur remain configurable
+- Material 3 Expressive style with tonal surfaces, expressive shapes, wavy progress bars and spring motion, plus a system-wide Font Switcher with `.ttf`/`.otf` drag-and-drop
 
 ---
 
@@ -50,6 +51,7 @@ The installer handles packages such as:
 - `python`, `xdg-utils`, `ripgrep`, `wl-clipboard`
 - `hyprpicker`, `wf-recorder`, `ffmpeg`
 - `flatpak`, `base-devel`, `git` for the package store
+- `fontconfig` (`fc-list`, `fc-cache`, `fc-scan`) and `python` for the Font Switcher and Google Sans provisioning
 
 You can decline package installation and install them yourself.
 
@@ -232,6 +234,39 @@ Hand-edited files that Settings does not rewrite:
 
 ---
 
+## Material 3 Expressive and typography
+
+The Settings header has a compact **Default | M3 Expressive** segmented toggle directly to the left of the search field. It writes `uiStyle` to `~/.config/quickshell/settings.json` immediately and every Quickshell session reloads it live.
+
+- **Default** keeps the classic cyan1de surfaces and `JetBrainsMono Nerd Font` (with `JetBrainsMono Nerd Font Mono` labels).
+- **M3 Expressive** switches every Quickshell surface (`settings`, `topbar` popups, calendar/media, `osd`, `launcher`, `emoji`, `notifications`, `background`, `welcome`, `store`, `lockscreen`) to a tonal Material 3 scheme derived from the saved accent, surface and dark/light mode. It uses distinct `surfaceContainerLowest` … `surfaceContainerHighest` steps, `primary`/`secondary`/`tertiary` container roles, large card/dialog radii, full-pill controls and secondary-container navigation highlights. Existing liquid-glass behaviour is preserved: glass surfaces stay legible with tonal scrims, while solid mode renders crisp M3 containers.
+- Wavy progress bars are used for OSD volume/brightness/keyboard bars, popup volume/brightness sliders, Settings sliders, media progress and the store action console. Waves animate while adjusting or playing and flatten smoothly when idle, paused, under **reduced motion**, or in **performance mode**.
+- Spring/damped motion is applied to popups, segmented controls, toggles, cards and drawers. Reduced motion collapses transitions to a single frame.
+
+### Google Sans provisioning and the Font Switcher
+
+When M3 Expressive is selected, the preset UI font becomes **Google Sans**. The store checks `fc-list` first, then local font caches/assets/Downloads, and finally attempts a non-interactive AUR install (`ttf-google-sans-hinted`) when an AUR helper and passwordless sudo are configured. If Google Sans is unavailable, the store falls back to the best matching installed family (usually **Noto Sans**) and reports the fallback in the Settings footer and Font Switcher card. Selecting **Default** restores `JetBrainsMono Nerd Font` unless the user has explicitly chosen a custom font in the Font Switcher.
+
+Open **Settings → Appearance → Typography** to manage fonts:
+
+- Choose any installed family from the **Font family** dropdown (deduplicated and sorted, including system fonts, `JetBrainsMono Nerd Font`, `Google Sans` when present, and imported fonts). **Use style preset** clears a custom override.
+- Drag a `.ttf` (or `.otf`) file onto the drop zone, or use **Browse .ttf File**. Files are validated by extension and font header (`fc-scan`), copied into `~/.local/share/fonts/cyan1de-custom/`, registered with `fc-cache -f`, and selected automatically. Invalid or unreadable files produce a clear error status.
+- The selected font is stored under `fonts` in `settings.json` and applied across Quickshell live. A background Python helper (`config/quickshell/settings/font_manager.py`) also updates:
+  - **fontconfig**: `~/.config/fontconfig/conf.d/99-cyan1de-font.conf` with `# BEGIN cyan1de FONT` / `# END cyan1de FONT` markers, appending `JetBrainsMono Nerd Font` and `Noto Color Emoji` fallbacks so icons never turn into boxes.
+  - **GTK 3/4**: `gtk-font-name` in `~/.config/gtk-3.0/settings.ini` and `~/.config/gtk-4.0/settings.ini`, plus the GNOME `font-name` setting when `gsettings` is available.
+  - **Qt**: `~/.config/qt6ct/qt6ct.conf` `[Appearance] font=`.
+  - **Alacritty**: updates the font family in `alacritty.toml` (or existing `.yml` / `.json`) with backup and TOML validation. Proportional UI fonts are paired with `JetBrainsMono Nerd Font Mono` for the terminal.
+  - **Firefox**: every profile found via `profiles.ini` / `*.default*` gets a managed block in `user.js` (enabling legacy user stylesheets and font prefs) plus `chrome/userChrome.css` and `chrome/userContent.css` font rules wrapped in `# BEGIN cyan1de FONT` / `# END cyan1de FONT` markers. Profiles are skipped cleanly when Firefox has never been launched.
+
+Applying and reloading:
+
+- Quickshell panels react to `settings.json` automatically; no session restart is needed.
+- Hyprland Lua settings (`input.lua`, `animations.lua`, `keybindings.lua`, etc.) still use the **Apply** button as before.
+- `fontconfig` takes effect through `fc-cache -f`; restart GTK/Qt applications to pick up their new font. Restart Alacritty and Firefox after a font change.
+- Toggling between Default and M3 Expressive repeatedly is deterministic: the Font Switcher dropdown always shows the active family, the preset line shows the Default/M3 presets, and custom overrides are marked explicitly.
+
+---
+
 ## Store
 
 Open the store with **Super + Shift + P** or the **cyan1de Store** launcher entry. One search surface covers the Arch repositories (`core`, `extra`, `multilib`), the AUR and Flathub.
@@ -373,7 +408,7 @@ cyan1de/
 
 Quickshell runs as separate named sessions: `topbar`, `osd`, `launcher`, `emoji`, `background`, `settings`, `store`, `notifications`, and `welcome`, plus the lockscreen watchdog.
 
-The package store lives in `config/quickshell/store/`: `shell.qml` and its QML components form the UI, while `backend/store.py` answers JSON requests and streams package actions.
+The package store lives in `config/quickshell/store/`: `shell.qml` and its QML components form the UI, while `backend/store.py` answers JSON requests and streams package actions. The typography controls live in `config/quickshell/settings/font_manager.py` and the shared M3 tokens/wavy progress live in `config/quickshell/shared/m3.js` and `WavyProgress.qml`.
 
 ---
 

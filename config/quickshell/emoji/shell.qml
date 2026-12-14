@@ -754,8 +754,12 @@ ShellRoot {
 
     Behavior on reveal {
         NumberAnimation {
-            duration: root.closing ? Theme.motionFast : Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: root.closing
+                ? Theme.motionFast
+                : (Theme.m3Expressive ? Theme.motionSpringSlow : Theme.motionBase)
+            easing.type: root.closing
+                ? Easing.OutCubic
+                : (Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic)
         }
     }
 
@@ -1439,16 +1443,28 @@ ShellRoot {
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: 34
-                        placeholderText: "Search emoji or clipboard history…"
-                        placeholderTextColor: Theme.dim
                         color: Theme.text
                         font.family: Theme.mono
                         font.pixelSize: 14
                         selectionColor: Theme.accent
                         selectedTextColor: Theme.bg
-                        leftPadding: 0
-                        rightPadding: 0
+                        leftPadding: 14
+                        rightPadding: 14
                         background: Rectangle { color: "transparent" }
+
+                        TypingFeedback {
+                            anchors.fill: parent
+                            z: 20
+                            input: field
+                            container: field
+                            accentColor: Theme.accent
+                            placeholderColor: Theme.dim
+                            placeholderText: "Search emoji or clipboard history…"
+                            cornerRadius: Theme.controlRadius
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
+                        }
 
                         onTextChanged: {
                             root.query = text;
@@ -1538,36 +1554,40 @@ ShellRoot {
                             height: root.categoryHighlightRect.height
                             radius: Theme.controlRadius
                             color: Theme.active
-                            border.width: 1
+                            border.width: Theme.m3Expressive ? 0 : 1
                             border.color: Theme.accent
                             visible: root.categoryHighlightVisible
 
                             Behavior on x {
                                 enabled: root.categoryHighlightAnimate
                                 NumberAnimation {
-                                    duration: Theme.motionBase
-                                    easing.type: Easing.OutCubic
+                                    duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                                    easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                                 }
                             }
                             Behavior on y {
                                 enabled: root.categoryHighlightAnimate
                                 NumberAnimation {
-                                    duration: Theme.motionBase
-                                    easing.type: Easing.OutCubic
+                                    duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                                    easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                                 }
                             }
                             Behavior on width {
                                 enabled: root.categoryHighlightAnimate
                                 NumberAnimation {
-                                    duration: Theme.motionBase
-                                    easing.type: Easing.OutCubic
+                                    duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                                    easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                                 }
                             }
                             Behavior on height {
                                 enabled: root.categoryHighlightAnimate
                                 NumberAnimation {
-                                    duration: Theme.motionBase
-                                    easing.type: Easing.OutCubic
+                                    duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                                    easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                                 }
                             }
                         }
@@ -1650,36 +1670,48 @@ ShellRoot {
                         height: root.gridHighlightRect.height
                         radius: Theme.controlRadius
                         color: Theme.active
-                        border.width: 1
+                        border.width: Theme.m3Expressive ? 0 : 1
                         border.color: Theme.accent
+                        scale: Theme.m3Expressive && root.gridHighlightAnimate ? 1.02 : 1
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionFast
+                                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: Theme.m3Expressive ? 1.2 : 1.0
+                            }
+                        }
                         visible: root.gridHighlightVisible
 
                         Behavior on x {
                             enabled: root.gridHighlightAnimate
                             NumberAnimation {
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
+                                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                             }
                         }
                         Behavior on y {
                             enabled: root.gridHighlightAnimate
                             NumberAnimation {
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
+                                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                             }
                         }
                         Behavior on width {
                             enabled: root.gridHighlightAnimate
                             NumberAnimation {
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
+                                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                             }
                         }
                         Behavior on height {
                             enabled: root.gridHighlightAnimate
                             NumberAnimation {
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
+                                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                             }
                         }
                     }
@@ -1700,15 +1732,17 @@ ShellRoot {
                                 property: "opacity"
                                 from: 0
                                 to: 1
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
+                                duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionBase
+                                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
                             }
                             NumberAnimation {
                                 property: "scale"
-                                from: Theme.motionEnterScale
+                                from: Theme.m3Expressive ? 0.9 : Theme.motionEnterScale
                                 to: 1
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
+                                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
                             }
                         }
                         remove: Transition {
@@ -1720,7 +1754,7 @@ ShellRoot {
                             }
                             NumberAnimation {
                                 property: "scale"
-                                to: Theme.motionEnterScale
+                                to: Theme.m3Expressive ? 0.9 : Theme.motionEnterScale
                                 duration: Theme.motionFast
                                 easing.type: Easing.OutCubic
                             }
@@ -1728,8 +1762,9 @@ ShellRoot {
                         displaced: Transition {
                             NumberAnimation {
                                 property: "y"
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
+                                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
                             }
                         }
 
@@ -1761,8 +1796,9 @@ ShellRoot {
                             }
                             Behavior on scale {
                                 NumberAnimation {
-                                    duration: Theme.motionFast
-                                    easing.type: Easing.OutCubic
+                                    duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+                                    easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
                                 }
                             }
 

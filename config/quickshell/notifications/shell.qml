@@ -57,8 +57,12 @@ ShellRoot {
 
     Behavior on reveal {
         NumberAnimation {
-            duration: root.closing ? Theme.motionFast : Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: root.closing
+                ? Theme.motionFast
+                : (Theme.m3Expressive ? Theme.motionSpringSlow : Theme.motionBase)
+            easing.type: root.closing
+                ? Easing.OutCubic
+                : (Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic)
         }
     }
 
@@ -383,12 +387,19 @@ ShellRoot {
                 : (card.notif.urgency === NotificationUrgency.Low ? Theme.dim
                 : Theme.accentAlt))
 
+            readonly property real enterScale: Theme.m3Expressive ? 0.9 : Theme.motionEnterScale
+
             width: root.cardWidth
-            implicitHeight: content.implicitHeight + 24
-            radius: Theme.panelRadius
-            color: Theme.panelFill(Theme.surface, "notifications")
+            implicitHeight: content.implicitHeight + 28
+            radius: Theme.m3Expressive ? Theme.dialogRadius : Theme.panelRadius
+            color: Theme.glassEnabled
+                ? "transparent"
+                : (Theme.m3Expressive
+                    ? Theme.surfaceContainerHigh : Theme.surface)
             border.width: Theme.glassEnabled ? 0 : 1
-            border.color: Theme.border
+            border.color: dismissArea.containsMouse
+                ? Theme.withAlpha(card.urgencyColor, 0.45)
+                : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
 
             Rectangle {
                 anchors.fill: parent
@@ -396,6 +407,18 @@ ShellRoot {
                 visible: Theme.glassEnabled && !glassCapture.hasContent
                 color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)
                 z: -2
+            }
+
+            // Urgency rail along the leading edge.
+            Rectangle {
+                x: 7
+                y: 14
+                width: 3
+                height: parent.height - 28
+                radius: 1.5
+                color: card.urgencyColor
+                opacity: 0.9
+                z: 1
             }
 
             GlassSurface {
@@ -419,7 +442,7 @@ ShellRoot {
             }
 
             opacity: Math.min(card.shownOpacity, root.reveal)
-            scale: Theme.motionEnterScale
+            scale: card.enterScale
             transform: Translate {
                 x: root.atLeft
                     ? -(1 - card.slideProgress) * root.cardWidth
@@ -431,23 +454,33 @@ ShellRoot {
 
             Behavior on opacity {
                 NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
+                    duration: Theme.m3Expressive
+                        ? Theme.motionSpringFast : Theme.motionBase
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                    easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
                 }
             }
             Behavior on scale {
                 NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
+                    duration: Theme.m3Expressive
+                        ? Theme.motionSpringBase : Theme.motionBase
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                    easing.overshoot: Theme.m3Expressive ? 1.18 : 1.0
                 }
             }
             Behavior on y {
                 NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
+                    duration: Theme.m3Expressive
+                        ? Theme.motionSpringBase : Theme.motionBase
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                    easing.overshoot: Theme.m3Expressive ? 1.08 : 1.0
                 }
             }
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
             Component.onCompleted: {
                 card.shownOpacity = 1;
@@ -458,13 +491,13 @@ ShellRoot {
                 if (!card.closing)
                     return;
                 card.shownOpacity = 0;
-                card.scale = Theme.motionEnterScale;
+                card.scale = card.enterScale;
                 exitRemoveTimer.start();
             }
 
             Timer {
                 id: exitRemoveTimer
-                interval: Theme.motionBase + 20
+                interval: (Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionBase) + 20
                 onTriggered: root.finalizeClose(card.key)
             }
 
@@ -496,29 +529,44 @@ ShellRoot {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 12
-                spacing: 10
+                anchors.leftMargin: 18
+                anchors.rightMargin: 14
+                anchors.topMargin: 14
+                anchors.bottomMargin: 14
+                spacing: 11
 
                 // Application icon: Nerd Font glyphs render as text, everything
                 // else goes through the theme icon provider.
                 Item {
                     visible: Theme.notifyShowAppIcon && card.appIcon !== ""
-                    Layout.preferredWidth: 24
-                    Layout.preferredHeight: 24
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.m3Expressive ? width / 2 : Theme.controlRadius
+                        color: Theme.m3Expressive
+                            ? Theme.withAlpha(card.urgencyColor, 0.16)
+                            : "transparent"
+                        border.width: Theme.m3Expressive ? 1 : 0
+                        border.color: Theme.withAlpha(card.urgencyColor, 0.3)
+                    }
 
                     Text {
-                        anchors.fill: parent
+                        anchors.centerIn: parent
                         visible: card.iconIsGlyph
                         text: card.appIcon
-                        font.family: Theme.mono
-                        font.pixelSize: 20
+                        font.family: Theme.iconFont
+                        font.pixelSize: 19
                         color: card.urgencyColor
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
 
                     Image {
-                        anchors.fill: parent
+                        anchors.centerIn: parent
+                        width: 24
+                        height: 24
                         visible: !card.iconIsGlyph
                         source: card.appIcon.startsWith("file://") ? card.appIcon
                             : (card.appIcon.startsWith("/") ? "file://" + card.appIcon
@@ -581,12 +629,28 @@ ShellRoot {
                             delegate: Rectangle {
                                 required property var modelData
 
-                                Layout.preferredHeight: 22
-                                Layout.preferredWidth: actionText.implicitWidth + 16
-                                radius: Theme.controlRadius
-                                color: Theme.active
+                                Layout.preferredHeight: 24
+                                Layout.preferredWidth: actionText.implicitWidth + 20
+                                radius: Theme.m3Expressive ? height / 2 : Theme.controlRadius
+                                color: actionMouse.containsMouse
+                                    ? (Theme.m3Expressive
+                                        ? Theme.secondaryContainer : Theme.hover)
+                                    : Theme.active
                                 border.width: 1
-                                border.color: Theme.border
+                                border.color: Theme.m3Expressive
+                                    ? Theme.outlineVariant : Theme.border
+                                scale: actionMouse.containsPress ? 0.95 : 1
+
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                                Behavior on scale {
+                                    NumberAnimation {
+                                        duration: Theme.m3Expressive
+                                            ? Theme.motionSpringFast : Theme.motionFast
+                                        easing.type: Theme.m3Expressive
+                                            ? Theme.springEasing : Easing.OutCubic
+                                        easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                                    }
+                                }
 
                                 Text {
                                     id: actionText
@@ -594,12 +658,15 @@ ShellRoot {
                                     text: modelData.text || ""
                                     font.family: Theme.mono
                                     font.pixelSize: 10
+                                    font.weight: Font.DemiBold
                                     color: Theme.accentSoft
                                     textFormat: Text.PlainText
                                 }
 
                                 MouseArea {
+                                    id: actionMouse
                                     anchors.fill: parent
+                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: modelData.invoke()
                                 }
@@ -644,8 +711,11 @@ ShellRoot {
             ? (root.atTop ? 0 : Math.round(window.screen.height - window.height)) : 0
         Behavior on implicitHeight {
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.08 : 1.0
             }
         }
         exclusiveZone: 0

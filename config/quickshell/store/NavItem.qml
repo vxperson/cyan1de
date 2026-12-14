@@ -10,11 +10,27 @@ Item {
     signal clicked()
 
     implicitHeight: 44
+    scale: hover.containsPress ? 0.975 : (hover.containsMouse ? 1.01 : 1)
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+        }
+    }
 
     Rectangle {
         anchors.fill: parent
         radius: Theme.controlRadius
-        color: hover.containsMouse && !root.active ? Theme.hover : "transparent"
+        color: root.active
+            ? (Theme.m3Expressive ? Theme.secondaryContainer
+                : Theme.withAlpha(Theme.accent, 0.12))
+            : (hover.containsMouse && Theme.m3Expressive
+                ? Theme.surfaceContainerHigh
+                : (hover.containsMouse ? Theme.hover : "transparent"))
+        border.width: Theme.m3Expressive && root.active ? 0 : (root.active ? 1 : 0)
+        border.color: Theme.withAlpha(Theme.accent, 0.35)
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
     }
 
@@ -32,7 +48,9 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             font.family: Theme.font
             font.pixelSize: 16
-            color: root.active ? Theme.accent : Theme.dim
+            color: root.active
+                ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.accent)
+                : Theme.dim
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
 
@@ -41,7 +59,9 @@ Item {
             font.family: Theme.font
             font.pixelSize: 12
             font.weight: root.active ? Font.DemiBold : Font.Normal
-            color: root.active ? Theme.text : Theme.subtext
+            color: root.active
+                ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.text)
+                : Theme.subtext
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
 
@@ -52,7 +72,9 @@ Item {
             width: Math.max(18, badgeText.implicitWidth + 8)
             height: 18
             radius: 9
-            color: root.active ? Theme.withAlpha(Theme.accent, 0.18)
+            color: root.active
+                ? (Theme.m3Expressive ? Theme.primaryContainer
+                    : Theme.withAlpha(Theme.accent, 0.18))
                 : Theme.withAlpha(Theme.yellow, 0.11)
             anchors.verticalCenter: parent.verticalCenter
 
@@ -62,7 +84,9 @@ Item {
                 text: root.badge > 99 ? "99+" : String(root.badge)
                 font.family: Theme.mono
                 font.pixelSize: 8
-                color: root.active ? Theme.accent : Theme.yellow
+                color: root.active
+                    ? (Theme.m3Expressive ? Theme.onPrimaryContainer : Theme.accent)
+                    : Theme.yellow
             }
         }
     }

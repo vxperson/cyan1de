@@ -9,6 +9,9 @@ Rectangle {
     property bool danger: false
     property real press: 0
     property bool keyboardFocused: false
+    property bool entranceEnabled: false
+    property int entranceIndex: 0
+    property real entrance: 1
 
     activeFocusOnTab: true
 
@@ -23,16 +26,52 @@ Rectangle {
     border.color: root.activeFocus || root.keyboardFocused
         ? Theme.accentSoft
         : (danger ? "#4a2a2e" : Theme.border)
-    scale: 1 - 0.03 * root.press
+    scale: (1 - (Theme.m3Expressive ? 0.055 : 0.03) * root.press)
+        * (0.94 + 0.06 * root.entrance)
+    opacity: root.entrance
+    transform: Translate {
+        y: (1 - root.entrance) * (Theme.m3Expressive ? 12 : 7)
+    }
 
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
     Behavior on scale {
         NumberAnimation {
-            duration: Theme.motionFast
-            easing.type: Easing.OutCubic
+            duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
         }
     }
+
+    SequentialAnimation {
+        id: entranceIntro
+        PauseAnimation {
+            duration: root.entranceEnabled && !Theme.reducedMotion
+                ? root.entranceIndex * (Theme.m3Expressive ? 45 : Theme.motionStagger)
+                : 0
+        }
+        NumberAnimation {
+            target: root
+            property: "entrance"
+            from: 0
+            to: 1
+            duration: Theme.m3Expressive
+                ? Theme.motionSpringBase : Theme.motionBase
+            easing.type: Theme.m3Expressive
+                ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3Expressive ? 1.18 : 1.0
+        }
+    }
+
+    function playEntrance() {
+        if (!root.entranceEnabled)
+            return;
+        root.entrance = 0;
+        entranceIntro.restart();
+    }
+
+    onVisibleChanged: if (visible) root.playEntrance()
+    Component.onCompleted: if (visible) root.playEntrance()
 
     Column {
         anchors.centerIn: parent
@@ -42,7 +81,7 @@ Rectangle {
             id: iconText
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.icon
-            font.family: Theme.font
+            font.family: Theme.iconFont
             font.pixelSize: 19
             color: root.danger ? Theme.red : root.accent
 

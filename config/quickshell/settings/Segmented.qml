@@ -8,6 +8,9 @@ Item {
     property string value: ""
     property int spacing: 6
     property color baseColor: Theme.surfaceAlt
+    property int segmentHeight: 28
+    property int segmentHorizontalPadding: 24
+    property int segmentMinWidth: 0
 
     signal selected(string value)
 
@@ -15,6 +18,8 @@ Item {
     property rect segmentHighlightRect: Qt.rect(0, 0, 0, 0)
     property bool segmentHighlightVisible: false
     property bool segmentHighlightAnimate: false
+    property bool syncQueued: false
+    property bool syncSnapPending: false
 
     function segmentHighlightGeometry() {
         for (let i = 0; i < segmentRepeater.count; i++) {
@@ -27,7 +32,7 @@ Item {
         return null;
     }
 
-    function syncSegmentHighlight() {
+    function syncSegmentHighlight(snap) {
         const rect = root.segmentHighlightGeometry();
         if (!rect) {
             root.segmentHighlightVisible = false;
@@ -35,12 +40,13 @@ Item {
             return;
         }
 
-        if (!root.segmentHighlightVisible) {
+        const shouldSnap = snap === true || !root.segmentHighlightVisible;
+        if (shouldSnap) {
             root.segmentHighlightAnimate = false;
             root.segmentHighlightRect = rect;
             root.segmentHighlightVisible = true;
             Qt.callLater(function () {
-                if (root.segmentHighlightVisible)
+                if (root.segmentHighlightVisible && !root.syncQueued)
                     root.segmentHighlightAnimate = true;
             });
         } else {
@@ -48,9 +54,37 @@ Item {
         }
     }
 
-    onValueChanged: root.syncSegmentHighlight()
-    onOptionsChanged: root.syncSegmentHighlight()
-    Component.onCompleted: Qt.callLater(root.syncSegmentHighlight)
+    // Coalesce geometry refreshes triggered by font/theme changes or label
+    // metric updates. Theme/font switches snap the pill immediately so text
+    // and highlight never disagree for a frame.
+    function queueSync(snap) {
+        if (snap === true)
+            root.syncSnapPending = true;
+        if (root.syncQueued)
+            return;
+        root.syncQueued = true;
+        Qt.callLater(function () {
+            const snapNow = root.syncSnapPending;
+            root.syncQueued = false;
+            root.syncSnapPending = false;
+            root.syncSegmentHighlight(snapNow);
+        });
+    }
+
+    onValueChanged: root.queueSync(false)
+    onOptionsChanged: root.queueSync(true)
+    onVisibleChanged: if (visible) root.queueSync(true)
+    Component.onCompleted: Qt.callLater(function () { root.syncSegmentHighlight(true) })
+
+    Connections {
+        target: Theme
+        ignoreUnknownSignals: true
+        function onM3ExpressiveChanged() { root.queueSync(true) }
+        function onFontChanged() { root.queueSync(true) }
+        function onMonoChanged() { root.queueSync(true) }
+        function onUiStyleChanged() { root.queueSync(true) }
+        function onControlRadiusChanged() { root.queueSync(true) }
+    }
 
     implicitWidth: track.implicitWidth
     implicitHeight: track.implicitHeight
@@ -76,8 +110,9 @@ Item {
                 delegate: Rectangle {
                     required property var modelData
 
-                    height: 28
-                    width: measure.implicitWidth + 24
+                    height: root.segmentHeight
+                    width: Math.max(root.segmentMinWidth,
+                        Math.ceil(measure.implicitWidth) + root.segmentHorizontalPadding + 2)
                     radius: Theme.controlRadius
                     color: root.value === modelData.value
                         ? (mouse.containsMouse ? Theme.active : "transparent")
@@ -85,15 +120,19 @@ Item {
                     // A transparent fill with an animated border hits
                     // QTBUG-137166 and punches a hole through the window.
                     // Inactive segments use the opaque surface behind them.
-                    border.width: root.value === modelData.value ? 0 : 1
-                    border.color: Theme.border
-                    scale: 1 - 0.025 * (mouse.containsPress ? 1 : 0)
+                    border.width: root.value === modelData.value
+                        || Theme.m3Expressive ? 0 : 1
+                    border.color: Theme.m3Expressive ? "transparent" : Theme.border
+                    scale: 1 - (Theme.m3Expressive ? 0.04 : 0.025)
+                        * (mouse.containsPress ? 1 : 0)
 
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     Behavior on scale {
                         NumberAnimation {
-                            duration: Theme.motionFast
-                            easing.type: Easing.OutCubic
+                            duration: Theme.m3Expressive
+                                ? Theme.motionSpringFast : Theme.motionFast
+                            easing.type: Theme.m3Expressive
+                                ? Theme.springEasing : Easing.OutCubic
                         }
                     }
 
@@ -104,7 +143,10 @@ Item {
                         text: modelData.label
                         font.family: Theme.mono
                         font.pixelSize: 11
-                        font.weight: root.value === modelData.value ? Font.DemiBold : Font.Normal
+                        // Always measure the bold label so segment widths never
+                        // jump when the active item changes.
+                        font.weight: Font.DemiBold
+                        onImplicitWidthChanged: root.queueSync(false)
                     }
 
                     MouseArea {
@@ -127,37 +169,50 @@ Item {
             width: root.segmentHighlightRect.width
             height: root.segmentHighlightRect.height
             radius: Theme.controlRadius
-            color: Theme.active
-            border.width: 1
-            border.color: Theme.accent
+            color: Theme.m3Expressive
+                ? Theme.secondaryContainer : Theme.active
+            border.width: Theme.m3Expressive ? 0 : 1
+            border.color: Theme.m3Expressive ? "transparent" : Theme.accent
             visible: root.segmentHighlightVisible
 
             Behavior on x {
                 enabled: root.segmentHighlightAnimate
                 NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
+                    duration: Theme.m3Expressive
+                        ? Theme.motionSpringBase : Theme.motionBase
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                 }
             }
             Behavior on y {
                 enabled: root.segmentHighlightAnimate
                 NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
+                    duration: Theme.m3Expressive
+                        ? Theme.motionSpringBase : Theme.motionBase
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                 }
             }
             Behavior on width {
                 enabled: root.segmentHighlightAnimate
                 NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
+                    duration: Theme.m3Expressive
+                        ? Theme.motionSpringBase : Theme.motionBase
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                 }
             }
             Behavior on height {
                 enabled: root.segmentHighlightAnimate
                 NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
+                    duration: Theme.m3Expressive
+                        ? Theme.motionSpringBase : Theme.motionBase
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
                 }
             }
         }
@@ -175,8 +230,9 @@ Item {
                 delegate: Item {
                     required property var modelData
 
-                    height: 28
-                    width: labelMeasure.implicitWidth + 24
+                    height: root.segmentHeight
+                    width: Math.max(root.segmentMinWidth,
+                        Math.ceil(labelMeasure.implicitWidth) + root.segmentHorizontalPadding + 2)
 
                     Text {
                         id: labelMeasure
@@ -184,7 +240,8 @@ Item {
                         text: modelData.label
                         font.family: Theme.mono
                         font.pixelSize: 11
-                        font.weight: root.value === modelData.value ? Font.DemiBold : Font.Normal
+                        font.weight: Font.DemiBold
+                        onImplicitWidthChanged: root.queueSync(false)
                     }
 
                     Text {
@@ -192,8 +249,15 @@ Item {
                         text: modelData.label
                         font.family: Theme.mono
                         font.pixelSize: 11
-                        font.weight: root.value === modelData.value ? Font.DemiBold : Font.Normal
-                        color: root.value === modelData.value ? Theme.accentSoft : Theme.text
+                        font.weight: root.value === modelData.value
+                            ? Font.DemiBold : Font.Normal
+                        color: root.value === modelData.value
+                            ? (Theme.m3Expressive
+                                ? Theme.onSecondaryContainer : Theme.accentSoft)
+                            : Theme.text
+                        wrapMode: Text.NoWrap
+                        clip: false
+                        elide: Text.ElideNone
 
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     }

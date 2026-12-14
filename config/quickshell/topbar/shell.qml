@@ -263,7 +263,7 @@ ShellRoot {
         function power(): void {
             const bar = root.targetBar();
             if (bar)
-                bar.togglePopup(bar.actionPopupHost.powerPopup);
+                bar.togglePopup(bar.powerPopup);
         }
 
         function close(): void {

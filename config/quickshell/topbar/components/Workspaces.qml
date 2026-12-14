@@ -95,37 +95,48 @@ Item {
         color: Theme.workspaceMarkerFill
         border.width: 1
         border.color: Theme.barBorder
-        scale: 1.06
+        scale: Theme.m3Expressive && root.workspaceHighlightAnimate ? 1.1 : 1.06
         opacity: root.workspaceHighlightVisible ? 1 : 0
 
         Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+        Behavior on scale {
+            NumberAnimation {
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.25 : 1.0
+            }
+        }
 
         Behavior on x {
             enabled: root.workspaceHighlightAnimate
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
             }
         }
         Behavior on y {
             enabled: root.workspaceHighlightAnimate
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
             }
         }
         Behavior on width {
             enabled: root.workspaceHighlightAnimate
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
             }
         }
         Behavior on height {
             enabled: root.workspaceHighlightAnimate
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
             }
         }
     }
@@ -168,8 +179,9 @@ Item {
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     Behavior on scale {
                         NumberAnimation {
-                            duration: Theme.motionFast
-                            easing.type: Easing.OutCubic
+                            duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+                            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                            easing.overshoot: Theme.m3Expressive ? 1.2 : 1.0
                         }
                     }
                 }
@@ -180,6 +192,7 @@ Item {
                     font.family: Theme.mono
                     font.pixelSize: Theme.barFontSize
                     font.weight: button.focused ? Font.DemiBold : Font.Normal
+                    scale: button.focused && Theme.m3Expressive ? 1.06 : 1
                     color: button.urgent
                         ? Theme.red
                         : (button.focused
@@ -187,6 +200,13 @@ Item {
                             : (button.occupied ? Theme.barInk : Theme.barDimInk))
 
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+                            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                            easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                        }
+                    }
                 }
 
                 // Small occupancy dot under the workspace number.

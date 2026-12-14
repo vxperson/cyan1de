@@ -1,5 +1,10 @@
 {
   "themeMode": "dark",
+  "uiStyle": "default",
+  "fonts": {
+    "family": "JetBrainsMono Nerd Font",
+    "custom": false
+  },
   "themeColors": {
     "dark": {
       "surface": "#11141b",
@@ -31,7 +36,7 @@
     "calendarMedia": true,
     "calendarMediaPosition": "bottom",
     "calendarNotificationsSide": "right",
-    "calendarWidth": 680,
+    "calendarWidth": 700,
     "elements": {
       "appMenu": true,
       "workspaces": true,
@@ -82,12 +87,11 @@
     "blurSize": 10,
     "alacrittyBlur": true,
     "alacrittyBlurStrength": 60,
+    "animPreset": "auto",
     "animWindowOpen": "popin 87%",
     "animWindowClose": "popin 87%",
     "animWorkspace": "slide",
     "animLayer": "fade",
-    "animOpenCurve": "easy",
-    "animCloseCurve": "linear",
     "animSpeed": 10
   },
   "idle": {

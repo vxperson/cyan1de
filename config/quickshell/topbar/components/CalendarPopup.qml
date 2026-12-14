@@ -24,7 +24,7 @@ PopupWindow {
         ? Math.max(0, Theme.panelRadius) : 0
     readonly property bool horizontalAttach: bar ? !bar.vertical : true
 
-    implicitWidth: Math.max(380, Theme.calendarWidth)
+    implicitWidth: Math.max(700, Theme.calendarWidth)
         + (popup.attached && popup.horizontalAttach
             ? popup.filletRadius * 2 : 0)
     // Fixed so the popup height stays stable while its contents load.
@@ -120,7 +120,7 @@ PopupWindow {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 14
+            spacing: 0
             layoutDirection: Theme.calendarNotificationsSide === "left"
                 ? Qt.RightToLeft : Qt.LeftToRight
 
@@ -128,6 +128,7 @@ PopupWindow {
                 Layout.alignment: Qt.AlignTop
                 Layout.preferredWidth: 306
                 Layout.maximumWidth: 306
+                Layout.rightMargin: Theme.calendarNotifications ? 14 : 0
                 spacing: 10
 
                 RowLayout {
@@ -339,10 +340,30 @@ PopupWindow {
                 visible: Theme.calendarNotifications
             }
 
-            NotificationHistory {
-                Layout.preferredWidth: 280
+            // The notifications card is centred in the remaining column
+            // between the divider and the popup edge, giving equal visual
+            // margins on both sides instead of hugging the divider.
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
                 Layout.alignment: Qt.AlignTop
+                Layout.preferredHeight: history.implicitHeight
                 visible: Theme.calendarNotifications
+
+                NotificationHistory {
+                    id: history
+                    active: popup.visible
+                    anchors.top: parent.top
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    // The Flickable's content area is inset by the popup
+                    // padding; shift by half that inset so the card is truly
+                    // centered between the divider and the popup's outer edge.
+                    anchors.horizontalCenterOffset: Theme.calendarNotificationsSide === "left"
+                        ? -surface.contentPadX / 2 : surface.contentPadX / 2
+                    width: Math.min(280, parent.width)
+                    height: implicitHeight
+                    visible: Theme.calendarNotifications
+                }
             }
         }
 

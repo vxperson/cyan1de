@@ -187,18 +187,18 @@ PopupWindow {
         if (!from || !to || from === to)
             return;
 
-        // Instant swap: any animated surface in this window makes rendering
-        // stutter badly on this setup, so switching has no animation at all.
+        // Clean the old panel, reset it instantly while hidden, then let the
+        // incoming panel play its spring reveal from the bar edge.
+        host.cleanupContent(from);
+        from.popupSurface.reset();
+        from.visible = false;
+
         host.activeKey = to.actionKey || "";
         host.activeContent = to;
         to.visible = true;
-        from.visible = false;
-
-        to.popupSurface.instantReveal = true;
-        to.popupSurface.reveal = 1;
-        Qt.callLater(function () { to.popupSurface.instantReveal = false; });
-
+        to.popupSurface.reset();
         host.prepareContent(to);
+        to.popupSurface.open();
     }
 
     function closePopup(content) {

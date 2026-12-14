@@ -45,8 +45,12 @@ ShellRoot {
 
     Behavior on reveal {
         NumberAnimation {
-            duration: root.closing ? Theme.motionFast : Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: root.closing
+                ? Theme.motionFast
+                : (Theme.m3Expressive ? Theme.motionSpringSlow : Theme.motionBase)
+            easing.type: root.closing
+                ? Easing.OutCubic
+                : (Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic)
         }
     }
 
@@ -834,22 +838,34 @@ ShellRoot {
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: 34
-                        placeholderText: root.webMode
-                            ? "Search the web…"
-                            : (root.calcMode
-                                ? "Calculate — e.g. =16*11 or =sqrt(9)^2"
-                                : (root.fileMode
-                                    ? "Search files by name or content…"
-                                    : "Search applications…"))
-                        placeholderTextColor: Theme.dim
                         color: Theme.text
                         font.family: Theme.mono
                         font.pixelSize: 15
                         selectionColor: Theme.accent
                         selectedTextColor: Theme.bg
-                        leftPadding: 0
-                        rightPadding: 0
+                        leftPadding: 14
+                        rightPadding: 14
                         background: Rectangle { color: "transparent" }
+
+                        TypingFeedback {
+                            anchors.fill: parent
+                            z: 20
+                            input: field
+                            container: field
+                            accentColor: Theme.accent
+                            placeholderColor: Theme.dim
+                            placeholderText: root.webMode
+                                ? "Search the web…"
+                                : (root.calcMode
+                                    ? "Calculate — e.g. =16*11 or =sqrt(9)^2"
+                                    : (root.fileMode
+                                        ? "Search files by name or content…"
+                                        : "Search applications…"))
+                            cornerRadius: Theme.controlRadius
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
+                        }
 
                         onTextChanged: {
                             root.query = text;
@@ -903,53 +919,72 @@ ShellRoot {
                 Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    clip: true
+
+                    // Selection pill glides between result rows. It sits behind
+                    // the list so icons and labels stay crisp above it.
+                    Rectangle {
+                        id: selectionHighlight
+
+                        readonly property real rowStep: 46 + list.spacing
+                        x: 0
+                        y: list.contentY + Math.max(0, root.selected) * rowStep
+                        width: list.width
+                        height: 46
+                        radius: Theme.controlRadius
+                        color: Theme.active
+                        border.width: 0
+                        opacity: root.selected >= 0
+                            && root.selected < root.results.length ? 1 : 0
+                        z: 0
+
+                        // The highlight is a sibling of the ListView (not a
+                        // delegate), so it can glide on selection changes while
+                        // snapping to contentY during any scroll/flick.
+                        readonly property bool scrolling:
+                            list.moving || list.flicking || list.dragging
+                            || scrollSettleTimer.running
+                        Behavior on y {
+                            enabled: !selectionHighlight.scrolling
+                            NumberAnimation {
+                                duration: Theme.m3Expressive
+                                    ? Theme.motionSpringBase : Theme.motionBase
+                                easing.type: Theme.m3Expressive
+                                    ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                            }
+                        }
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+
+                        Connections {
+                            target: list
+                            function onContentYChanged() { scrollSettleTimer.restart() }
+                            function onFlickStarted() { scrollSettleTimer.restart() }
+                            function onMovementStarted() { scrollSettleTimer.restart() }
+                        }
+                        Timer {
+                            id: scrollSettleTimer
+                            interval: 120
+                            repeat: false
+                        }
+                    }
 
                     ListView {
                         id: list
+                        z: 1
 
                         anchors.fill: parent
                         clip: true
                         model: root.results
-                        spacing: 2
+                        spacing: 2.0
                         boundsBehavior: Flickable.StopAtBounds
+                        reuseItems: true
 
-                        add: Transition {
-                            NumberAnimation {
-                                property: "opacity"
-                                from: 0
-                                to: 1
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
-                            }
-                            NumberAnimation {
-                                property: "scale"
-                                from: Theme.motionEnterScale
-                                to: 1
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                        remove: Transition {
-                            NumberAnimation {
-                                property: "opacity"
-                                to: 0
-                                duration: Theme.motionFast
-                                easing.type: Easing.OutCubic
-                            }
-                            NumberAnimation {
-                                property: "scale"
-                                to: Theme.motionEnterScale
-                                duration: Theme.motionFast
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                        displaced: Transition {
-                            NumberAnimation {
-                                property: "y"
-                                duration: Theme.motionBase
-                                easing.type: Easing.OutCubic
-                            }
-                        }
+                        // No add/remove/displaced y animations on recycled
+                        // delegates: ListView creates delegates while scrolling,
+                        // and animating their position caused overlapping rows
+                        // and ghosting. Hover/selection feedback stays on
+                        // non-layout properties inside the delegate.
 
                         delegate: Rectangle {
                             id: row
@@ -968,16 +1003,37 @@ ShellRoot {
                             width: list.width
                             height: 46
                             radius: Theme.controlRadius
-                            color: highlighted
-                                ? Theme.active
-                                : (rowMouse.containsMouse ? Theme.hover : "transparent")
-                            scale: 1 - 0.02 * (rowMouse.containsPress ? 1 : 0)
+                            color: rowMouse.containsMouse && !highlighted
+                                ? Theme.hover : "transparent"
+                            scale: rowMouse.containsPress ? 0.985 : 1
+                            opacity: 1
+
+                            // Recycled rows can keep transient hover/press
+                            // visuals from their previous model item. Reset the
+                            // non-bound visual state whenever the view pools or
+                            // reuses the delegate.
+                            ListView.onPooled: {
+                                row.opacity = 1;
+                                row.fillReset();
+                            }
+                            ListView.onReused: {
+                                row.opacity = 1;
+                                row.fillReset();
+                            }
+
+                            function fillReset() {
+                                // No persistent animation state survives a
+                                // recycle; hover/press are live MouseArea state.
+                            }
 
                             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                             Behavior on scale {
                                 NumberAnimation {
-                                    duration: Theme.motionFast
-                                    easing.type: Easing.OutCubic
+                                    duration: Theme.m3Expressive
+                                        ? Theme.motionSpringFast : Theme.motionFast
+                                    easing.type: Theme.m3Expressive
+                                        ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
                                 }
                             }
 
@@ -992,9 +1048,19 @@ ShellRoot {
                                     Layout.preferredWidth: 26
                                     Layout.preferredHeight: 26
                                     text: row.iconName
-                                    font.family: Theme.mono
+                                    font.family: Theme.iconFont
                                     font.pixelSize: 20
                                     color: Theme.accent
+                                    scale: row.highlighted && Theme.m3Expressive ? 1.06 : 1
+                                    Behavior on scale {
+                                        NumberAnimation {
+                                            duration: Theme.m3Expressive
+                                                ? Theme.motionSpringFast : Theme.motionFast
+                                            easing.type: Theme.m3Expressive
+                                                ? Theme.springEasing : Easing.OutCubic
+                                            easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                                        }
+                                    }
                                     horizontalAlignment: Text.AlignHCenter
                                     verticalAlignment: Text.AlignVCenter
                                 }
@@ -1022,6 +1088,7 @@ ShellRoot {
                                         font.weight: row.highlighted ? Font.DemiBold : Font.Normal
                                         color: row.highlighted ? Theme.accentSoft : Theme.text
                                         elide: Text.ElideRight
+                                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                                     }
 
                                     Text {
@@ -1043,7 +1110,8 @@ ShellRoot {
                                 cursorShape: Qt.PointingHandCursor
 
                                 onContainsMouseChanged: {
-                                    if (containsMouse)
+                                    if (containsMouse && !list.moving
+                                            && !list.flicking && !list.dragging)
                                         root.selected = row.index;
                                 }
 

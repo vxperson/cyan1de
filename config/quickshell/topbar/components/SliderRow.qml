@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "shared"
 
 ColumnLayout {
     id: root
@@ -116,41 +117,57 @@ ColumnLayout {
                 root.committed(value);
         }
 
-        background: Rectangle {
+        hoverEnabled: true
+
+        background: Item {
             x: slider.leftPadding
             y: slider.topPadding + slider.availableHeight / 2 - height / 2
             width: slider.availableWidth
-            height: 5
-            radius: 3
-            color: Theme.surfaceAlt
+            height: Theme.m3Expressive ? 16 : 5
 
-            Rectangle {
-                width: slider.visualPosition * parent.width
-                height: parent.height
-                radius: parent.radius
-                color: root.muted ? Theme.dim : root.accent
-
-                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            WavyProgress {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: Theme.m3Expressive ? 14 : 5
+                value: slider.visualPosition
+                active: slider.pressed || slider.hovered
+                wave: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
+                settleDuration: Theme.motionBase
+                trackThickness: Theme.m3Expressive ? 4 : 5
+                amplitude: 2.8
+                wavelength: 16
+                activeColor: root.muted
+                    ? Theme.dim : (Theme.m3Expressive ? Theme.primary : root.accent)
+                trackColor: Theme.m3Expressive
+                    ? Theme.surfaceContainerHighest : Theme.surfaceAlt
+                showEdge: Theme.m3Expressive
+                edgeColor: Theme.outlineVariant
             }
         }
 
         handle: Rectangle {
             x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
             y: slider.topPadding + slider.availableHeight / 2 - height / 2
-            width: 14
-            height: 14
-            radius: 7
-            color: root.muted ? Theme.subtext : Theme.accentSoft
+            width: Theme.m3Expressive ? 20 : 14
+            height: Theme.m3Expressive ? 20 : 14
+            radius: width / 2
+            color: root.muted ? Theme.subtext
+                : (Theme.m3Expressive ? Theme.primary : Theme.accentSoft)
             border.width: 2
             border.color: slider.activeFocus || slider.keyboardFocused
-                ? Theme.accentSoft : Theme.surface
+                ? (Theme.m3Expressive ? Theme.onPrimary : Theme.accentSoft)
+                : (Theme.m3Expressive ? Theme.onPrimary : Theme.surface)
             scale: slider.pressed ? 1.15 : 1
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
             Behavior on scale {
                 NumberAnimation {
-                    duration: Theme.motionFast
-                    easing.type: Easing.OutCubic
+                    duration: Theme.m3Expressive
+                        ? Theme.motionSpringFast : Theme.motionFast
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
                 }
             }
         }

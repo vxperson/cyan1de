@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "shared"
 
 ColumnLayout {
     id: root
@@ -46,6 +47,18 @@ ColumnLayout {
 
                     TextField {
                         id: autoCmdField
+                        TypingFeedback {
+                            anchors.fill: parent
+                            z: 20
+                            input: autoCmdField
+                            container: autoCmdField
+                            accentColor: Theme.accent
+                            placeholderColor: Theme.dim
+                            cornerRadius: Theme.controlRadius
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
+                        }
                         Layout.fillWidth: true
                         Layout.preferredHeight: 28
                         text: autoRow.modelData
@@ -53,8 +66,8 @@ ColumnLayout {
                         font.family: Theme.mono
                         font.pixelSize: 10
                         selectByMouse: true
-                        leftPadding: 8
-                        rightPadding: 8
+                        leftPadding: 14
+                        rightPadding: 14
                         background: Rectangle {
                             color: Theme.bg
                             radius: Theme.controlRadius
@@ -80,16 +93,27 @@ ColumnLayout {
 
             TextField {
                 id: autoInput
+                TypingFeedback {
+                    anchors.fill: parent
+                    z: 20
+                    input: autoInput
+                    container: autoInput
+                    accentColor: Theme.accent
+                    placeholderColor: Theme.dim
+                    placeholderText: "command to run at login…"
+                    cornerRadius: Theme.controlRadius
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
+                }
                 Layout.fillWidth: true
                 Layout.preferredHeight: 28
-                placeholderText: "command to run at login…"
-                placeholderTextColor: Theme.dim
                 color: Theme.text
                 font.family: Theme.mono
                 font.pixelSize: 10
                 selectByMouse: true
-                leftPadding: 8
-                rightPadding: 8
+                leftPadding: 14
+                rightPadding: 14
                 background: Rectangle {
                     color: Theme.bg
                     radius: 6

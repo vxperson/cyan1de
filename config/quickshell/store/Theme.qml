@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "shared/m3.js" as M3
 
 // Live cyan1de theme for the package store. Everything except the store-only
 // additions comes from the same settings.json contract used by the other
@@ -18,8 +19,28 @@ QtObject {
     property bool uiReducedMotion: false
 
     readonly property var emojiFont: "Noto Color Emoji"
-    readonly property string font: "JetBrainsMono Nerd Font"
-    readonly property string mono: "JetBrainsMono Nerd Font Mono"
+    readonly property string uiStyle: data.uiStyle === "m3_expressive"
+        ? "m3_expressive" : "default"
+    readonly property bool m3Expressive: uiStyle === "m3_expressive"
+    readonly property string styleFont: m3Expressive ? "Google Sans"
+        : "JetBrainsMono Nerd Font"
+    // Glyph-only controls use Nerd Font directly so icons survive any
+    // proportional family selection.
+    readonly property string iconFont: "JetBrainsMono Nerd Font"
+    readonly property string fontOverride: {
+        const fonts = data.fonts;
+        if (fonts && typeof fonts === "object"
+                && typeof fonts.family === "string"
+                && fonts.family.trim().length > 0)
+            return fonts.family.trim();
+        return "";
+    }
+    readonly property bool fontCustom: !!(data.fonts
+        && data.fonts.custom === true)
+    readonly property string font: fontOverride.length > 0
+        ? fontOverride : styleFont
+    readonly property string mono: (m3Expressive || fontCustom)
+        ? font : "JetBrainsMono Nerd Font Mono"
 
     readonly property bool glassEnabled: effectsData.glass === true
     readonly property real glassStrength: {
@@ -38,21 +59,29 @@ QtObject {
 
     // Reduced motion is honoured from settings.json and from a managed
     // ui_overrides.lua that disables the Hyprland animation tree.
-    readonly property bool reducedMotion: data.reducedMotion === true
+    readonly property bool reducedMotion: !!(data.reducedMotion === true
         || effectsData.reducedMotion === true
         || accessibilityData.reducedMotion === true
         || accessibilityData.reduceMotion === true
-        || uiReducedMotion
+        || uiReducedMotion)
+    readonly property bool performanceMode: !!(data.performanceMode === true
+        || effectsData.performanceMode === true
+        || accessibilityData.performanceMode === true)
 
     // Shared motion language. Reduced motion keeps every state change but
     // collapses the duration to a single frame.
-    readonly property int motionInstant: reducedMotion ? 1 : 60
-    readonly property int motionFast: reducedMotion ? 1 : 100
-    readonly property int motionBase: reducedMotion ? 1 : 180
-    readonly property int motionSlow: reducedMotion ? 1 : 280
-    readonly property int motionStagger: reducedMotion ? 0 : 26
-    readonly property real motionEnterScale: reducedMotion ? 1.0 : 0.962
-    readonly property int motionEnterOffset: reducedMotion ? 0 : 14
+    readonly property bool motionOff: reducedMotion || performanceMode
+    readonly property int motionInstant: motionOff ? 1 : 60
+    readonly property int motionFast: motionOff ? 1 : 100
+    readonly property int motionBase: motionOff ? 1 : 180
+    readonly property int motionSlow: motionOff ? 1 : 280
+    readonly property int motionStagger: motionOff ? 0 : 26
+    readonly property int motionSpringFast: motionOff ? 1 : 220
+    readonly property int motionSpringBase: motionOff ? 1 : 320
+    readonly property int motionSpringSlow: motionOff ? 1 : 430
+    readonly property int springEasing: Easing.OutBack
+    readonly property real motionEnterScale: motionOff ? 1.0 : 0.962
+    readonly property int motionEnterOffset: motionOff ? 0 : 14
 
     function mixColor(a, b, amount) {
         const t = Math.min(1, Math.max(0, amount));
@@ -73,7 +102,7 @@ QtObject {
     readonly property color darkBg: "#0a0c11"
     readonly property color darkSubtext: "#8b96ab"
     readonly property color darkDim: "#5f6a80"
-    readonly property color accentInk: "#0b2635"
+    readonly property color legacyAccentInk: "#0b2635"
     readonly property color baseSurface: barData.surface || "#11141b"
     readonly property color baseSurfaceAlt: barData.pill || "#171b24"
     readonly property color basePill: barData.pill || "#121722"
@@ -90,27 +119,98 @@ QtObject {
     readonly property color lightText: "#1c2430"
     readonly property color lightSubtext: "#4b5563"
     readonly property color lightDim: "#6b7280"
-    readonly property color lightAccent: mixColor(baseAccent, accentInk, 0.42)
+    readonly property color lightAccent: mixColor(baseAccent, legacyAccentInk, 0.42)
 
-    readonly property color bg: lightMode ? lightBg : darkBg
-    readonly property color surface: lightMode ? lightSurface : baseSurface
-    readonly property color surfaceAlt: lightMode ? lightSurfaceAlt : baseSurfaceAlt
-    readonly property color border: lightMode ? lightBorder : baseBorder
-    readonly property color text: lightMode ? lightText : baseText
-    readonly property color subtext: lightMode ? lightSubtext : darkSubtext
-    readonly property color dim: lightMode ? lightDim : darkDim
-    readonly property color accent: lightMode ? lightAccent : baseAccent
-    readonly property color accentSoft: mixColor(accent, white, 0.45)
-    readonly property color accentAlt: mixColor(accent, white, 0.20)
-    readonly property color accentTeal: lightMode
-        ? mixColor("#59c7b7", accentInk, 0.28) : "#5fd6c2"
-    readonly property color hover: Qt.lighter(surfaceAlt, 1.14)
-    readonly property color active: mixColor(surfaceAlt, accent, 0.18)
-    readonly property color green: "#9bd48b"
-    readonly property color yellow: "#e6c384"
-    readonly property color red: "#e78a8a"
-    readonly property color mauve: "#c6a0e8"
-    readonly property color orange: "#f0a76a"
+    readonly property color legacyBg: lightMode ? lightBg : darkBg
+    readonly property color legacySurface: lightMode ? lightSurface : baseSurface
+    readonly property color legacySurfaceAlt: lightMode ? lightSurfaceAlt : baseSurfaceAlt
+    readonly property color legacyBorder: lightMode ? lightBorder : baseBorder
+    readonly property color legacyText: lightMode ? lightText : baseText
+    readonly property color legacySubtext: lightMode ? lightSubtext : darkSubtext
+    readonly property color legacyDim: lightMode ? lightDim : darkDim
+    readonly property color legacyAccent: lightMode ? lightAccent : baseAccent
+    readonly property color legacyAccentSoft: mixColor(legacyAccent, white, 0.45)
+    readonly property color legacyAccentAlt: mixColor(legacyAccent, white, 0.20)
+    readonly property color legacyAccentTeal: lightMode
+        ? mixColor("#59c7b7", legacyAccentInk, 0.28) : "#5fd6c2"
+    readonly property color legacyHover: Qt.lighter(legacySurfaceAlt, 1.14)
+    readonly property color legacyActive: mixColor(legacySurfaceAlt, legacyAccent, 0.40)
+    readonly property color legacyGreen: "#9bd48b"
+    readonly property color legacyYellow: "#e6c384"
+    readonly property color legacyRed: "#e78a8a"
+    readonly property color legacyMauve: "#c6a0e8"
+    readonly property color legacyOrange: "#f0a76a"
+
+    readonly property var m3: M3.resolve({
+        uiStyle: uiStyle,
+        lightMode: lightMode,
+        bg: legacyBg,
+        surface: legacySurface,
+        surfaceAlt: legacySurfaceAlt,
+        border: legacyBorder,
+        text: legacyText,
+        subtext: legacySubtext,
+        dim: legacyDim,
+        accent: legacyAccent,
+        accentSoft: legacyAccentSoft,
+        accentAlt: legacyAccentAlt,
+        hover: legacyHover,
+        active: legacyActive,
+        red: legacyRed,
+        mauve: legacyMauve,
+        seedAccent: baseAccent,
+        seedSurface: baseSurface,
+        seedText: baseText,
+        seedSubtext: darkSubtext
+    })
+    readonly property color surfaceContainerLowest: m3.surfaceContainerLowest
+    readonly property color surfaceContainerLow: m3.surfaceContainerLow
+    readonly property color surfaceContainer: m3.surfaceContainer
+    readonly property color surfaceContainerHigh: m3.surfaceContainerHigh
+    readonly property color surfaceContainerHighest: m3.surfaceContainerHighest
+    readonly property color primary: m3.primary
+    readonly property color onPrimary: m3.onPrimary
+    readonly property color primaryContainer: m3.primaryContainer
+    readonly property color onPrimaryContainer: m3.onPrimaryContainer
+    readonly property color secondary: m3.secondary
+    readonly property color onSecondary: m3.onSecondary
+    readonly property color secondaryContainer: m3.secondaryContainer
+    readonly property color onSecondaryContainer: m3.onSecondaryContainer
+    readonly property color tertiary: m3.tertiary
+    readonly property color onTertiary: m3.onTertiary
+    readonly property color tertiaryContainer: m3.tertiaryContainer
+    readonly property color onTertiaryContainer: m3.onTertiaryContainer
+    readonly property color outline: m3.outline
+    readonly property color outlineVariant: m3.outlineVariant
+    readonly property color onSurface: m3.onSurface
+    readonly property color onSurfaceVariant: m3.onSurfaceVariant
+    readonly property color error: m3.error
+    readonly property color onError: m3.onError
+
+    readonly property color bg: m3Expressive ? m3.surfaceContainerLowest : legacyBg
+    readonly property color surface: m3Expressive ? m3.surfaceContainer : legacySurface
+    readonly property color surfaceAlt: m3Expressive ? m3.surfaceContainerHigh : legacySurfaceAlt
+    readonly property color border: m3Expressive ? m3.outlineVariant : legacyBorder
+    readonly property color text: m3Expressive ? m3.onSurface : legacyText
+    readonly property color subtext: m3Expressive ? m3.onSurfaceVariant : legacySubtext
+    readonly property color dim: m3Expressive ? m3.outline : legacyDim
+    readonly property color accent: m3Expressive ? m3.primary : legacyAccent
+    readonly property color accentSoft: m3Expressive
+        ? m3.onSecondaryContainer : legacyAccentSoft
+    readonly property color accentAlt: m3Expressive ? m3.tertiary : legacyAccentAlt
+    readonly property color accentTeal: m3Expressive
+        ? m3.secondary : legacyAccentTeal
+    readonly property color hover: m3Expressive
+        ? m3.surfaceContainerHighest : legacyHover
+    readonly property color active: m3Expressive
+        ? m3.secondaryContainer : legacyActive
+    readonly property color green: legacyGreen
+    readonly property color yellow: legacyYellow
+    readonly property color red: m3Expressive ? m3.error : legacyRed
+    readonly property color mauve: m3Expressive ? m3.tertiary : legacyMauve
+    readonly property color orange: legacyOrange
+    readonly property color accentInk: m3Expressive
+        ? m3.onPrimary : legacyAccentInk
 
     readonly property color shadow: Qt.rgba(0, 0, 0, lightMode ? 0.16 : 0.46)
     readonly property color scrim: Qt.rgba(0, 0, 0, lightMode ? 0.18 : 0.34)
@@ -131,9 +231,13 @@ QtObject {
         return 34;
     }
     readonly property int pillRadius: barData.pillRadius !== undefined ? barData.pillRadius : 12
-    readonly property int panelRadius: pillRadius + 2
-    readonly property int controlRadius: Math.round(panelRadius * 2 / 3)
-    readonly property int cardRadius: Math.max(10, panelRadius + 2)
+    readonly property int panelRadius: m3Expressive ? 26 : pillRadius + 2
+    readonly property int controlRadius: m3Expressive ? 20
+        : Math.round(panelRadius * 2 / 3)
+    readonly property int cardRadius: m3Expressive ? 28
+        : Math.max(10, panelRadius + 2)
+    readonly property int rowRadius: m3Expressive ? 18 : panelRadius
+    readonly property int dialogRadius: m3Expressive ? 28 : panelRadius
 
     readonly property string wallpaper: data.wallpaper || ""
     readonly property string wallpaperMode: data.wallpaperMode || "crop"
@@ -191,6 +295,7 @@ QtObject {
     function reload() {
         try {
             reader.reload();
+            reader.waitForJob();
             const text = reader.text();
             if (!text || text === lastText)
                 return;
@@ -204,6 +309,7 @@ QtObject {
     function parseUiOverrides() {
         try {
             uiReader.reload();
+            uiReader.waitForJob();
             const text = uiReader.text();
             if (!text || text === uiOverridesText)
                 return;

@@ -7,6 +7,13 @@ import "components"
 ShellRoot {
     id: root
 
+    Timer {
+        interval: 400
+        repeat: true
+        running: true
+        onTriggered: Theme.reload()
+    }
+
     Component.onCompleted: Quickshell.watchFiles = false
 
     readonly property string home: Quickshell.env("HOME") || ""

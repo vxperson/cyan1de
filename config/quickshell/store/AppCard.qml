@@ -41,8 +41,10 @@ Item {
             property: "entrance"
             from: 0
             to: 1
-            duration: Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: Theme.m3Expressive
+                ? Theme.motionSpringBase : Theme.motionBase
+            easing.type: Theme.m3Expressive
+                ? Theme.springEasing : Easing.OutCubic
         }
     }
 
@@ -76,7 +78,12 @@ Item {
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on scale {
-            NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionFast
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+            }
         }
 
         Rectangle {

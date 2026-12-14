@@ -2,6 +2,7 @@ import QtQuick
 import QtQml.Models
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -46,21 +47,24 @@ ShellRoot {
         { label: "Style", value: "style" },
         { label: "Themes", value: "themes" },
         { label: "Cursor", value: "cursor" },
-        { label: "Wallpaper", value: "wallpaper" }
+        { label: "Wallpaper", value: "wallpaper" },
+        { label: "Typography", value: "fonts" }
     ]
     readonly property var appearanceSectionHints: ({
         panel: "Layout, elements, preview",
         style: "Theme mode, colours, sizing",
         themes: "Save and load appearance presets",
         cursor: "Pointer theme and size",
-        wallpaper: "Wallpaper source and fit"
+        wallpaper: "Wallpaper source and fit",
+        fonts: "M3 Expressive, font switcher, drag-and-drop .ttf"
     })
     readonly property var appearanceSectionNames: ({
         panel: "Panel",
         style: "Style",
         themes: "Themes",
         cursor: "Cursor",
-        wallpaper: "Wallpaper"
+        wallpaper: "Wallpaper",
+        fonts: "Typography"
     })
 
     // Search spans every control, not just page titles. The results are a
@@ -148,6 +152,12 @@ ShellRoot {
         add("Icon size", 0, "style", "glyph pixels");
         add("Pill opacity", 0, "style", "transparency");
 
+        // Appearance — Typography
+        add("UI style", 0, "fonts", "default m3 expressive material material3 google sans", "Switch between the classic cyan1de interface and Material 3 Expressive.");
+        add("Font family", 0, "fonts", "typography font switcher google sans jetbrains ttf", "Choose the font family used across Quickshell and the desktop.");
+        add("Font Switcher", 0, "fonts", "drop ttf otf browse import typography font", "Drag and drop a .ttf or .otf font file, or browse for one.");
+        add("Import font", 0, "fonts", "drop ttf otf browse add typeface", "Install a font file into the user font directory and select it.");
+
         // Appearance — Themes
         add("Save as", 0, "themes", "theme name preset", "Name for the saved appearance preset.");
         add("Save theme", 0, "themes", "preset appearance windows", "Save the current appearance and window settings.");
@@ -193,13 +203,18 @@ ShellRoot {
         add("Outer gaps", 1, "", "spacing edge wrap frame display");
 
         // Effects
-        add("Window open", 2, "", "animation appear");
-        add("Window close", 2, "", "animation disappear");
-        add("Workspace switch", 2, "", "animation desktop");
-        add("Layer / popup", 2, "", "animation layer shell");
-        add("Open easing", 2, "", "animation curve");
-        add("Close easing", 2, "", "animation curve");
-        add("Animation speed", 2, "", "duration global");
+        add("Window open", 2, "", "animation appear style spring pop slide popin",
+            "Style used when a new window opens. Built-in styles use the Motion feel curve; named expressive styles use their own tuned curve. Apply writes hyprland/animations.lua.");
+        add("Window close", 2, "", "animation disappear style fade exit",
+            "Style used when a window closes. Exits stay crisp and never floaty. Apply writes hyprland/animations.lua.");
+        add("Workspace switch", 2, "", "animation desktop slide fade workspace",
+            "Motion style used when switching workspaces. Apply writes hyprland/animations.lua.");
+        add("Layer / popup", 2, "", "animation layer shell popup tactile",
+            "Reveal style for Hyprland layers and popups; keeps interaction snappy. Apply writes hyprland/animations.lua.");
+        add("Motion feel", 2, "", "animation preset curve spring easing feel bouncy smooth",
+            "Bundled motion feel for built-in animation styles. Manual style choices below are kept. Apply writes hyprland/animations.lua.");
+        add("Animation speed", 2, "", "duration global speed scale",
+            "Higher values make animations faster by scaling every generated duration. Apply writes hyprland/animations.lua.");
         add("Hyprland blur", 2, "", "transparent windows");
         add("Alacritty blur", 2, "", "terminal background");
         add("Alacritty blur strength", 2, "", "terminal amount");
@@ -411,8 +426,12 @@ ShellRoot {
 
     Behavior on reveal {
         NumberAnimation {
-            duration: root.closing ? Theme.motionFast : Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: root.closing
+                ? Theme.motionFast
+                : (Theme.m3Expressive ? Theme.motionSpringSlow : Theme.motionBase)
+            easing.type: root.closing
+                ? Easing.OutCubic
+                : (Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic)
         }
     }
 
@@ -447,6 +466,54 @@ ShellRoot {
             scroller.contentItem.contentY = 0;
             revealTimer.stop();
         }
+    }
+
+    // Material 3 Expressive style + system-wide typography
+    property string uiStyle: "default"
+    property string fontFamily: "JetBrainsMono Nerd Font"
+    property bool fontCustom: false
+    property var fontFamilies: ["JetBrainsMono Nerd Font", "Noto Sans"]
+    property bool fontsLoaded: false
+    property string fontGoogleSans: ""
+    property string fontM3Fallback: "Noto Sans"
+    property string fontStatus: ""
+    property color fontStatusColor: Theme.dim
+    property bool fontDragActive: false
+    property bool fontImportBusy: false
+    property bool fontBusy: false
+    property bool fontListQueued: false
+    property bool fontProvisionBusy: false
+    property bool fontProvisionForStyle: false
+    property string pendingFontApply: ""
+    property bool fontApplyRunning: false
+    readonly property string fontManagerPath: {
+        let url = Qt.resolvedUrl("font_manager.py").toString();
+        if (url.indexOf("file://") === 0)
+            url = decodeURIComponent(url.substring(7));
+        return url;
+    }
+    readonly property var fontFamilyOptions: {
+        const out = [];
+        const add = function(value) {
+            const v = String(value || "").trim();
+            if (v.length === 0)
+                return;
+            for (let i = 0; i < out.length; i++) {
+                if (out[i].toLowerCase() === v.toLowerCase())
+                    return;
+            }
+            out.push(v);
+        };
+        add("JetBrainsMono Nerd Font");
+        if (root.fontGoogleSans.length > 0)
+            add(root.fontGoogleSans);
+        for (let i = 0; i < root.fontFamilies.length; i++)
+            add(root.fontFamilies[i]);
+        add(root.fontFamily);
+        out.sort(function(a, b) {
+            return a.toLowerCase().localeCompare(b.toLowerCase());
+        });
+        return out;
     }
 
     // Wallpaper
@@ -536,7 +603,7 @@ ShellRoot {
     property bool calendarMedia: true
     property string calendarMediaPosition: "bottom"
     property string calendarNotificationsSide: "right"
-    property int calendarWidth: 680
+    property int calendarWidth: 700
 
     // Individual panel elements. All are visible by default so existing
     // configs keep the panel they already have.
@@ -606,53 +673,70 @@ ShellRoot {
     property bool glassCaptured: false
 
     // Animations (hyprland/animations.lua is generated on Apply)
+    // "auto" follows the active UI style (M3 Expressive -> Spring Pop,
+    // Default -> Hyprland Classic). Explicit presets and per-target styles are
+    // manual choices and are kept as-is.
+    property string animPreset: "auto"
     property string animWindowOpen: "popin 87%"
     property string animWindowClose: "popin 87%"
     property string animWorkspace: "slide"
     property string animLayer: "fade"
-    property string animOpenCurve: "easy"
-    property string animCloseCurve: "linear"
     property int animSpeed: 10
-    // Curated from the Hyprland 0.57.2 animation tree: one entry per distinct
-    // animation (no duplicated popin scales or gnome/gnomed aliases). Values
-    // stay canonical so generated animations.lua is unchanged; labels are for UI.
-    readonly property var windowAnimStyles: [
-        "popin 87%", "gnomed",
-        "slide", "slide top", "slide bottom", "slide left", "slide right"
+
+    readonly property var customAnimStyles: [
+        "springPop", "snappySpring", "glideSlide", "bouncyZoom", "smoothFloat"
     ]
-    readonly property var workspaceAnimStyles: [
-        "fade", "slidevert", "slidefadevert",
-        "slide", "slide top", "slide bottom", "slide left", "slide right",
-        "slidefade", "slidefade top", "slidefade bottom",
-        "slidefade left", "slidefade right"
+    readonly property var animPresetOptions: [
+        "auto", "classic", "springPop", "snappySpring", "glideSlide",
+        "bouncyZoom", "smoothFloat"
     ]
-    readonly property var layerAnimStyles: [
-        "fade", "popin 87%",
-        "slide", "slide top", "slide bottom", "slide left", "slide right"
-    ]
-    // Named easing curves already declared in animations.lua - no free text.
-    readonly property var animCurves: [
-        "easeOutQuint", "easeInOutCubic", "almostLinear", "quick", "linear", "easy"
-    ]
-    readonly property var animCurveLabels: ({
-        "easeOutQuint": "Smooth Out",
-        "easeInOutCubic": "Smooth In-Out",
-        "almostLinear": "Almost Linear",
-        "quick": "Snappy",
-        "linear": "Linear",
-        "easy": "Springy"
+    readonly property var animPresetLabels: ({
+        "auto": "Auto (match UI style)",
+        "classic": "Hyprland Classic",
+        "springPop": "Spring Pop",
+        "snappySpring": "Snappy Spring",
+        "glideSlide": "Glide Slide",
+        "bouncyZoom": "Bouncy Zoom",
+        "smoothFloat": "Smooth Float"
     })
-    readonly property var animCurveKinds: ({
-        "easeOutQuint": "bezier", "easeInOutCubic": "bezier",
-        "almostLinear": "bezier", "quick": "bezier", "linear": "bezier",
-        "easy": "spring"
+    readonly property var animPresetDescriptions: ({
+        "auto": "Follows UI style: Hyprland Classic in Default, Spring Pop in M3 Expressive.",
+        "classic": "Smooth ease-out, gentle spring open, crisp close and classic slides.",
+        "springPop": "Crisp spring open, fast clean close, tactile layers, snappy slides.",
+        "snappySpring": "Critically damped zero-overshoot spring: fastest settle, clean slides.",
+        "glideSlide": "Smooth snappy glide with zero-overshoot settling for workspaces and moves.",
+        "bouncyZoom": "Playful zoom open with controlled bounce; crisp close, clean slides.",
+        "smoothFloat": "Gentle damped float with soft settle, calm layers and clean exits."
     })
 
-    function animCurveExpr(name) {
-        const kind = animCurveKinds[name] === "spring" ? "spring" : "bezier";
-        return kind + " = \"" + name + "\"";
-    }
+    // Curated built-in Hyprland 0.57.2 styles plus the expressive styles.
+    // "default" resolves to the classic per-target style and stays selectable.
+    readonly property var windowAnimStyles: [
+        "default", "popin 87%", "gnomed",
+        "slide", "slide top", "slide bottom", "slide left", "slide right",
+        "springPop", "snappySpring", "glideSlide", "bouncyZoom", "smoothFloat"
+    ]
+    readonly property var workspaceAnimStyles: [
+        "default", "fade", "slidevert", "slidefadevert",
+        "slide", "slide top", "slide bottom", "slide left", "slide right",
+        "slidefade", "slidefade top", "slidefade bottom",
+        "slidefade left", "slidefade right",
+        "springPop", "snappySpring", "glideSlide", "bouncyZoom", "smoothFloat"
+    ]
+    readonly property var layerAnimStyles: [
+        "default", "fade", "popin 87%",
+        "slide", "slide top", "slide bottom", "slide left", "slide right",
+        "springPop", "snappySpring", "glideSlide", "bouncyZoom", "smoothFloat"
+    ]
+    readonly property var animDefaultStyles: ({
+        "open": "popin 87%",
+        "close": "popin 87%",
+        "workspace": "slide",
+        "layer": "fade"
+    })
+
     readonly property var animStyleLabels: ({
+        "default": "Default (Hyprland)",
         "popin 87%": "Pop In",
         "gnomed": "Center Expand",
         "slide": "Slide In",
@@ -667,8 +751,275 @@ ShellRoot {
         "slidefade top": "Slide + Fade from Top",
         "slidefade bottom": "Slide + Fade from Bottom",
         "slidefade left": "Slide + Fade from Left",
-        "slidefade right": "Slide + Fade from Right"
+        "slidefade right": "Slide + Fade from Right",
+        "springPop": "Spring Pop",
+        "snappySpring": "Snappy Spring",
+        "glideSlide": "Glide Slide",
+        "bouncyZoom": "Bouncy Zoom",
+        "smoothFloat": "Smooth Float"
     })
+
+    // Every curve referenced by generated rules is declared in animations.lua.
+    // Spring stiffness/damping values target a damping ratio around 0.64-1.02:
+    // open springs get a small controlled settle, exits/slides stay crisp.
+    readonly property var animCurveDefs: [
+        { name: "easeOutQuint", kind: "bezier", points: [[0.23, 1], [0.32, 1]] },
+        { name: "easeInOutCubic", kind: "bezier", points: [[0.65, 0.05], [0.36, 1]] },
+        { name: "linear", kind: "bezier", points: [[0, 0], [1, 1]] },
+        { name: "almostLinear", kind: "bezier", points: [[0.5, 0.5], [0.75, 1]] },
+        { name: "quick", kind: "bezier", points: [[0.15, 0], [0.1, 1]] },
+        { name: "glideSlide", kind: "bezier", points: [[0.18, 0.92], [0.24, 1]] },
+        { name: "tactileOut", kind: "bezier", points: [[0.16, 1], [0.3, 1]] },
+        { name: "crispExit", kind: "bezier", points: [[0.22, 0.95], [0.32, 1]] },
+        { name: "softExit", kind: "bezier", points: [[0.32, 0.86], [0.42, 1]] },
+        { name: "easy", kind: "spring", mass: 1, stiffness: 238.1191, damping: 24.21279333 },
+        { name: "springPop", kind: "spring", mass: 1, stiffness: 420, damping: 29.5 },
+        { name: "springSnappy", kind: "spring", mass: 1, stiffness: 560, damping: 48 },
+        { name: "springBouncy", kind: "spring", mass: 1, stiffness: 340, damping: 23.5 },
+        { name: "springSmooth", kind: "spring", mass: 1, stiffness: 190, damping: 28 }
+    ]
+
+    // Custom named target styles resolve to a complete tuned style + curve +
+    // base duration for each window-space role. Close/workspace always use
+    // zero-overshoot curves so closing and switching never feel floaty.
+    readonly property var animCustomStyleSpecs: ({
+        "springPop": {
+            open: { style: "popin 82%", kind: "spring", curve: "springPop", speed: 3.0 },
+            close: { style: "popin 95%", kind: "bezier", curve: "crispExit", speed: 1.5 },
+            workspace: { style: "slide", kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            layer: { style: "popin 92%", kind: "bezier", curve: "tactileOut", speed: 1.8 }
+        },
+        "snappySpring": {
+            open: { style: "popin 90%", kind: "spring", curve: "springSnappy", speed: 2.4 },
+            close: { style: "popin 96%", kind: "bezier", curve: "crispExit", speed: 1.2 },
+            workspace: { style: "slide", kind: "bezier", curve: "glideSlide", speed: 2.4 },
+            layer: { style: "popin 94%", kind: "bezier", curve: "tactileOut", speed: 1.4 }
+        },
+        "glideSlide": {
+            open: { style: "slide", kind: "bezier", curve: "glideSlide", speed: 2.7 },
+            close: { style: "slide", kind: "bezier", curve: "crispExit", speed: 1.4 },
+            workspace: { style: "slide", kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            layer: { style: "slide", kind: "bezier", curve: "tactileOut", speed: 1.7 }
+        },
+        "bouncyZoom": {
+            open: { style: "popin 75%", kind: "spring", curve: "springBouncy", speed: 3.2 },
+            close: { style: "popin 96%", kind: "bezier", curve: "crispExit", speed: 1.4 },
+            workspace: { style: "slidefade", kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            layer: { style: "popin 88%", kind: "bezier", curve: "tactileOut", speed: 1.7 }
+        },
+        "smoothFloat": {
+            open: { style: "popin 94%", kind: "spring", curve: "springSmooth", speed: 3.4 },
+            close: { style: "popin 97%", kind: "bezier", curve: "softExit", speed: 1.7 },
+            workspace: { style: "slidefade", kind: "bezier", curve: "glideSlide", speed: 3.0 },
+            layer: { style: "fade", kind: "bezier", curve: "tactileOut", speed: 2.0 }
+        }
+    })
+
+    // Preset recipes define leaf curves and base durations (in deciseconds,
+    // i.e. Hyprland's speed value) at the balanced speed setting. The UI speed
+    // slider scales these values; the final duration is base * 10 / animSpeed.
+    readonly property var animPresetDefs: ({
+        "classic": {
+            global: { kind: "bezier", curve: "default", speed: 10 },
+            border: { kind: "bezier", curve: "easeOutQuint", speed: 5.39 },
+            windows: { kind: "spring", curve: "easy", speed: 4.79 },
+            windowsIn: { kind: "spring", curve: "easy", speed: 4.1 },
+            windowsOut: { kind: "bezier", curve: "linear", speed: 1.49 },
+            windowsMove: { kind: "bezier", curve: "easeOutQuint", speed: 3.2 },
+            fadeIn: { kind: "bezier", curve: "almostLinear", speed: 1.73 },
+            fadeOut: { kind: "bezier", curve: "almostLinear", speed: 1.46 },
+            fade: { kind: "bezier", curve: "quick", speed: 3.03 },
+            layers: { kind: "bezier", curve: "easeOutQuint", speed: 3.81 },
+            layersIn: { kind: "bezier", curve: "easeOutQuint", speed: 4.0 },
+            layersOut: { kind: "bezier", curve: "linear", speed: 1.5 },
+            fadeLayersIn: { kind: "bezier", curve: "almostLinear", speed: 1.79 },
+            fadeLayersOut: { kind: "bezier", curve: "almostLinear", speed: 1.39 },
+            workspaces: { kind: "bezier", curve: "easeOutQuint", speed: 6.0 },
+            workspacesIn: { kind: "bezier", curve: "easeOutQuint", speed: 6.0 },
+            workspacesOut: { kind: "bezier", curve: "easeOutQuint", speed: 6.0 },
+            specialWorkspace: { kind: "bezier", curve: "easeOutQuint", speed: 6.0 },
+            specialWorkspaceIn: { kind: "bezier", curve: "easeOutQuint", speed: 6.0 },
+            specialWorkspaceOut: { kind: "bezier", curve: "easeOutQuint", speed: 6.0 },
+            zoomFactor: { kind: "bezier", curve: "quick", speed: 7.0 }
+        },
+        "springPop": {
+            global: { kind: "bezier", curve: "default", speed: 10 },
+            border: { kind: "bezier", curve: "easeOutQuint", speed: 4.2 },
+            windows: { kind: "spring", curve: "springPop", speed: 3.2 },
+            windowsIn: { kind: "spring", curve: "springPop", speed: 3.0 },
+            windowsOut: { kind: "bezier", curve: "crispExit", speed: 1.5 },
+            windowsMove: { kind: "bezier", curve: "glideSlide", speed: 2.6 },
+            fadeIn: { kind: "bezier", curve: "tactileOut", speed: 1.5 },
+            fadeOut: { kind: "bezier", curve: "crispExit", speed: 1.3 },
+            fade: { kind: "bezier", curve: "quick", speed: 2.2 },
+            layers: { kind: "bezier", curve: "tactileOut", speed: 2.4 },
+            layersIn: { kind: "bezier", curve: "tactileOut", speed: 1.8 },
+            layersOut: { kind: "bezier", curve: "crispExit", speed: 1.2 },
+            fadeLayersIn: { kind: "bezier", curve: "tactileOut", speed: 1.4 },
+            fadeLayersOut: { kind: "bezier", curve: "crispExit", speed: 1.2 },
+            workspaces: { kind: "bezier", curve: "glideSlide", speed: 2.7 },
+            workspacesIn: { kind: "bezier", curve: "glideSlide", speed: 2.7 },
+            workspacesOut: { kind: "bezier", curve: "glideSlide", speed: 2.7 },
+            specialWorkspace: { kind: "bezier", curve: "glideSlide", speed: 2.7 },
+            specialWorkspaceIn: { kind: "bezier", curve: "glideSlide", speed: 2.7 },
+            specialWorkspaceOut: { kind: "bezier", curve: "glideSlide", speed: 2.7 },
+            zoomFactor: { kind: "bezier", curve: "quick", speed: 5.0 }
+        },
+        "snappySpring": {
+            global: { kind: "bezier", curve: "default", speed: 10 },
+            border: { kind: "bezier", curve: "easeOutQuint", speed: 3.4 },
+            windows: { kind: "spring", curve: "springSnappy", speed: 2.4 },
+            windowsIn: { kind: "spring", curve: "springSnappy", speed: 2.2 },
+            windowsOut: { kind: "bezier", curve: "crispExit", speed: 1.2 },
+            windowsMove: { kind: "bezier", curve: "glideSlide", speed: 2.0 },
+            fadeIn: { kind: "bezier", curve: "tactileOut", speed: 1.2 },
+            fadeOut: { kind: "bezier", curve: "crispExit", speed: 1.0 },
+            fade: { kind: "bezier", curve: "quick", speed: 1.8 },
+            layers: { kind: "bezier", curve: "tactileOut", speed: 1.8 },
+            layersIn: { kind: "spring", curve: "springSnappy", speed: 1.4 },
+            layersOut: { kind: "bezier", curve: "crispExit", speed: 1.0 },
+            fadeLayersIn: { kind: "bezier", curve: "tactileOut", speed: 1.1 },
+            fadeLayersOut: { kind: "bezier", curve: "crispExit", speed: 1.0 },
+            workspaces: { kind: "bezier", curve: "glideSlide", speed: 2.2 },
+            workspacesIn: { kind: "bezier", curve: "glideSlide", speed: 2.2 },
+            workspacesOut: { kind: "bezier", curve: "glideSlide", speed: 2.2 },
+            specialWorkspace: { kind: "bezier", curve: "glideSlide", speed: 2.2 },
+            specialWorkspaceIn: { kind: "bezier", curve: "glideSlide", speed: 2.2 },
+            specialWorkspaceOut: { kind: "bezier", curve: "glideSlide", speed: 2.2 },
+            zoomFactor: { kind: "bezier", curve: "quick", speed: 4.0 }
+        },
+        "glideSlide": {
+            global: { kind: "bezier", curve: "default", speed: 10 },
+            border: { kind: "bezier", curve: "easeOutQuint", speed: 4.0 },
+            windows: { kind: "spring", curve: "springSnappy", speed: 3.0 },
+            windowsIn: { kind: "bezier", curve: "glideSlide", speed: 2.6 },
+            windowsOut: { kind: "bezier", curve: "crispExit", speed: 1.4 },
+            windowsMove: { kind: "bezier", curve: "glideSlide", speed: 2.4 },
+            fadeIn: { kind: "bezier", curve: "tactileOut", speed: 1.4 },
+            fadeOut: { kind: "bezier", curve: "crispExit", speed: 1.2 },
+            fade: { kind: "bezier", curve: "quick", speed: 2.4 },
+            layers: { kind: "bezier", curve: "tactileOut", speed: 2.0 },
+            layersIn: { kind: "bezier", curve: "tactileOut", speed: 1.7 },
+            layersOut: { kind: "bezier", curve: "crispExit", speed: 1.2 },
+            fadeLayersIn: { kind: "bezier", curve: "tactileOut", speed: 1.3 },
+            fadeLayersOut: { kind: "bezier", curve: "crispExit", speed: 1.1 },
+            workspaces: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            workspacesIn: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            workspacesOut: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            specialWorkspace: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            specialWorkspaceIn: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            specialWorkspaceOut: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            zoomFactor: { kind: "bezier", curve: "quick", speed: 5.0 }
+        },
+        "bouncyZoom": {
+            global: { kind: "bezier", curve: "default", speed: 10 },
+            border: { kind: "bezier", curve: "easeOutQuint", speed: 4.2 },
+            windows: { kind: "spring", curve: "springBouncy", speed: 3.4 },
+            windowsIn: { kind: "spring", curve: "springBouncy", speed: 3.2 },
+            windowsOut: { kind: "bezier", curve: "crispExit", speed: 1.4 },
+            windowsMove: { kind: "bezier", curve: "glideSlide", speed: 2.6 },
+            fadeIn: { kind: "bezier", curve: "tactileOut", speed: 1.5 },
+            fadeOut: { kind: "bezier", curve: "crispExit", speed: 1.2 },
+            fade: { kind: "bezier", curve: "quick", speed: 2.4 },
+            layers: { kind: "bezier", curve: "tactileOut", speed: 2.0 },
+            layersIn: { kind: "bezier", curve: "tactileOut", speed: 1.7 },
+            layersOut: { kind: "bezier", curve: "crispExit", speed: 1.2 },
+            fadeLayersIn: { kind: "bezier", curve: "tactileOut", speed: 1.4 },
+            fadeLayersOut: { kind: "bezier", curve: "crispExit", speed: 1.2 },
+            workspaces: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            workspacesIn: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            workspacesOut: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            specialWorkspace: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            specialWorkspaceIn: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            specialWorkspaceOut: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            zoomFactor: { kind: "bezier", curve: "quick", speed: 5.0 }
+        },
+        "smoothFloat": {
+            global: { kind: "bezier", curve: "default", speed: 10 },
+            border: { kind: "bezier", curve: "easeOutQuint", speed: 4.8 },
+            windows: { kind: "spring", curve: "springSmooth", speed: 3.6 },
+            windowsIn: { kind: "spring", curve: "springSmooth", speed: 3.4 },
+            windowsOut: { kind: "bezier", curve: "softExit", speed: 1.7 },
+            windowsMove: { kind: "bezier", curve: "glideSlide", speed: 2.8 },
+            fadeIn: { kind: "bezier", curve: "tactileOut", speed: 1.7 },
+            fadeOut: { kind: "bezier", curve: "softExit", speed: 1.4 },
+            fade: { kind: "bezier", curve: "quick", speed: 2.6 },
+            layers: { kind: "bezier", curve: "tactileOut", speed: 2.2 },
+            layersIn: { kind: "bezier", curve: "tactileOut", speed: 1.9 },
+            layersOut: { kind: "bezier", curve: "softExit", speed: 1.3 },
+            fadeLayersIn: { kind: "bezier", curve: "tactileOut", speed: 1.6 },
+            fadeLayersOut: { kind: "bezier", curve: "softExit", speed: 1.3 },
+            workspaces: { kind: "bezier", curve: "glideSlide", speed: 3.0 },
+            workspacesIn: { kind: "bezier", curve: "glideSlide", speed: 3.0 },
+            workspacesOut: { kind: "bezier", curve: "glideSlide", speed: 3.0 },
+            specialWorkspace: { kind: "bezier", curve: "glideSlide", speed: 3.0 },
+            specialWorkspaceIn: { kind: "bezier", curve: "glideSlide", speed: 3.0 },
+            specialWorkspaceOut: { kind: "bezier", curve: "glideSlide", speed: 3.0 },
+            zoomFactor: { kind: "bezier", curve: "quick", speed: 5.0 }
+        }
+    })
+
+    readonly property string animEffectivePreset: {
+        if (animPreset === "auto")
+            return uiStyle === "m3_expressive" ? "springPop" : "classic";
+        return animPresetDefs[animPreset] ? animPreset : "classic";
+    }
+    readonly property string animSummaryText: {
+        const eff = root.animEffectivePreset;
+        const desc = root.animPresetDescriptions[eff] || "";
+        const prefix = root.animPreset === "auto"
+            ? "Auto → " + root.animPresetLabels[eff] + ": "
+            : "";
+        return prefix + desc + " Apply writes animations.lua.";
+    }
+
+    function resolveAnimStyle(targetKey, value) {
+        const fallback = root.animDefaultStyles[targetKey] || "popin 87%";
+        if (typeof value !== "string" || value.length === 0)
+            return fallback;
+        if (root.customAnimStyles.indexOf(value) >= 0 || value === "default")
+            return value;
+        const list = targetKey === "workspace"
+            ? root.workspaceAnimStyles
+            : (targetKey === "layer" ? root.layerAnimStyles
+                : root.windowAnimStyles);
+        return list.indexOf(value) >= 0 ? value : fallback;
+    }
+
+    function animLeafFor(leaf, targetKey, selection) {
+        if (targetKey && root.customAnimStyles.indexOf(selection) >= 0) {
+            const custom = root.animCustomStyleSpecs[selection][targetKey];
+            if (custom) {
+                return {
+                    leaf: leaf,
+                    speed: custom.speed,
+                    kind: custom.kind,
+                    curve: custom.curve,
+                    style: custom.style
+                };
+            }
+        }
+        const preset = root.animPresetDefs[root.animEffectivePreset]
+            || root.animPresetDefs.classic;
+        const base = preset[leaf] || preset.windows;
+        let style = "";
+        if (targetKey) {
+            const resolved = root.resolveAnimStyle(targetKey, selection);
+            if (root.customAnimStyles.indexOf(resolved) >= 0)
+                style = root.animCustomStyleSpecs[resolved][targetKey].style;
+            else if (resolved === "default")
+                style = root.animDefaultStyles[targetKey];
+            else
+                style = resolved;
+        }
+        return {
+            leaf: leaf,
+            speed: base.speed,
+            kind: base.kind,
+            curve: base.curve,
+            style: style
+        };
+    }
 
     // Idle handling (hypridle.conf is generated on Apply)
     property bool idleEnabled: true
@@ -860,6 +1211,11 @@ ShellRoot {
     function defaults() {
         return {
             themeMode: "dark",
+            uiStyle: "default",
+            fonts: {
+                family: "JetBrainsMono Nerd Font",
+                custom: false
+            },
             themeColors: {
                 dark: { surface: "#11141b", pill: "#121722" },
                 light: { surface: "#f5f6f8", pill: "#ffffff" }
@@ -890,7 +1246,7 @@ ShellRoot {
                 calendarMedia: true,
                 calendarMediaPosition: "bottom",
                 calendarNotificationsSide: "right",
-                calendarWidth: 680,
+                calendarWidth: 700,
                 elements: {
                     appMenu: true,
                     workspaces: true,
@@ -929,12 +1285,11 @@ ShellRoot {
                 blurSize: 10,
                 alacrittyBlur: true,
                 alacrittyBlurStrength: 60,
+                animPreset: "auto",
                 animWindowOpen: "popin 87%",
                 animWindowClose: "popin 87%",
                 animWorkspace: "slide",
                 animLayer: "fade",
-                animOpenCurve: "easy",
-                animCloseCurve: "linear",
                 animSpeed: 10
             },
             effects: {
@@ -1150,6 +1505,14 @@ ShellRoot {
             || (s && s.wallpaperMode === "crop")
             ? s.wallpaperMode : d.wallpaperMode;
         themeMode = (s && s.themeMode === "light") ? "light" : d.themeMode;
+        uiStyle = (s && s.uiStyle === "m3_expressive")
+            ? "m3_expressive" : d.uiStyle;
+        const savedFonts = (s && s.fonts && typeof s.fonts === "object")
+            ? s.fonts : ({});
+        const presetFamily = uiStyle === "m3_expressive"
+            ? "Google Sans" : "JetBrainsMono Nerd Font";
+        fontFamily = asText(savedFonts.family, presetFamily);
+        fontCustom = asBool(savedFonts.custom, d.fonts.custom);
         cursorTheme = asText(c.theme, d.cursor.theme);
         cursorSize = Math.max(8, Math.min(96,
             asInt(c.size, d.cursor.size)));
@@ -1201,7 +1564,7 @@ ShellRoot {
             ? b.calendarMediaPosition : d.bar.calendarMediaPosition;
         calendarNotificationsSide = ["left", "right"].indexOf(b.calendarNotificationsSide) >= 0
             ? b.calendarNotificationsSide : d.bar.calendarNotificationsSide;
-        calendarWidth = Math.max(380, Math.min(1100,
+        calendarWidth = Math.max(700, Math.min(1100,
             asInt(b.calendarWidth, d.bar.calendarWidth)));
         barShowAppMenu = asBool(e.appMenu, d.bar.elements.appMenu);
         barShowWorkspaces = asBool(e.workspaces, d.bar.elements.workspaces);
@@ -1243,20 +1606,22 @@ ShellRoot {
         glassTint = Math.max(0, Math.min(80,
             asInt(fx.glassTint, d.effects.glassTint)));
 
-        animWindowOpen = windowAnimStyles.indexOf(h.animWindowOpen) >= 0
-            ? h.animWindowOpen : d.hypr.animWindowOpen;
-        animWindowClose = windowAnimStyles.indexOf(h.animWindowClose) >= 0
-            ? h.animWindowClose : d.hypr.animWindowClose;
-        animWorkspace = workspaceAnimStyles.indexOf(h.animWorkspace) >= 0
-            ? h.animWorkspace : d.hypr.animWorkspace;
-        animLayer = layerAnimStyles.indexOf(h.animLayer) >= 0
-            ? h.animLayer : d.hypr.animLayer;
-        animOpenCurve = animCurves.indexOf(h.animOpenCurve) >= 0
-            ? h.animOpenCurve : d.hypr.animOpenCurve;
-        animCloseCurve = animCurves.indexOf(h.animCloseCurve) >= 0
-            ? h.animCloseCurve : d.hypr.animCloseCurve;
-        animSpeed = Math.max(1, Math.min(20,
+        animPreset = (typeof h.animPreset === "string"
+            && animPresetOptions.indexOf(h.animPreset) >= 0)
+            ? h.animPreset : d.hypr.animPreset;
+        animWindowOpen = root.resolveAnimStyle("open", h.animWindowOpen);
+        animWindowClose = root.resolveAnimStyle("close", h.animWindowClose);
+        animWorkspace = root.resolveAnimStyle("workspace", h.animWorkspace);
+        animLayer = root.resolveAnimStyle("layer", h.animLayer);
+        const legacySpeed = h.animPreset === undefined;
+        const rawSpeed = Math.max(1, Math.min(20,
             asInt(h.animSpeed, d.hypr.animSpeed)));
+        // Older builds scaled durations as base * animSpeed / 10 (larger =
+        // slower). The UI now treats larger as faster (duration base * 10 /
+        // animSpeed); convert legacy values so the saved feel is preserved.
+        animSpeed = legacySpeed
+            ? Math.max(1, Math.min(20, Math.round(100 / rawSpeed)))
+            : rawSpeed;
 
         idleEnabled = asBool(idle.enabled, d.idle.enabled);
         idleDimEnabled = asBool(idle.dim, d.idle.dim);
@@ -1315,6 +1680,11 @@ ShellRoot {
     function buildSettings() {
         return {
             themeMode: themeMode,
+            uiStyle: uiStyle,
+            fonts: {
+                family: fontFamily,
+                custom: fontCustom
+            },
             themeColors: themeColors,
             wallpaper: wallpaperPath,
             wallpaperMode: wallpaperMode,
@@ -1375,12 +1745,11 @@ ShellRoot {
                 blurSize: hyprBlurSize,
                 alacrittyBlur: alacrittyBlur,
                 alacrittyBlurStrength: alacrittyBlurStrength,
+                animPreset: animPreset,
                 animWindowOpen: animWindowOpen,
                 animWindowClose: animWindowClose,
                 animWorkspace: animWorkspace,
                 animLayer: animLayer,
-                animOpenCurve: animOpenCurve,
-                animCloseCurve: animCloseCurve,
                 animSpeed: animSpeed
             },
             effects: {
@@ -1588,6 +1957,308 @@ ShellRoot {
         statusTimer.restart();
     }
 
+    // ---------------------------------------------------------------------
+    // Material 3 Expressive style toggle + font switcher
+    // ---------------------------------------------------------------------
+    function presetFontFor(style) {
+        return style === "m3_expressive" ? "Google Sans"
+            : "JetBrainsMono Nerd Font";
+    }
+
+    function isStylePresetFont(family) {
+        const value = String(family || "");
+        if (value === root.presetFontFor(root.uiStyle))
+            return true;
+        if (root.uiStyle === "m3_expressive"
+                && root.fontGoogleSans.length > 0
+                && value === root.fontGoogleSans)
+            return true;
+        return false;
+    }
+
+    function showFontStatus(message, color) {
+        root.fontStatus = String(message || "");
+        root.fontStatusColor = color || Theme.dim;
+    }
+
+    function handleFontList(raw) {
+        let data = null;
+        try {
+            data = JSON.parse(String(raw || "").trim());
+        } catch (e) {
+            data = null;
+        }
+        if (!data || !data.ok) {
+            root.showFontStatus("Could not read installed fonts", Theme.red);
+            return;
+        }
+        const list = Array.isArray(data.families) ? data.families : [];
+        root.fontFamilies = list;
+        root.fontGoogleSans = String(data.googleSans || "");
+        root.fontM3Fallback = String(data.fallbackM3 || "Noto Sans");
+        root.fontsLoaded = true;
+        if (root.fontFamily.length === 0)
+            root.fontFamily = root.presetFontFor(root.uiStyle);
+    }
+
+    function refreshFonts() {
+        if (fontListProc.running) {
+            root.fontListQueued = true;
+            return;
+        }
+        fontListProc.command = ["python3", root.fontManagerPath, "list"];
+        fontListProc.running = true;
+    }
+
+    function setUiStyle(value) {
+        if (!root.shown && !root.settingsLoaded)
+            root.loadAll();
+        const next = value === "m3_expressive" ? "m3_expressive" : "default";
+        if (root.uiStyle === next)
+            return;
+        root.uiStyle = next;
+        if (!root.fontCustom) {
+            const preset = root.presetFontFor(next);
+            root.fontFamily = preset;
+            root.saveSettings();
+            if (next === "m3_expressive") {
+                if (root.fontGoogleSans.length > 0) {
+                    root.fontFamily = root.fontGoogleSans;
+                    root.saveSettings();
+                    root.applySystemFont(root.fontFamily);
+                    root.showFontStatus(root.fontGoogleSans
+                        + " active for M3 Expressive", Theme.green);
+                } else {
+                    root.showFontStatus("Preparing Google Sans…",
+                        Theme.yellow);
+                    root.provisionGoogleSans(true);
+                }
+            } else {
+                root.applySystemFont(root.fontFamily);
+                root.showFontStatus("Default style — JetBrainsMono Nerd Font",
+                    Theme.green);
+            }
+        } else {
+            root.saveSettings();
+            root.showFontStatus("Style: " + (next === "m3_expressive"
+                ? "M3 Expressive" : "Default")
+                + " · custom font kept: " + root.fontFamily, Theme.subtext);
+        }
+        themeRefreshTimer.restart();
+        root.status = next === "m3_expressive"
+            ? "M3 Expressive enabled" : "Default style enabled";
+        root.statusColor = Theme.green;
+        statusTimer.restart();
+    }
+
+    function setFontFamily(value) {
+        if (!root.shown && !root.settingsLoaded)
+            root.loadAll();
+        const next = String(value || "").trim();
+        if (next.length === 0)
+            return;
+        root.fontFamily = next;
+        root.fontCustom = !root.isStylePresetFont(next);
+        root.saveSettings();
+        themeRefreshTimer.restart();
+        root.applySystemFont(next);
+        root.showFontStatus("Applying " + next + " across Quickshell, "
+            + "fontconfig, GTK, Qt, Alacritty and Firefox…", Theme.subtext);
+        root.status = "Font: " + next
+            + (root.fontCustom ? " (custom override)" : "");
+        root.statusColor = Theme.green;
+        statusTimer.restart();
+    }
+
+    function usePresetFont() {
+        const preset = root.presetFontFor(root.uiStyle);
+        root.fontCustom = false;
+        root.fontFamily = preset;
+        root.saveSettings();
+        if (root.uiStyle === "m3_expressive"
+                && root.fontGoogleSans.length === 0) {
+            root.provisionGoogleSans(true);
+            return;
+        }
+        if (root.uiStyle === "m3_expressive"
+                && root.fontGoogleSans.length > 0)
+            root.fontFamily = root.fontGoogleSans;
+        root.saveSettings();
+        root.applySystemFont(root.fontFamily);
+        root.showFontStatus("Using " + root.fontFamily
+            + " for " + (root.uiStyle === "m3_expressive"
+                ? "M3 Expressive" : "Default"), Theme.green);
+    }
+
+    function applySystemFont(family) {
+        const value = String(family || "").trim();
+        if (value.length === 0)
+            return;
+        root.pendingFontApply = value;
+        if (!root.fontApplyRunning)
+            root.startNextFontApply();
+    }
+
+    function startNextFontApply() {
+        if (root.pendingFontApply.length === 0) {
+            root.fontApplyRunning = false;
+            root.fontBusy = root.fontProvisionBusy;
+            return;
+        }
+        const next = root.pendingFontApply;
+        root.pendingFontApply = "";
+        root.fontApplyRunning = true;
+        root.fontBusy = true;
+        fontApplyProc.command = ["python3", root.fontManagerPath, "apply", next];
+        fontApplyProc.running = true;
+    }
+
+    function handleFontApply(raw) {
+        let data = null;
+        try {
+            data = JSON.parse(String(raw || "").trim());
+        } catch (e) {
+            data = null;
+        }
+        if (data && data.ok) {
+            root.reloadFile(alacrittyFile);
+            root.alacrittyText = alacrittyFile.text() || "";
+            root.showFontStatus(data.message || "Font applied", Theme.green);
+            root.status = data.message || "Font applied";
+            root.statusColor = Theme.green;
+            statusTimer.restart();
+        } else if (data && data.error) {
+            root.showFontStatus("Font apply failed: " + data.error, Theme.red);
+        } else {
+            root.showFontStatus("Font apply returned no result", Theme.yellow);
+        }
+    }
+
+    function provisionGoogleSans(forStyle) {
+        if (fontProvisionProc.running) {
+            root.fontProvisionForStyle = root.fontProvisionForStyle || forStyle;
+            return;
+        }
+        root.fontProvisionForStyle = forStyle === true;
+        root.fontProvisionBusy = true;
+        root.fontBusy = true;
+        root.showFontStatus("Checking for Google Sans…", Theme.yellow);
+        fontProvisionProc.command = ["python3", root.fontManagerPath,
+            "provision-google-sans"];
+        fontProvisionProc.running = true;
+    }
+
+    function handleFontProvision(raw) {
+        let data = null;
+        try {
+            data = JSON.parse(String(raw || "").trim());
+        } catch (e) {
+            data = null;
+        }
+        const forStyle = root.fontProvisionForStyle;
+        root.fontProvisionForStyle = false;
+        root.fontProvisionBusy = false;
+        root.fontBusy = root.fontApplyRunning;
+        root.refreshFonts();
+        if (data && data.ok) {
+            const family = String(data.family || "Google Sans");
+            root.fontGoogleSans = family;
+            if (root.uiStyle === "m3_expressive" && !root.fontCustom) {
+                root.fontFamily = family;
+                root.saveSettings();
+                root.applySystemFont(family);
+            }
+            root.showFontStatus(data.message || (family + " ready"), Theme.green);
+            root.status = data.message || (family + " ready");
+            root.statusColor = Theme.green;
+            statusTimer.restart();
+            return;
+        }
+        const fallback = String((data && data.fallback) || root.fontM3Fallback
+            || "Noto Sans");
+        root.fontM3Fallback = fallback;
+        if (root.uiStyle === "m3_expressive" && !root.fontCustom) {
+            root.fontFamily = fallback;
+            root.saveSettings();
+            root.applySystemFont(fallback);
+        }
+        const detail = data && data.message
+            ? data.message
+            : "Google Sans is unavailable; using " + fallback;
+        root.showFontStatus(detail, Theme.yellow);
+        root.status = detail;
+        root.statusColor = Theme.yellow;
+        statusTimer.restart();
+    }
+
+    function fontPathFromUrl(value) {
+        let text = String(value || "").trim();
+        if (text.indexOf("file://") === 0) {
+            try {
+                text = decodeURIComponent(text.substring(7));
+            } catch (e) {
+                text = text.substring(7);
+            }
+        }
+        return text;
+    }
+
+    function importFontFile(value) {
+        const path = root.fontPathFromUrl(value);
+        if (path.length === 0) {
+            root.showFontStatus("No font file selected", Theme.red);
+            return;
+        }
+        const lower = path.toLowerCase();
+        if (!lower.endsWith(".ttf") && !lower.endsWith(".otf")) {
+            root.showFontStatus("Only .ttf and .otf font files are supported",
+                Theme.red);
+            return;
+        }
+        if (root.fontImportBusy)
+            return;
+        root.fontImportBusy = true;
+        root.showFontStatus("Validating " + path.split("/").pop() + "…",
+            Theme.yellow);
+        fontImportProc.command = ["python3", root.fontManagerPath,
+            "validate", path];
+        fontImportProc.running = true;
+    }
+
+    function handleFontImport(raw) {
+        root.fontImportBusy = false;
+        let data = null;
+        try {
+            data = JSON.parse(String(raw || "").trim());
+        } catch (e) {
+            data = null;
+        }
+        if (!data || !data.ok) {
+            root.showFontStatus((data && data.error)
+                ? data.error : "Could not import that font file", Theme.red);
+            return;
+        }
+        const family = String(data.family || "");
+        root.refreshFonts();
+        if (family.length === 0) {
+            root.showFontStatus("Font imported, but no family name was found",
+                Theme.yellow);
+            return;
+        }
+        root.setFontFamily(family);
+        root.showFontStatus("Imported " + family + " into "
+            + String(data.path || "the user font folder"), Theme.green);
+    }
+
+    function resetFontDrop() {
+        root.fontDragActive = false;
+    }
+
+    function openFontDialog() {
+        root.refreshFonts();
+        fontFileDialog.open();
+    }
+
     function isCursorEnvKey(key) {
         return ["XCURSOR_THEME", "HYPRCURSOR_THEME",
             "XCURSOR_SIZE", "HYPRCURSOR_SIZE"].indexOf(key) >= 0;
@@ -1700,6 +2371,16 @@ ShellRoot {
         ];
     }
 
+    function setAccent(value) {
+        const next = asText(value, barAccent);
+        if (String(next).toLowerCase() === String(barAccent).toLowerCase())
+            return;
+        barAccent = next;
+        saveDebounce.stop();
+        saveSettings();
+        themeRefreshTimer.restart();
+    }
+
     function applyWallpaperAverage(r, g, b) {
         const avg = saturateRgb([clampByte(r), clampByte(g), clampByte(b)], 1.12);
         const light = themeMode === "light";
@@ -1723,11 +2404,17 @@ ShellRoot {
         const borderAnchor = light ? [184, 192, 204] : [43, 53, 71];
 
         barAccent = rgbToHex(accent);
-        barText = rgbToHex(mixRgb(avg, textAnchor, light ? 0.66 : 0.64));
-        setBarColor("surface", rgbToHex(mixRgb(avg, surfaceAnchor, light ? 0.74 : 0.72)));
-        setBarColor("pill", rgbToHex(mixRgb(avg, pillAnchor, light ? 0.62 : 0.60)));
-        barPillBorder = rgbToHex(mixRgb(avg, borderAnchor, light ? 0.48 : 0.42));
-        queueSave();
+        // M3 Expressive derives surfaces, borders and text from Accent only;
+        // leave the stored manual colors untouched so Default still has them.
+        if (uiStyle !== "m3_expressive") {
+            barText = rgbToHex(mixRgb(avg, textAnchor, light ? 0.66 : 0.64));
+            setBarColor("surface", rgbToHex(mixRgb(avg, surfaceAnchor, light ? 0.74 : 0.72)));
+            setBarColor("pill", rgbToHex(mixRgb(avg, pillAnchor, light ? 0.62 : 0.60)));
+            barPillBorder = rgbToHex(mixRgb(avg, borderAnchor, light ? 0.48 : 0.42));
+        }
+        saveDebounce.stop();
+        saveSettings();
+        themeRefreshTimer.restart();
 
         status = "Applied wallpaper colors";
         statusColor = Theme.green;
@@ -1932,6 +2619,8 @@ ShellRoot {
         }
         applySettings(parsed || defaults());
         settingsLoaded = true;
+        if (parsed && parsed.bar && Number(parsed.bar.calendarWidth) < 700)
+            root.saveSettings();
         parseAutostart();
         autostart = themedAutostart(themeMode);
         parseEnv();
@@ -1950,6 +2639,8 @@ ShellRoot {
 
         scanWallpapers();
         scanCursors();
+        root.refreshFonts();
+        root.fontDragActive = false;
         status = statusIdle;
         statusColor = Theme.dim;
     }
@@ -2833,57 +3524,111 @@ ShellRoot {
             + "})\n";
     }
 
-    // The whole animation tree is generated here so the speed slider scales
-    // every leaf. Base speeds are the tuned values of the original tree
-    // (authored around global speed 10); relative feel is preserved.
+    // The whole animation tree is generated here from the selected motion
+    // preset and per-target style choices. Hyprland's speed value is a duration
+    // in deciseconds, so the UI speed slider (higher = faster) scales every
+    // leaf with base * 10 / animSpeed.
     function generateAnimations() {
-        const spd = base => (Math.round(base * animSpeed / 10 * 100) / 100).toString();
-        const openStyle = "style = \"" + escLua(animWindowOpen) + "\"";
-        const closeStyle = "style = \"" + escLua(animWindowClose) + "\"";
-        const wsStyle = "style = \"" + escLua(animWorkspace) + "\"";
-        const layerStyle = "style = \"" + escLua(animLayer) + "\"";
-        const openCurve = animCurveExpr(animOpenCurve);
-        const closeCurve = animCurveExpr(animCloseCurve);
-        const leaves = [
-            ["global",        10,    "bezier = \"default\"", ""],
-            ["border",        5.39,  "bezier = \"easeOutQuint\"", ""],
-            ["windows",       4.79,  "spring = \"easy\"", ""],
-            ["windowsIn",     4.1,   openCurve, openStyle],
-            ["windowsOut",    1.49,  closeCurve, closeStyle],
-            ["fadeIn",        1.73,  "bezier = \"almostLinear\"", ""],
-            ["fadeOut",       1.46,  "bezier = \"almostLinear\"", ""],
-            ["fade",          3.03,  "bezier = \"quick\"", ""],
-            ["layers",        3.81,  "bezier = \"easeOutQuint\"", ""],
-            ["layersIn",      4,     "bezier = \"easeOutQuint\"", layerStyle],
-            ["layersOut",     1.5,   "bezier = \"linear\"", layerStyle],
-            ["fadeLayersIn",  1.79,  "bezier = \"almostLinear\"", ""],
-            ["fadeLayersOut", 1.39,  "bezier = \"almostLinear\"", ""],
-            ["workspaces",    6,     "bezier = \"easeOutQuint\"", wsStyle],
-            ["workspacesIn",  6,     "bezier = \"easeOutQuint\"", wsStyle],
-            ["workspacesOut", 6,     "bezier = \"easeOutQuint\"", wsStyle],
-            ["zoomFactor",    7,     "bezier = \"quick\"", ""]
+        const presetId = root.animPresetDefs[root.animEffectivePreset]
+            ? root.animEffectivePreset : "classic";
+        const preset = root.animPresetDefs[presetId];
+        const speed = Math.max(1, Math.min(20, animSpeed));
+        const durationScale = 10 / speed;
+        const spd = base => {
+            const v = Math.max(0.1, Math.round(base * durationScale * 100) / 100);
+            return String(v);
+        };
+        const leaves = [];
+        function addLeaf(spec) {
+            const kind = spec.kind === "spring" ? "spring" : "bezier";
+            let line = "hl.animation({ leaf = \"" + spec.leaf
+                + "\", enabled = true, speed = " + spd(spec.speed)
+                + ", " + kind + " = \"" + spec.curve + "\"";
+            if (spec.style && spec.style.length > 0)
+                line += ", style = \"" + escLua(spec.style) + "\"";
+            line += " })";
+            leaves.push(line);
+        }
+        function addBaseLeaf(leaf) {
+            const base = preset[leaf] || preset.windows;
+            addLeaf({
+                leaf: leaf,
+                speed: base.speed,
+                kind: base.kind,
+                curve: base.curve,
+                style: ""
+            });
+        }
+
+        addBaseLeaf("global");
+        addBaseLeaf("border");
+        const openLeaf = root.animLeafFor("windowsIn", "open", animWindowOpen);
+        const closeLeaf = root.animLeafFor("windowsOut", "close", animWindowClose);
+        const customOpen = root.customAnimStyles.indexOf(animWindowOpen) >= 0;
+        addLeaf({
+            leaf: "windows",
+            speed: preset.windows.speed,
+            kind: customOpen ? openLeaf.kind : preset.windows.kind,
+            curve: customOpen ? openLeaf.curve : preset.windows.curve,
+            style: ""
+        });
+        addLeaf(openLeaf);
+        addLeaf(closeLeaf);
+        addBaseLeaf("windowsMove");
+        addBaseLeaf("fadeIn");
+        addBaseLeaf("fadeOut");
+        addBaseLeaf("fade");
+        const layerIn = root.animLeafFor("layersIn", "layer", animLayer);
+        const layerOut = root.animLeafFor("layersOut", "layer", animLayer);
+        const customLayer = root.customAnimStyles.indexOf(animLayer) >= 0;
+        addLeaf({
+            leaf: "layers",
+            speed: preset.layers.speed,
+            kind: customLayer ? layerIn.kind : preset.layers.kind,
+            curve: customLayer ? layerIn.curve : preset.layers.curve,
+            style: ""
+        });
+        addLeaf(layerIn);
+        addLeaf(layerOut);
+        addBaseLeaf("fadeLayersIn");
+        addBaseLeaf("fadeLayersOut");
+        const workspaceLeaves = [
+            "workspaces", "workspacesIn", "workspacesOut",
+            "specialWorkspace", "specialWorkspaceIn", "specialWorkspaceOut"
         ];
+        for (let i = 0; i < workspaceLeaves.length; i++)
+            addLeaf(root.animLeafFor(workspaceLeaves[i], "workspace", animWorkspace));
+        addBaseLeaf("zoomFactor");
 
         let out = "--------------------------------------------------------------------------------\n"
             + "-- ANIMATIONS\n"
             + "-- Managed by Quickshell Settings - regenerated when you press Apply.\n"
-            + "-- Styles and speed: Settings -> Appearance -> Animations.\n"
+            + "-- Styles and speed: Settings -> Effects -> Animations.\n"
+            + "-- Preset: " + root.animPresetLabels[presetId]
+            + (root.animPreset === "auto"
+                ? " (auto, UI style: " + root.uiStyle + ")" : "") + "\n"
+            + "-- Speed: " + speed + " (higher = faster; durations scale by 10 / speed)\n"
             + "--------------------------------------------------------------------------------\n\n"
-            + "-- Curves used by the animation leaves below\n"
-            + "hl.curve(\"easeOutQuint\",   { type = \"bezier\", points = { {0.23, 1}, {0.32, 1} } })\n"
-            + "hl.curve(\"easeInOutCubic\", { type = \"bezier\", points = { {0.65, 0.05}, {0.36, 1} } })\n"
-            + "hl.curve(\"linear\",         { type = \"bezier\", points = { {0, 0}, {1, 1} } })\n"
-            + "hl.curve(\"almostLinear\",   { type = \"bezier\", points = { {0.5, 0.5}, {0.75, 1} } })\n"
-            + "hl.curve(\"quick\",          { type = \"bezier\", points = { {0.15, 0}, {0.1, 1} } })\n"
-            + "hl.curve(\"easy\",           { type = \"spring\", mass = 1, stiffness = 238.1191, damping = 24.21279333 })\n\n";
+            + "-- Curves used by the animation leaves below\n";
 
-        for (let i = 0; i < leaves.length; i++) {
-            const leaf = leaves[i];
-            out += "hl.animation({ leaf = \"" + leaf[0] + "\", enabled = true, speed = " + spd(leaf[1])
-                + (leaf[2] ? ", " + leaf[2] : "")
-                + (leaf[3] ? ", " + leaf[3] : "")
-                + " })\n";
+        for (let c = 0; c < root.animCurveDefs.length; c++) {
+            const curve = root.animCurveDefs[c];
+            if (curve.kind === "spring") {
+                out += "hl.curve(\"" + curve.name
+                    + "\", { type = \"spring\", mass = " + curve.mass
+                    + ", stiffness = " + curve.stiffness
+                    + ", damping = " + curve.damping + " })\n";
+            } else {
+                const p = curve.points;
+                out += "hl.curve(\"" + curve.name
+                    + "\", { type = \"bezier\", points = { {"
+                    + p[0][0] + ", " + p[0][1] + "}, {"
+                    + p[1][0] + ", " + p[1][1] + "} } })\n";
+            }
         }
+        out += "\n";
+        for (let l = 0; l < leaves.length; l++)
+            out += leaves[l] + "\n";
         return out;
     }
 
@@ -3157,6 +3902,7 @@ ShellRoot {
         // the current settings.json instead of the values from the last poll.
         Theme.reload();
         applyGtkTheme(themeMode);
+        root.refreshFonts();
         root.clearSearch();
         revealTimer.stop();
 
@@ -3401,9 +4147,19 @@ ShellRoot {
         function reset(): void { root.resetAll() }
         function theme(mode: string): void { root.setThemeMode(mode) }
         function toggleTheme(): void { root.toggleTheme() }
+        function style(mode: string): void { root.setUiStyle(mode) }
+        function font(family: string): void { root.setFontFamily(family) }
+        function importFont(path: string): void { root.importFontFile(path) }
         function section(index: int): void {
             root.open();
             root.setPage(index);
+        }
+        function appearance(name: string): void {
+            root.open();
+            if (root.searchActive)
+                root.clearSearch();
+            root.setPage(0);
+            root.setAppearanceSection(name);
         }
         // Alias for existing scripts: this selects a top-level page by index.
         function hsection(index: int): void {
@@ -3416,6 +4172,12 @@ ShellRoot {
         id: saveDebounce
         interval: 180
         onTriggered: root.saveSettings()
+    }
+
+    Timer {
+        id: themeRefreshTimer
+        interval: 80
+        onTriggered: Theme.reload()
     }
 
     Timer {
@@ -3552,11 +4314,91 @@ ShellRoot {
                 root.status = "Apply failed (" + exitCode + ")";
                 root.statusColor = Theme.red;
             }
-            root.statusTimer.restart();
+            statusTimer.restart();
 
             if (root.pendingCloseAfterApply) {
                 root.pendingCloseAfterApply = false;
                 root.close();
+            }
+        }
+    }
+
+    FileDialog {
+        id: fontFileDialog
+        title: "Choose a .ttf or .otf font file"
+        nameFilters: ["Font files (*.ttf *.otf)", "TrueType fonts (*.ttf)", "All files (*)"]
+        onAccepted: root.importFontFile(selectedFile)
+    }
+
+    Process {
+        id: fontListProc
+        running: false
+        command: []
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.handleFontList(text)
+        }
+        onExited: function(code, status) {
+            if (root.fontListQueued) {
+                root.fontListQueued = false;
+                root.refreshFonts();
+            }
+        }
+    }
+
+    Process {
+        id: fontApplyProc
+        running: false
+        command: []
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.handleFontApply(text)
+        }
+        onExited: function(code, status) {
+            root.fontApplyRunning = false;
+            if (root.pendingFontApply.length > 0)
+                root.startNextFontApply();
+            else
+                root.fontBusy = root.fontProvisionBusy;
+        }
+    }
+
+    Process {
+        id: fontProvisionProc
+        running: false
+        command: []
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.handleFontProvision(text)
+        }
+        onExited: function(code, status) {
+            if (root.fontProvisionBusy) {
+                root.fontProvisionBusy = false;
+                if (root.uiStyle === "m3_expressive" && !root.fontCustom) {
+                    const fallback = root.fontM3Fallback || "Noto Sans";
+                    root.fontFamily = fallback;
+                    root.saveSettings();
+                    root.applySystemFont(fallback);
+                }
+                root.showFontStatus("Google Sans is unavailable; using "
+                    + (root.fontM3Fallback || "Noto Sans"), Theme.yellow);
+            }
+            root.fontBusy = root.fontApplyRunning;
+        }
+    }
+
+    Process {
+        id: fontImportProc
+        running: false
+        command: []
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.handleFontImport(text)
+        }
+        onExited: function(code, status) {
+            if (root.fontImportBusy) {
+                root.fontImportBusy = false;
+                root.showFontStatus("Font import did not complete", Theme.red);
             }
         }
     }
@@ -3625,7 +4467,7 @@ ShellRoot {
                 if (!match) {
                     root.status = "Could not sample wallpaper";
                     root.statusColor = Theme.red;
-                    root.statusTimer.restart();
+                    statusTimer.restart();
                     return;
                 }
                 root.applyWallpaperAverage(Number(match[1]), Number(match[2]), Number(match[3]));
@@ -3691,7 +4533,7 @@ ShellRoot {
             width: root.settingsBaseWidth
             height: root.settingsBaseHeight
             anchors.centerIn: parent
-            radius: Theme.panelRadius
+            radius: Theme.m3Expressive ? Theme.dialogRadius : Theme.panelRadius
             color: root.glassEnabled ? "transparent" : Theme.surface
             border.width: root.glassEnabled ? 0 : 1
             border.color: Theme.border
@@ -3819,6 +4661,26 @@ ShellRoot {
 
                     Item { Layout.fillWidth: true }
 
+                    // Default | M3 Expressive segmented toggle, directly left
+                    // of the search input in the existing header flow.
+                    Segmented {
+                        id: styleToggle
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredHeight: 34
+                        Layout.rightMargin: 6
+                        segmentHeight: 32
+                        segmentHorizontalPadding: 38
+                        segmentMinWidth: 100
+                        spacing: 4
+                        options: [
+                            { label: "Default", value: "default" },
+                            { label: "M3 Expressive", value: "m3_expressive" }
+                        ]
+                        value: root.uiStyle
+                        baseColor: Theme.surfaceAlt
+                        onSelected: value => root.setUiStyle(value)
+                    }
+
                     Rectangle {
                         id: searchField
 
@@ -3839,7 +4701,10 @@ ShellRoot {
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.margins: 7
+                            anchors.topMargin: 7
+                            anchors.bottomMargin: 7
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 14
                             spacing: 6
 
                             Text {
@@ -3854,8 +4719,6 @@ ShellRoot {
 
                                 Layout.fillWidth: true
                                 text: root.searchQuery
-                                placeholderText: "Search settings  (Ctrl+F)"
-                                placeholderTextColor: Theme.dim
                                 color: Theme.text
                                 font.family: Theme.mono
                                 font.pixelSize: 11
@@ -3869,12 +4732,32 @@ ShellRoot {
                             }
 
                             Rectangle {
+                                id: clearSearchButton
+
                                 Layout.preferredWidth: 16
                                 Layout.preferredHeight: 16
                                 radius: 8
-                                visible: searchInput.text.length > 0
+                                opacity: searchInput.text.length > 0 ? 1 : 0
+                                scale: searchInput.text.length > 0 ? 1 : 0.35
+                                visible: opacity > 0.01
                                 color: clearSearchMouse.containsMouse
                                     ? Theme.hover : "transparent"
+
+                                Behavior on opacity {
+                                    NumberAnimation {
+                                        duration: Theme.motionFast
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+                                Behavior on scale {
+                                    NumberAnimation {
+                                        duration: Theme.m3Expressive
+                                            ? Theme.motionSpringFast : Theme.motionFast
+                                        easing.type: Theme.m3Expressive
+                                            ? Theme.springEasing : Easing.OutCubic
+                                        easing.overshoot: Theme.m3Expressive ? 1.28 : 1.0
+                                    }
+                                }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -3887,6 +4770,7 @@ ShellRoot {
                                 MouseArea {
                                     id: clearSearchMouse
                                     anchors.fill: parent
+                                    enabled: searchInput.text.length > 0
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
@@ -3896,6 +4780,20 @@ ShellRoot {
                                     }
                                 }
                             }
+                        }
+
+                        TypingFeedback {
+                            anchors.fill: parent
+                            z: 20
+                            input: searchInput
+                            container: searchField
+                            accentColor: Theme.accent
+                            placeholderColor: Theme.dim
+                            placeholderText: "Search settings  (Ctrl+F)"
+                            cornerRadius: searchField.radius
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
                         }
                     }
 
@@ -3943,29 +4841,37 @@ ShellRoot {
                                 Behavior on x {
                                     enabled: root.navHighlightAnimate
                                     NumberAnimation {
-                                        duration: Theme.motionBase
-                                        easing.type: Easing.OutCubic
+                                        duration: Theme.m3Expressive
+                                            ? Theme.motionSpringBase : Theme.motionBase
+                                        easing.type: Theme.m3Expressive
+                                            ? Theme.springEasing : Easing.OutCubic
                                     }
                                 }
                                 Behavior on y {
                                     enabled: root.navHighlightAnimate
                                     NumberAnimation {
-                                        duration: Theme.motionBase
-                                        easing.type: Easing.OutCubic
+                                        duration: Theme.m3Expressive
+                                            ? Theme.motionSpringBase : Theme.motionBase
+                                        easing.type: Theme.m3Expressive
+                                            ? Theme.springEasing : Easing.OutCubic
                                     }
                                 }
                                 Behavior on width {
                                     enabled: root.navHighlightAnimate
                                     NumberAnimation {
-                                        duration: Theme.motionBase
-                                        easing.type: Easing.OutCubic
+                                        duration: Theme.m3Expressive
+                                            ? Theme.motionSpringBase : Theme.motionBase
+                                        easing.type: Theme.m3Expressive
+                                            ? Theme.springEasing : Easing.OutCubic
                                     }
                                 }
                                 Behavior on height {
                                     enabled: root.navHighlightAnimate
                                     NumberAnimation {
-                                        duration: Theme.motionBase
-                                        easing.type: Easing.OutCubic
+                                        duration: Theme.m3Expressive
+                                            ? Theme.motionSpringBase : Theme.motionBase
+                                        easing.type: Theme.m3Expressive
+                                            ? Theme.springEasing : Easing.OutCubic
                                     }
                                 }
                             }
@@ -4140,7 +5046,7 @@ ShellRoot {
                 height: 40
                 z: 5
                 visible: root.page === 0 && !root.searchActive
-                radius: Theme.panelRadius
+                radius: Theme.m3Expressive ? Theme.rowRadius : Theme.panelRadius
                 color: Theme.surfaceAlt
                 border.width: 1
                 border.color: Theme.border

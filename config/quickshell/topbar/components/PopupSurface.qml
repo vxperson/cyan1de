@@ -22,12 +22,12 @@ Rectangle {
     property bool closing: false
     // The frame appears first; content is revealed once the opening animation
     // is nearly finished.
-    readonly property bool contentRevealed: root.reveal > 0.8
+    readonly property bool contentRevealed: root.reveal > (Theme.m3Expressive ? 0.72 : 0.8)
 
     // A switch snaps the frame instead of replaying the opening scale/fade on
     // the incoming panel. Fresh opens keep the normal reveal animation.
     property bool instantReveal: false
-    property int hideDelay: Theme.motionFast + 20
+    property int hideDelay: (Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast) + 20
 
     // Keyboard navigation lives here so every popup gets the same Tab/arrow
     // behaviour without each popup owning its own key handling.
@@ -128,20 +128,24 @@ Rectangle {
     readonly property int glassRadius: root.attached
         ? Math.max(0, Theme.panelRadius - root.wrapWidth) : Theme.panelRadius
 
+    readonly property int enterOffset: Theme.m3Expressive
+        ? 16 : Theme.motionEnterOffset
     readonly property int enterX: root.attachEdge === "left"
-        ? -Theme.motionEnterOffset
-        : (root.attachEdge === "right" ? Theme.motionEnterOffset : 0)
+        ? -root.enterOffset
+        : (root.attachEdge === "right" ? root.enterOffset : 0)
     readonly property int enterY: root.attachEdge === "top"
-        ? -Theme.motionEnterOffset
-        : (root.attachEdge === "bottom" ? Theme.motionEnterOffset : 0)
+        ? -root.enterOffset
+        : (root.attachEdge === "bottom" ? root.enterOffset : 0)
+    readonly property real enterScale: Theme.m3Expressive
+        ? 0.88 : Theme.motionEnterScale
 
     radius: root.attached ? 0 : Theme.panelRadius
     color: root.attached ? "transparent" : Theme.popupFill(Theme.surface)
     border.width: (root.attached || Theme.glassEnabled) ? 0 : 1
-    border.color: Theme.border
+    border.color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
 
     opacity: root.reveal
-    scale: Theme.motionEnterScale + (1 - Theme.motionEnterScale) * root.reveal
+    scale: root.enterScale + (1 - root.enterScale) * root.reveal
     transform: Translate {
         x: root.enterX * (1 - root.reveal)
         y: root.enterY * (1 - root.reveal)
@@ -150,8 +154,13 @@ Rectangle {
     Behavior on reveal {
         enabled: !root.instantReveal
         NumberAnimation {
-            duration: root.closing ? Theme.motionFast : Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: root.closing
+                ? Theme.motionFast
+                : (Theme.m3Expressive ? Theme.motionSpringSlow : Theme.motionBase)
+            easing.type: root.closing
+                ? Easing.OutCubic
+                : (Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic)
+            easing.overshoot: Theme.m3Expressive ? 1.06 : 1.0
         }
     }
 
@@ -431,7 +440,7 @@ Rectangle {
         root.instantReveal = false;
         root.showFocusOutline = false;
         root.z = 1;
-        root.hideDelay = Theme.motionFast + 20;
+        root.hideDelay = (Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast) + 20;
         root.ensureVisible();
         root.reveal = 1;
         root.refreshWallpaper();
@@ -443,7 +452,7 @@ Rectangle {
             return;
         openFocusTimer.stop();
         root.closing = true;
-        root.hideDelay = Theme.motionFast + 20;
+        root.hideDelay = (Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast) + 20;
         root.reveal = 0;
         root.clearKeyboardFocus();
         hideTimer.start();
@@ -455,10 +464,11 @@ Rectangle {
         hideTimer.stop();
         openFocusTimer.stop();
         root.closing = false;
-        root.instantReveal = false;
+        root.instantReveal = true;
         root.showFocusOutline = false;
         root.z = 1;
         root.reveal = 0;
+        root.instantReveal = false;
         root.clearKeyboardFocus();
     }
 
@@ -547,7 +557,10 @@ Rectangle {
 
     Flickable {
         id: flick
-        visible: root.contentRevealed
+        visible: root.reveal > 0.35
+        opacity: Math.max(0, Math.min(1, (root.reveal - 0.3) / 0.6))
+        scale: 0.965 + 0.035 * opacity
+        transformOrigin: Item.Center
         anchors {
             fill: parent
             leftMargin: root.contentPadX

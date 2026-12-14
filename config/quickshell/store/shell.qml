@@ -33,8 +33,12 @@ ShellRoot {
 
     Behavior on reveal {
         NumberAnimation {
-            duration: root.closing ? Theme.motionFast : Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: root.closing
+                ? Theme.motionFast
+                : (Theme.m3Expressive ? Theme.motionSpringSlow : Theme.motionBase)
+            easing.type: root.closing
+                ? Easing.OutCubic
+                : (Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic)
         }
     }
     property string view: "browse"
@@ -1142,7 +1146,7 @@ ShellRoot {
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
                         Text {
-                            x: 12
+                            x: 14
                             anchors.verticalCenter: parent.verticalCenter
                             text: "󰍉"
                             font.family: Theme.font
@@ -1154,14 +1158,16 @@ ShellRoot {
                             id: field
 
                             anchors.left: parent.left
-                            anchors.leftMargin: 34
+                            anchors.leftMargin: 14
                             anchors.right: clearButton.left
-                            anchors.rightMargin: 8
+                            anchors.rightMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
                             height: parent.height
                             verticalAlignment: TextInput.AlignVCenter
                             clip: true
                             selectByMouse: true
+                            leftPadding: 24
+                            rightPadding: 14
                             font.family: Theme.font
                             font.pixelSize: 12
                             color: Theme.text
@@ -1239,33 +1245,49 @@ ShellRoot {
                             }
                         }
 
-                        Text {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 34
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: field.text.length === 0
-                            text: "Search packages, AUR and Flathub…"
-                            font.family: Theme.font
-                            font.pixelSize: 11
-                            color: Theme.dim
-                        }
-
                         Rectangle {
                             id: clearButton
 
                             width: field.text.length > 0 ? 24 : 0
                             height: 24
-                            radius: 7
-                            visible: width > 0
+                            radius: Theme.m3Expressive ? height / 2 : 7
+                            opacity: field.text.length > 0 ? 1 : 0
+                            scale: field.text.length > 0 ? 1 : 0.35
+                            visible: opacity > 0.01
                             anchors.right: hint.left
                             anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
                             color: clearArea.containsMouse ? Theme.hover : "transparent"
 
+                            Behavior on width {
+                                NumberAnimation {
+                                    duration: Theme.m3Expressive
+                                        ? Theme.motionSpringFast : Theme.motionFast
+                                    easing.type: Theme.m3Expressive
+                                        ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.18 : 1.0
+                                }
+                            }
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Theme.motionFast
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: Theme.m3Expressive
+                                        ? Theme.motionSpringFast : Theme.motionFast
+                                    easing.type: Theme.m3Expressive
+                                        ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.3 : 1.0
+                                }
+                            }
+
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰅖"
-                                font.family: Theme.font
+                                font.family: Theme.iconFont
                                 font.pixelSize: 11
                                 color: clearArea.containsMouse ? Theme.text : Theme.subtext
                             }
@@ -1273,6 +1295,7 @@ ShellRoot {
                             MouseArea {
                                 id: clearArea
                                 anchors.fill: parent
+                                enabled: field.text.length > 0
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
@@ -1282,6 +1305,21 @@ ShellRoot {
                                     root.focusSearch();
                                 }
                             }
+                        }
+
+                        TypingFeedback {
+                            anchors.fill: parent
+                            z: 20
+                            input: field
+                            container: searchBox
+                            accentColor: Theme.accent
+                            placeholderColor: Theme.dim
+                            placeholderText: "Search packages, AUR and Flathub…"
+                            placeholderPixelSize: 11
+                            cornerRadius: searchBox.radius
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
                         }
 
                         Rectangle {
@@ -1714,50 +1752,156 @@ ShellRoot {
                             }
                         }
 
-                        Row {
+                        Item {
+                            id: sortBar
+
                             anchors.right: parent.right
                             anchors.rightMargin: 18
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 16
+                            width: sortRow.implicitWidth
+                            height: 24
                             visible: root.view !== "settings"
 
-                            Repeater {
-                                model: root.sortOptions
+                            property rect sortHighlightRect: Qt.rect(0, 0, 0, 0)
+                            property bool sortHighlightVisible: false
+                            property bool sortHighlightAnimate: false
 
-                                delegate: Item {
-                                    required property var modelData
-
-                                    width: sortText.implicitWidth
-                                    height: 24
-
-                                    Text {
-                                        id: sortText
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: modelData.label
-                                        font.family: Theme.mono
-                                        font.pixelSize: 9
-                                        font.weight: root.sortMode === modelData.value
-                                            ? Font.DemiBold : Font.Normal
-                                        color: root.sortMode === modelData.value
-                                            ? Theme.text : Theme.dim
+                            function syncSortHighlight() {
+                                for (let i = 0; i < sortRepeater.count; i++) {
+                                    const item = sortRepeater.itemAt(i);
+                                    if (!item || String(item.modelData.value)
+                                            !== String(root.sortMode))
+                                        continue;
+                                    const origin = item.mapToItem(sortBar, 0, 0);
+                                    const rect = Qt.rect(origin.x, origin.y,
+                                        item.width, item.height);
+                                    if (!sortHighlightVisible) {
+                                        sortHighlightAnimate = false;
+                                        sortHighlightRect = rect;
+                                        sortHighlightVisible = true;
+                                        Qt.callLater(function () {
+                                            if (sortHighlightVisible)
+                                                sortHighlightAnimate = true;
+                                        });
+                                    } else {
+                                        sortHighlightRect = rect;
                                     }
+                                    return;
+                                }
+                            }
+                            onSortHighlightRectChanged: sortHighlightVisible = width > 0
 
-                                    Rectangle {
-                                        anchors.bottom: parent.bottom
-                                        width: parent.width
-                                        height: 2
-                                        radius: 1
-                                        color: Theme.accent
-                                        opacity: root.sortMode === modelData.value ? 1 : 0
-                                        Behavior on opacity {
-                                            NumberAnimation { duration: Theme.motionFast }
+                            Connections {
+                                target: root
+                                function onSortModeChanged() { sortBar.syncSortHighlight(); }
+                                function onSortOptionsChanged() { sortBar.syncSortHighlight(); }
+                            }
+                            Component.onCompleted: Qt.callLater(syncSortHighlight)
+
+                            Rectangle {
+                                z: 0
+                                x: sortBar.sortHighlightRect.x
+                                y: sortBar.sortHighlightRect.y
+                                width: sortBar.sortHighlightRect.width
+                                height: sortBar.sortHighlightRect.height
+                                radius: Theme.m3Expressive ? height / 2 : Theme.controlRadius
+                                color: Theme.m3Expressive
+                                    ? Theme.secondaryContainer : Theme.active
+                                border.width: Theme.m3Expressive ? 0 : 1
+                                border.color: Theme.accent
+                                visible: sortBar.sortHighlightVisible
+
+                                Behavior on x {
+                                    enabled: sortBar.sortHighlightAnimate
+                                    NumberAnimation {
+                                        duration: Theme.m3Expressive
+                                            ? Theme.motionSpringBase : Theme.motionBase
+                                        easing.type: Theme.m3Expressive
+                                            ? Theme.springEasing : Easing.OutCubic
+                                        easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                                    }
+                                }
+                                Behavior on y {
+                                    enabled: sortBar.sortHighlightAnimate
+                                    NumberAnimation {
+                                        duration: Theme.m3Expressive
+                                            ? Theme.motionSpringBase : Theme.motionBase
+                                        easing.type: Theme.m3Expressive
+                                            ? Theme.springEasing : Easing.OutCubic
+                                        easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                                    }
+                                }
+                                Behavior on width {
+                                    enabled: sortBar.sortHighlightAnimate
+                                    NumberAnimation {
+                                        duration: Theme.m3Expressive
+                                            ? Theme.motionSpringBase : Theme.motionBase
+                                        easing.type: Theme.m3Expressive
+                                            ? Theme.springEasing : Easing.OutCubic
+                                        easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                                    }
+                                }
+                                Behavior on height {
+                                    enabled: sortBar.sortHighlightAnimate
+                                    NumberAnimation {
+                                        duration: Theme.m3Expressive
+                                            ? Theme.motionSpringBase : Theme.motionBase
+                                        easing.type: Theme.m3Expressive
+                                            ? Theme.springEasing : Easing.OutCubic
+                                        easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                                    }
+                                }
+                            }
+
+                            Row {
+                                id: sortRow
+                                z: 1
+                                anchors.fill: parent
+                                spacing: 4
+
+                                Repeater {
+                                    id: sortRepeater
+                                    model: root.sortOptions
+
+                                    delegate: Item {
+                                        required property var modelData
+
+                                        width: sortText.implicitWidth
+                                            + (Theme.m3Expressive ? 20 : 0)
+                                        height: 24
+
+                                        Behavior on width {
+                                            NumberAnimation {
+                                                duration: Theme.m3Expressive
+                                                    ? Theme.motionSpringBase : Theme.motionBase
+                                                easing.type: Theme.m3Expressive
+                                                    ? Theme.springEasing : Easing.OutCubic
+                                            }
                                         }
-                                    }
 
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.setSort(modelData.value)
+                                        Text {
+                                            id: sortText
+                                            anchors.centerIn: parent
+                                            text: modelData.label
+                                            font.family: Theme.mono
+                                            font.pixelSize: 9
+                                            font.weight: root.sortMode === modelData.value
+                                                ? Font.DemiBold : Font.Normal
+                                            color: root.sortMode === modelData.value
+                                                ? (Theme.m3Expressive
+                                                    ? Theme.onSecondaryContainer
+                                                    : Theme.text)
+                                                : Theme.dim
+
+                                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.setSort(modelData.value)
+                                        }
                                     }
                                 }
                             }
@@ -2435,8 +2579,11 @@ ShellRoot {
 
                 Behavior on x {
                     NumberAnimation {
-                        duration: root.detailOpen ? Theme.motionBase : Theme.motionFast
-                        easing.type: Easing.OutCubic
+                        duration: root.detailOpen
+                            ? (Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase)
+                            : Theme.motionFast
+                        easing.type: Theme.m3Expressive
+                            ? Theme.springEasing : Easing.OutCubic
                     }
                 }
 
@@ -2612,6 +2759,7 @@ ShellRoot {
                         }
 
                         Rectangle {
+                            id: passwordBox
                             width: parent.width
                             height: 38
                             radius: 9
@@ -2620,12 +2768,14 @@ ShellRoot {
                             border.color: passwordField.activeFocus
                                 ? Theme.accent : Theme.border
 
+                            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+
                             TextInput {
                                 id: passwordField
 
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
+                                leftPadding: 16
+                                rightPadding: 16
                                 verticalAlignment: TextInput.AlignVCenter
                                 echoMode: TextInput.Password
                                 passwordCharacter: "•"
@@ -2635,6 +2785,20 @@ ShellRoot {
                                 selectionColor: Theme.withAlpha(Theme.accent, 0.4)
 
                                 onAccepted: submitPassword()
+                            }
+
+                            TypingFeedback {
+                                anchors.fill: parent
+                                z: 20
+                                input: passwordField
+                                container: passwordBox
+                                accentColor: Theme.accent
+                                placeholderColor: Theme.dim
+                                placeholderText: "Enter sudo password"
+                                cornerRadius: passwordBox.radius
+                                m3Expressive: Theme.m3Expressive
+                                reducedMotion: Theme.reducedMotion
+                                performanceMode: Theme.performanceMode
                             }
                         }
 

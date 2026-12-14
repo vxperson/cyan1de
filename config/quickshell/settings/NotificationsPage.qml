@@ -169,12 +169,15 @@ ColumnLayout {
         SliderField {
             Layout.fillWidth: true
             label: "Popup width"
-            from: 380
+            from: 700
             to: 1100
             stepSize: 10
-            value: root.app.calendarWidth
+            value: Math.max(700, root.app.calendarWidth)
             suffix: "px"
-            onMoved: value => { root.app.calendarWidth = Math.round(value); root.app.queueSave() }
+            onMoved: value => {
+                root.app.calendarWidth = Math.max(700, Math.round(value));
+                root.app.queueSave();
+            }
         }
     }
 

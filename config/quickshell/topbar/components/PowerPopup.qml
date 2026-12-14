@@ -14,7 +14,10 @@ Item {
     property var pendingCommand: null
     visible: false
 
-    function prepare() {}
+    function prepare() {
+        // ActionButton.visibleChanged handles the stagger when the host maps
+        // this popup; the surface spring reveal handles the container.
+    }
     function cleanup() {
         pending = "";
         pendingCommand = null;
@@ -62,7 +65,7 @@ Item {
 
             Text {
                 text: "⏻"
-                font.family: Theme.font
+                font.family: Theme.iconFont
                 font.pixelSize: 18
                 color: Theme.red
             }
@@ -99,6 +102,8 @@ Item {
             columnSpacing: 8
 
             ActionButton {
+                entranceEnabled: true
+                entranceIndex: 0
                 Layout.fillWidth: true
                 icon: "󰌾"
                 label: "Lock"
@@ -107,6 +112,8 @@ Item {
             }
 
             ActionButton {
+                entranceEnabled: true
+                entranceIndex: 1
                 Layout.fillWidth: true
                 icon: "󰒲"
                 label: "Suspend"
@@ -115,6 +122,8 @@ Item {
             }
 
             ActionButton {
+                entranceEnabled: true
+                entranceIndex: 2
                 Layout.fillWidth: true
                 icon: "󰍃"
                 label: popup.pending === "logout" ? "Confirm?" : "Log out"
@@ -124,6 +133,8 @@ Item {
             }
 
             ActionButton {
+                entranceEnabled: true
+                entranceIndex: 3
                 Layout.fillWidth: true
                 icon: "󰜉"
                 label: popup.pending === "reboot" ? "Confirm?" : "Reboot"
@@ -133,6 +144,8 @@ Item {
             }
 
             ActionButton {
+                entranceEnabled: true
+                entranceIndex: 4
                 Layout.fillWidth: true
                 Layout.columnSpan: 2
                 icon: "󰐥"

@@ -20,7 +20,14 @@ Item {
     readonly property int duration: kind === "error" ? 4600 : 3200
 
     Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
-    Behavior on y { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+    Behavior on y {
+        NumberAnimation {
+            duration: Theme.m3Expressive
+                ? Theme.motionSpringFast : Theme.motionFast
+            easing.type: Theme.m3Expressive
+                ? Theme.springEasing : Easing.OutCubic
+        }
+    }
 
     Timer {
         interval: root.duration

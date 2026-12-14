@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "shared"
 
 // Colour setting: label + button that opens an HSV colour picker popup.
 // The picker edits saturation/value on a square, hue on a slider, and also
@@ -54,6 +55,8 @@ RowLayout {
     }
 
     function emitCurrent() {
+        if (!root.enabled)
+            return;
         const hex = hsvToHex(root.hsvHue, root.hsvSat, root.hsvVal);
         if (hexField && !hexField.activeFocus)
             hexField.text = hex;
@@ -62,6 +65,8 @@ RowLayout {
     }
 
     function openPicker() {
+        if (!root.enabled)
+            return;
         root.syncFromValue();
         if (hexField)
             hexField.text = root.value;
@@ -70,18 +75,33 @@ RowLayout {
         picker.open();
     }
 
-    Component.onCompleted: root.syncFromValue()
+    onEnabledChanged: {
+        if (!root.enabled && picker.visible) {
+            picker.close();
+            if (root.app && root.app.captureOwner === picker)
+                root.app.captureOwner = null;
+        }
+    }
+
+    Component.onCompleted: {
+        root.syncFromValue();
+        root.enclosingFlickable = root.findEnclosingFlickable();
+    }
 
     SettingLabel {
         Layout.preferredWidth: 132
         text: root.label
         tooltipText: root.tooltip
         elide: Text.ElideRight
+        color: root.enabled ? Theme.subtext : Theme.withAlpha(Theme.dim, 0.45)
+        opacity: root.enabled ? 1 : 0.55
     }
 
     SettingsButton {
         id: openButton
         text: "Pick…"
+        enabled: root.enabled
+        opacity: root.enabled ? 1 : 0.55
         onClicked: root.openPicker()
     }
 
@@ -91,9 +111,15 @@ RowLayout {
         Layout.preferredWidth: 24
         Layout.preferredHeight: 24
         radius: Theme.controlRadius
-        color: root.value
+        color: root.enabled
+            ? root.value : Theme.withAlpha(Theme.outline, 0.45)
         border.width: 1
-        border.color: "#40ffffff"
+        border.color: root.enabled
+            ? "#40ffffff" : Theme.withAlpha(Theme.outlineVariant, 0.45)
+        opacity: root.enabled ? 1 : 0.65
+
+        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
     }
 
     Text {
@@ -101,13 +127,45 @@ RowLayout {
         text: root.value.toUpperCase()
         font.family: Theme.mono
         font.pixelSize: 10
-        color: Theme.dim
+        color: root.enabled ? Theme.dim : Theme.withAlpha(Theme.dim, 0.45)
+        opacity: root.enabled ? 1 : 0.55
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
     }
 
+    property var enclosingFlickable: null
+
+    function findEnclosingFlickable() {
+        let p = root.parent;
+        while (p) {
+            if (typeof p.contentY === "number"
+                    && typeof p.moving === "boolean")
+                return p;
+            p = p.parent;
+        }
+        return null;
+    }
+
+    Connections {
+        target: root.enclosingFlickable
+        ignoreUnknownSignals: true
+        function onContentYChanged() {
+            if (picker.visible)
+                picker.close();
+        }
+        function onFlickStarted() {
+            if (picker.visible)
+                picker.close();
+        }
+        function onMovementStarted() {
+            if (picker.visible)
+                picker.close();
+        }
+    }
+
     Popup {
         id: picker
+        enabled: root.enabled
         parent: root
         x: Math.max(0, Math.min(root.width - width, openButton.x))
         y: root.height + 6
@@ -252,8 +310,21 @@ RowLayout {
                     font.pixelSize: 11
                     horizontalAlignment: TextInput.AlignHCenter
                     selectByMouse: true
-                    leftPadding: 6
-                    rightPadding: 6
+                    leftPadding: 14
+                    rightPadding: 14
+
+                    TypingFeedback {
+                        anchors.fill: parent
+                        z: 20
+                        input: hexField
+                        container: hexField
+                        accentColor: Theme.accent
+                        placeholderColor: Theme.dim
+                        cornerRadius: Theme.controlRadius
+                        m3Expressive: Theme.m3Expressive
+                        reducedMotion: Theme.reducedMotion
+                        performanceMode: Theme.performanceMode
+                    }
 
                     background: Rectangle {
                         color: Theme.surfaceAlt

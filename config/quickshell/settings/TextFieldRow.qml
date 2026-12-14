@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "shared"
 
 // Labelled single-line text field used across the Hyprland config pages.
 RowLayout {
@@ -30,19 +31,32 @@ RowLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: 28
         text: root.value
-        placeholderText: root.placeholder
-        placeholderTextColor: Theme.dim
         color: root.monoValue ? Theme.accentSoft : Theme.text
         font.family: Theme.mono
         font.pixelSize: 11
         selectByMouse: true
-        leftPadding: 8
-        rightPadding: 8
+        leftPadding: 14
+        rightPadding: 14
         background: Rectangle {
             color: Theme.bg
             radius: Theme.controlRadius
             border.width: 1
             border.color: field.activeFocus ? Theme.accent : Theme.border
+            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+        }
+
+        TypingFeedback {
+            anchors.fill: parent
+            z: 20
+            input: field
+            container: field
+            accentColor: Theme.accent
+            placeholderColor: Theme.dim
+            placeholderText: root.placeholder
+            cornerRadius: Theme.controlRadius
+            m3Expressive: Theme.m3Expressive
+            reducedMotion: Theme.reducedMotion
+            performanceMode: Theme.performanceMode
         }
 
         Component.onCompleted: text = root.value

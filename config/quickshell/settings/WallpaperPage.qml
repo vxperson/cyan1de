@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "shared"
 
 // Wallpaper picker. Selection applies instantly through the Quickshell
 // background daemon.
@@ -266,17 +267,28 @@ ColumnLayout {
 
                 TextField {
                     id: pathField
+                    TypingFeedback {
+                        anchors.fill: parent
+                        z: 20
+                        input: pathField
+                        container: pathField
+                        accentColor: Theme.accent
+                        placeholderColor: Theme.dim
+                        placeholderText: "~/Pictures/wallpaper.png"
+                        cornerRadius: Theme.controlRadius
+                        m3Expressive: Theme.m3Expressive
+                        reducedMotion: Theme.reducedMotion
+                        performanceMode: Theme.performanceMode
+                    }
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
                     text: root.app.wallpaperPath
-                    placeholderText: "~/Pictures/wallpaper.png"
-                    placeholderTextColor: Theme.dim
                     color: Theme.text
                     font.family: Theme.mono
                     font.pixelSize: 11
                     selectByMouse: true
-                    leftPadding: 9
-                    rightPadding: 9
+                    leftPadding: 14
+                    rightPadding: 14
                     background: Rectangle {
                         color: Theme.bg
                         radius: Theme.controlRadius

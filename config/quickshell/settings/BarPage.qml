@@ -13,7 +13,8 @@ ColumnLayout {
         style: "Theme mode, panel colours and sizing.",
         themes: "Save and reload complete appearance presets.",
         cursor: "Pointer theme and size, applied instantly.",
-        wallpaper: "Choose the wallpaper and how it fills the screen."
+        wallpaper: "Choose the wallpaper and how it fills the screen.",
+        fonts: "Material 3 Expressive style, font switcher and .ttf drag-and-drop."
     })
 
     // Displays offered by the panel placement controls. The saved value is
@@ -480,7 +481,9 @@ ColumnLayout {
                 Layout.fillWidth: true
                 icon: "󰈺"
                 text: "Use wallpaper colors"
-                tooltip: "Average the current wallpaper and tint every Quickshell color"
+                tooltip: root.app.uiStyle === "m3_expressive"
+                    ? "Average the wallpaper and use it as the M3 Expressive accent"
+                    : "Average the current wallpaper and tint every Quickshell color"
                 enabled: root.app.resolvedWallpaperPath.length > 0
                 onClicked: root.app.applyWallpaperColors()
             }
@@ -489,14 +492,19 @@ ColumnLayout {
                 Layout.fillWidth: true
                 app: root.app
                 label: "Accent"
+                tooltip: "Accent drives the M3 Expressive palette, surfaces and derived text color."
                 value: root.app.barAccent
-                onEdited: value => { root.app.barAccent = value; root.app.queueSave() }
+                onEdited: value => root.app.setAccent(value)
             }
 
             ColorField {
                 Layout.fillWidth: true
                 app: root.app
                 label: "Font color"
+                enabled: root.app.uiStyle !== "m3_expressive"
+                tooltip: root.app.uiStyle === "m3_expressive"
+                    ? "Derived automatically from Accent for contrast in M3 Expressive."
+                    : "Text colour used across Quickshell surfaces."
                 value: root.app.barText
                 onEdited: value => { root.app.barText = value; root.app.queueSave() }
             }
@@ -505,6 +513,10 @@ ColumnLayout {
                 Layout.fillWidth: true
                 app: root.app
                 label: "Popup surface"
+                enabled: root.app.uiStyle !== "m3_expressive"
+                tooltip: root.app.uiStyle === "m3_expressive"
+                    ? "Tonal surfaces are derived from Accent in M3 Expressive."
+                    : "Surface colour of the calendar, notifications and popups."
                 value: root.app.barSurface
                 onEdited: value => root.app.setBarColor("surface", value)
             }
@@ -513,6 +525,10 @@ ColumnLayout {
                 Layout.fillWidth: true
                 app: root.app
                 label: "Background"
+                enabled: root.app.uiStyle !== "m3_expressive"
+                tooltip: root.app.uiStyle === "m3_expressive"
+                    ? "Tonal containers are derived from Accent in M3 Expressive."
+                    : "Background colour of the panel pills."
                 value: root.app.barPill
                 onEdited: value => root.app.setBarColor("pill", value)
             }
@@ -521,6 +537,10 @@ ColumnLayout {
                 Layout.fillWidth: true
                 app: root.app
                 label: "Border"
+                enabled: root.app.uiStyle !== "m3_expressive"
+                tooltip: root.app.uiStyle === "m3_expressive"
+                    ? "Outline and border tones are derived from Accent in M3 Expressive."
+                    : "Outline colour for panels, cards and popups."
                 value: root.app.barPillBorder
                 onEdited: value => { root.app.barPillBorder = value; root.app.queueSave() }
             }
@@ -566,11 +586,20 @@ ColumnLayout {
             SliderField {
                 Layout.fillWidth: true
                 label: "Corner radius"
+                enabled: root.app.uiStyle !== "m3_expressive"
+                tooltip: root.app.uiStyle === "m3_expressive"
+                    ? "Corner radius is locked while M3 Expressive is active. Switch to Default to adjust it."
+                    : "Roundness of the bar and popup pills."
                 from: 0
                 to: 18
                 value: root.app.barPillRadius
                 suffix: "px"
-                onMoved: value => { root.app.barPillRadius = Math.round(value); root.app.queueSave() }
+                onMoved: value => {
+                    if (root.app.uiStyle === "m3_expressive")
+                        return;
+                    root.app.barPillRadius = Math.round(value);
+                    root.app.queueSave();
+                }
             }
 
             SliderField {
@@ -620,5 +649,185 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: root.section === "wallpaper"
         app: root.app
+    }
+
+    // ---- Typography / Font Switcher ----------------------------------
+    SectionCard {
+        Layout.fillWidth: true
+        visible: root.section === "fonts"
+        title: "FONT SWITCHER"
+        subtitle: "Pick a family for every Quickshell surface and the desktop. M3 Expressive uses Google Sans; importing a .ttf or .otf adds it to the list and selects it."
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            SettingLabel {
+                Layout.preferredWidth: 130
+                text: "Font family"
+                tooltipText: "System-wide font family. Icons keep Nerd Font and Noto Color Emoji fallbacks."
+            }
+
+            OptionCombo {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 340
+                options: root.app.fontFamilyOptions
+                selected: root.app.fontFamily
+                tooltip: "System-wide font family"
+                onPicked: value => root.app.setFontFamily(value)
+            }
+
+            SettingsButton {
+                text: "Use style preset"
+                icon: "󰑐"
+                enabled: root.app.fontCustom
+                    || root.app.fontFamily !== root.app.presetFontFor(root.app.uiStyle)
+                tooltip: "Return to the font selected by Default or M3 Expressive"
+                onClicked: root.app.usePresetFont()
+            }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: {
+                const preset = root.app.presetFontFor(root.app.uiStyle);
+                const google = root.app.fontGoogleSans || "Google Sans";
+                let line = "Default preset: JetBrainsMono Nerd Font  ·  M3 Expressive preset: "
+                    + google;
+                if (root.app.fontCustom)
+                    line += "  ·  Custom override active";
+                else if (root.app.fontFamily !== preset
+                        && root.app.fontFamily !== root.app.fontGoogleSans)
+                    line += "  ·  Using fallback " + root.app.fontFamily;
+                return line;
+            }
+            font.family: Theme.mono
+            font.pixelSize: 9
+            color: Theme.dim
+        }
+
+        // Drag-and-drop .ttf/.otf target with accessible browse fallback.
+        Rectangle {
+            id: dropZone
+
+            readonly property bool dropActive: dropArea.containsDrag
+                || root.app.fontDragActive
+
+            Layout.fillWidth: true
+            implicitHeight: 112
+            radius: Theme.m3Expressive ? Theme.rowRadius : Theme.panelRadius
+            color: dropActive
+                ? (Theme.m3Expressive ? Theme.primaryContainer : Theme.active)
+                : Theme.surface
+            border.width: 1
+            border.color: dropActive ? Theme.primary : Theme.outlineVariant
+
+            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+
+            ColumnLayout {
+                anchors.centerIn: parent
+                width: parent.width - 24
+                spacing: 4
+
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "󰉏"
+                    font.family: Theme.iconFont
+                    font.pixelSize: 24
+                    color: dropZone.dropActive ? Theme.primary : Theme.accent
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: root.app.fontImportBusy
+                        ? "Validating font…"
+                        : (dropZone.dropActive
+                            ? "Drop to install and apply"
+                            : "Drag and drop a .ttf or .otf font here")
+                    font.family: Theme.mono
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    color: dropZone.dropActive && Theme.m3Expressive
+                        ? Theme.onPrimaryContainer : Theme.text
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "Installed into ~/.local/share/fonts/cyan1de-custom/"
+                    font.family: Theme.mono
+                    font.pixelSize: 8
+                    color: Theme.dim
+                    elide: Text.ElideRight
+                }
+            }
+
+            DropArea {
+                id: dropArea
+                anchors.fill: parent
+                onEntered: function(drag) {
+                    root.app.fontDragActive = true;
+                    if (drag && drag.acceptProposedAction)
+                        drag.acceptProposedAction();
+                }
+                onExited: root.app.fontDragActive = false
+                onDropped: function(drop) {
+                    if (drop && drop.acceptProposedAction)
+                        drop.acceptProposedAction();
+                    root.app.fontDragActive = false;
+                    if (drop && drop.hasUrls && drop.urls.length > 0)
+                        root.app.importFontFile(drop.urls[0]);
+                    else if (drop && drop.text)
+                        root.app.importFontFile(drop.text);
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            SettingsButton {
+                text: "Browse .ttf File"
+                icon: "󰈙"
+                enabled: !root.app.fontImportBusy
+                tooltip: "Choose a .ttf or .otf font file to import"
+                onClicked: root.app.openFontDialog()
+            }
+
+            SettingsButton {
+                text: root.app.fontGoogleSans.length > 0
+                    ? "Google Sans ready" : "Install Google Sans"
+                icon: "󰊤"
+                enabled: !root.app.fontProvisionBusy
+                tooltip: "Check local fonts and the AUR for Google Sans"
+                onClicked: root.app.provisionGoogleSans(false)
+            }
+
+            Item { Layout.fillWidth: true }
+
+            Text {
+                visible: root.app.fontStatus.length > 0
+                text: root.app.fontStatus
+                font.family: Theme.mono
+                font.pixelSize: 9
+                color: root.app.fontStatusColor
+                elide: Text.ElideRight
+                Layout.maximumWidth: 420
+            }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            text: "Changing the font updates settings.json live for every Quickshell session and rewrites managed blocks in fontconfig (99-cyan1de-font.conf), GTK 3/4, Qt6CT, Alacritty and Firefox profiles. A proportional UI font is paired with a monospace terminal fallback."
+            font.family: Theme.mono
+            font.pixelSize: 9
+            color: Theme.dim
+        }
     }
 }

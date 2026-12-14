@@ -27,9 +27,12 @@ Rectangle {
     color: root.activeFocus
         ? (active ? Theme.active : (hovered ? Theme.hover : Theme.surface))
         : (active || !hovered || swapping ? "transparent" : Theme.hover)
-    border.width: root.activeFocus ? 1 : 0
+    // M3 Expressive uses a clean tonal active indicator without an outline;
+    // Default keeps its focus border and inactive rows keep keyboard focus.
+    border.width: root.activeFocus
+        && !(Theme.m3Expressive && root.active) ? 1 : 0
     border.color: Theme.accent
-    scale: 1 - 0.02 * root.press
+    scale: 1 - (Theme.m3Expressive ? 0.035 : 0.02) * root.press
 
     Behavior on color {
         enabled: !root.activeFocus
@@ -37,8 +40,10 @@ Rectangle {
     }
     Behavior on scale {
         NumberAnimation {
-            duration: Theme.motionFast
-            easing.type: Easing.OutCubic
+            duration: Theme.m3Expressive
+                ? Theme.motionSpringFast : Theme.motionFast
+            easing.type: Theme.m3Expressive
+                ? Theme.springEasing : Easing.OutCubic
         }
     }
 
@@ -53,7 +58,9 @@ Rectangle {
             text: root.icon
             font.family: Theme.font
             font.pixelSize: 16
-            color: root.active ? Theme.accent : Theme.subtext
+            color: root.active
+                ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.accent)
+                : Theme.subtext
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -65,7 +72,9 @@ Rectangle {
             font.family: Theme.mono
             font.pixelSize: 12
             font.weight: root.active ? Font.DemiBold : Font.Normal
-            color: root.active ? Theme.accentSoft : Theme.text
+            color: root.active
+                ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.accentSoft)
+                : Theme.text
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }

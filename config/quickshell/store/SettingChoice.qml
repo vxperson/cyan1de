@@ -34,10 +34,11 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: 30
-        radius: 9
-        color: Theme.withAlpha(Theme.surfaceAlt, 0.72)
+        radius: Theme.m3Expressive ? 999 : 9
+        color: Theme.m3Expressive ? Theme.surfaceContainerHighest
+            : Theme.withAlpha(Theme.surfaceAlt, 0.72)
         border.width: 1
-        border.color: Theme.border
+        border.color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
         opacity: root.enabled ? 1 : 0.5
 
         Row {
@@ -65,10 +66,11 @@ Item {
                         return (row.width - (visible - 1) * row.spacing) / Math.max(1, visible);
                     }
                     height: row.height
-                    radius: 7
+                    radius: Theme.m3Expressive ? 999 : 7
                     color: active
-                        ? Theme.withAlpha(Theme.accent, 0.17) : "transparent"
-                    border.width: 1
+                        ? (Theme.m3Expressive ? Theme.secondaryContainer
+                            : Theme.withAlpha(Theme.accent, 0.17)) : "transparent"
+                    border.width: Theme.m3Expressive ? 0 : 1
                     border.color: active
                         ? Theme.withAlpha(Theme.accent, 0.42) : "transparent"
 
@@ -84,7 +86,9 @@ Item {
                         font.family: Theme.mono
                         font.pixelSize: 9
                         font.weight: active ? Font.DemiBold : Font.Normal
-                        color: active ? Theme.text : Theme.subtext
+                        color: active
+                            ? (Theme.m3Expressive ? Theme.onSecondaryContainer
+                                : Theme.text) : Theme.subtext
                     }
 
                     MouseArea {

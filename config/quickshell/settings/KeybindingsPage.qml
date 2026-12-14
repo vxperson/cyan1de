@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "shared"
 
 // Structured, readable view of hl.bind() statements. Each shortcut has three
 // editable values: bind, command and label. Labels are stored as Hyprland bind
@@ -68,16 +69,27 @@ ColumnLayout {
 
         TextField {
             id: search
+            TypingFeedback {
+                anchors.fill: parent
+                z: 20
+                input: search
+                container: search
+                accentColor: Theme.accent
+                placeholderColor: Theme.dim
+                placeholderText: "filter shortcuts…"
+                cornerRadius: Theme.controlRadius
+                m3Expressive: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
+            }
             Layout.fillWidth: true
             Layout.preferredHeight: 28
-            placeholderText: "filter shortcuts…"
-            placeholderTextColor: Theme.dim
             color: Theme.text
             font.family: Theme.mono
             font.pixelSize: 10
             selectByMouse: true
-            leftPadding: 8
-            rightPadding: 8
+            leftPadding: 14
+            rightPadding: 14
             background: Rectangle {
                 color: Theme.bg
                 radius: Theme.controlRadius
@@ -141,7 +153,16 @@ ColumnLayout {
                             border.width: 1
                             border.color: bindRow.expanded ? Theme.accent : Theme.border
 
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+                            scale: summaryMouse.containsPress ? 0.992 : 1
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+                                    easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+                                }
+                            }
 
                             RowLayout {
                                 anchors.fill: parent
@@ -203,13 +224,54 @@ ColumnLayout {
                         }
 
                         // ---- Three-parameter editor ---------------------------
-                        ColumnLayout {
+                        Item {
+                            id: editorClip
                             Layout.fillWidth: true
-                            visible: bindRow.expanded
-                            Layout.topMargin: 2
-                            Layout.bottomMargin: 4
-                            Layout.leftMargin: 10
-                            spacing: 6
+                            Layout.preferredHeight: editorClip.targetHeight
+                            property real targetHeight: 0
+                            clip: true
+                            visible: targetHeight > 0.5
+                            opacity: bindRow.expanded ? 1 : 0
+                            scale: bindRow.expanded ? 1 : 0.985
+                            transformOrigin: Item.Top
+
+                            function syncHeight() {
+                                editorClip.targetHeight = bindRow.expanded
+                                    ? editorInner.implicitHeight + 8 : 0;
+                            }
+                            Behavior on targetHeight {
+                                NumberAnimation {
+                                    duration: Theme.m3Expressive
+                                        ? Theme.motionSpringBase : Theme.motionBase
+                                    easing.type: Theme.m3Expressive
+                                        ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
+                                }
+                            }
+                            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: Theme.m3Expressive
+                                        ? Theme.motionSpringFast : Theme.motionFast
+                                    easing.type: Theme.m3Expressive
+                                        ? Theme.springEasing : Easing.OutCubic
+                                    easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
+                                }
+                            }
+                            Connections {
+                                target: bindRow
+                                function onExpandedChanged() { editorClip.syncHeight(); }
+                            }
+                            Component.onCompleted: editorClip.syncHeight()
+
+                            ColumnLayout {
+                                id: editorInner
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.leftMargin: 10
+                                anchors.topMargin: 2
+                                spacing: 6
 
                             RowLayout {
                                 Layout.fillWidth: true
@@ -251,6 +313,18 @@ ColumnLayout {
 
                                     TextField {
                                         id: commandField
+                                        TypingFeedback {
+                                            anchors.fill: parent
+                                            z: 20
+                                            input: commandField
+                                            container: commandField
+                                            accentColor: Theme.accent
+                                            placeholderColor: Theme.dim
+                                            cornerRadius: Theme.controlRadius
+                                            m3Expressive: Theme.m3Expressive
+                                            reducedMotion: Theme.reducedMotion
+                                            performanceMode: Theme.performanceMode
+                                        }
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 26
                                         text: bindRow.rawCommand
@@ -258,8 +332,8 @@ ColumnLayout {
                                         font.family: Theme.mono
                                         font.pixelSize: 10
                                         selectByMouse: true
-                                        leftPadding: 8
-                                        rightPadding: 8
+                                        leftPadding: 14
+                                        rightPadding: 14
                                         background: Rectangle {
                                             color: Theme.bg
                                             radius: Theme.controlRadius
@@ -286,17 +360,28 @@ ColumnLayout {
 
                                     TextField {
                                         id: labelField
+                                        TypingFeedback {
+                                            anchors.fill: parent
+                                            z: 20
+                                            input: labelField
+                                            container: labelField
+                                            accentColor: Theme.accent
+                                            placeholderColor: Theme.dim
+                                            placeholderText: "description…"
+                                            cornerRadius: Theme.controlRadius
+                                            m3Expressive: Theme.m3Expressive
+                                            reducedMotion: Theme.reducedMotion
+                                            performanceMode: Theme.performanceMode
+                                        }
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 26
                                         text: bindRow.rawLabel
-                                        placeholderText: "description…"
-                                        placeholderTextColor: Theme.dim
                                         color: Theme.text
                                         font.family: Theme.mono
                                         font.pixelSize: 10
                                         selectByMouse: true
-                                        leftPadding: 8
-                                        rightPadding: 8
+                                        leftPadding: 14
+                                        rightPadding: 14
                                         background: Rectangle {
                                             color: Theme.bg
                                             radius: Theme.controlRadius
@@ -316,6 +401,7 @@ ColumnLayout {
                                     Layout.alignment: Qt.AlignBottom
                                     onClicked: root.app.removeKeybind(bindRow.index)
                                 }
+                            }
                             }
                         }
                     }

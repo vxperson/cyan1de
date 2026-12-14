@@ -22,6 +22,18 @@ PanelWindow {
     property int selW: 0
     property int selH: 0
 
+    property bool locking: false
+    property rect lockRect: Qt.rect(0, 0, 0, 0)
+    property real chromeReveal: 0
+    property real selectionOpacity: selW > 0 && selH > 0 ? 1 : 0
+    property real lockPulse: 0
+
+    readonly property bool motionOff: Theme.motionOff
+    readonly property int revealDuration: motionOff ? 1
+        : (Theme.m3Expressive ? Theme.motionBase : Theme.motionFast)
+    readonly property int lockDuration: motionOff ? 0
+        : (Theme.m3Expressive ? Theme.motionBase : Theme.motionFast)
+
     property string fullPath: ""
 
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
@@ -64,10 +76,25 @@ PanelWindow {
 
     function resetSelection(): void {
         overlay.dragging = false;
+        overlay.locking = false;
+        overlay.lockPulse = 0;
+        lockTimer.stop();
+        lockAnim.stop();
         overlay.selX = 0;
         overlay.selY = 0;
         overlay.selW = 0;
         overlay.selH = 0;
+    }
+
+    function startChromeReveal(): void {
+        if (!overlay.active)
+            return;
+        if (overlay.motionOff) {
+            overlay.chromeReveal = 1;
+            return;
+        }
+        overlay.chromeReveal = 0;
+        chromeRevealTimer.restart();
     }
 
     function updateSelection(a: point, b: point): void {
@@ -145,6 +172,7 @@ PanelWindow {
 
     function syncRequest(): void {
         overlay.busy = false;
+        overlay.chromeReveal = 0;
         overlay.resetSelection();
         if (!overlay.active) {
             overlay.removeFile(overlay.fullPath);
@@ -174,15 +202,47 @@ PanelWindow {
         visible: overlay.active
 
         onHasContentChanged: {
-            if (hasContent && overlay.active && !overlay.busy)
+            if (hasContent && overlay.active && !overlay.busy) {
                 selectionArea.forceActiveFocus();
+                overlay.startChromeReveal();
+            }
+        }
+    }
+
+    Behavior on chromeReveal {
+        enabled: !overlay.motionOff
+        NumberAnimation {
+            duration: overlay.revealDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+    Behavior on selectionOpacity {
+        enabled: !overlay.motionOff
+        NumberAnimation {
+            duration: overlay.revealDuration
+            easing.type: Easing.OutCubic
         }
     }
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.38)
+        color: "#000000"
+        opacity: 0.38 * overlay.chromeReveal
         visible: overlay.active && frozen.hasContent && !overlay.busy
+    }
+
+    Rectangle {
+        id: selectionGlow
+        x: overlay.selX
+        y: overlay.selY
+        width: overlay.selW
+        height: overlay.selH
+        color: "transparent"
+        border.width: 4 + overlay.lockPulse * 3
+        border.color: Theme.accent
+        opacity: overlay.selectionOpacity * (0.14 + overlay.lockPulse * 0.36)
+        visible: overlay.active && frozen.hasContent && !overlay.busy
+            && overlay.selW > 0 && overlay.selH > 0
     }
 
     Rectangle {
@@ -191,8 +251,9 @@ PanelWindow {
         width: overlay.selW
         height: overlay.selH
         color: "transparent"
-        border.width: 2
+        border.width: 2 + overlay.lockPulse * 0.8
         border.color: Theme.accent
+        opacity: overlay.selectionOpacity
         visible: overlay.active && frozen.hasContent && !overlay.busy
             && overlay.selW > 0 && overlay.selH > 0
     }
@@ -200,13 +261,48 @@ PanelWindow {
     Text {
         visible: overlay.active && frozen.hasContent && !overlay.busy
             && overlay.selW > 0 && overlay.selH > 0
-        x: overlay.selX
-        y: Math.max(2, overlay.selY - 21)
+        x: Math.max(8, Math.min(overlay.width - implicitWidth - 8, overlay.selX))
+        y: overlay.selY > 28
+            ? overlay.selY - 24 : Math.min(overlay.height - implicitHeight - 4, overlay.selY + 6)
         text: overlay.selW + " × " + overlay.selH
         font.family: Theme.mono
         font.pixelSize: Theme.barFontSize
         font.weight: Font.DemiBold
         color: Theme.accentSoft
+        opacity: overlay.selectionOpacity
+        z: 2
+    }
+
+    Timer {
+        id: chromeRevealTimer
+        interval: 16
+        repeat: false
+        onTriggered: if (overlay.active) overlay.chromeReveal = 1
+    }
+
+    SequentialAnimation {
+        id: lockAnim
+        NumberAnimation {
+            target: overlay
+            property: "lockPulse"
+            from: 0
+            to: 1
+            duration: Math.max(1, overlay.lockDuration)
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    Timer {
+        id: lockTimer
+        interval: overlay.lockDuration + 20
+        repeat: false
+        onTriggered: {
+            if (!overlay.locking)
+                return;
+            const rect = overlay.lockRect;
+            overlay.locking = false;
+            overlay.grab(rect);
+        }
     }
 
     MouseArea {
@@ -214,12 +310,14 @@ PanelWindow {
 
         anchors.fill: parent
         enabled: overlay.active && frozen.hasContent && !overlay.busy
+            && !overlay.locking
         hoverEnabled: true
         cursorShape: Qt.CrossCursor
         focus: enabled
         z: 3
 
         onPressed: mouse => {
+            overlay.lockPulse = 0;
             overlay.dragStart = Qt.point(mouse.x, mouse.y);
             overlay.dragging = true;
             overlay.updateSelection(overlay.dragStart, overlay.dragStart);
@@ -243,14 +341,31 @@ PanelWindow {
                 return;
             }
 
-            overlay.grab(Qt.rect(overlay.selX, overlay.selY,
-                overlay.selW, overlay.selH));
+            const rect = Qt.rect(overlay.selX, overlay.selY,
+                overlay.selW, overlay.selH);
+            if (overlay.motionOff || overlay.lockDuration <= 0) {
+                overlay.grab(rect);
+                return;
+            }
+            overlay.lockRect = rect;
+            overlay.locking = true;
+            overlay.lockPulse = 0;
+            lockAnim.restart();
+            lockTimer.restart();
         }
 
         Keys.onPressed: event => {
             if (event.key !== Qt.Key_Escape)
                 return;
             event.accepted = true;
+            if (overlay.locking) {
+                overlay.locking = false;
+                lockTimer.stop();
+                lockAnim.stop();
+                overlay.lockPulse = 0;
+                selectionArea.forceActiveFocus();
+                return;
+            }
             ScreenshotService.clear();
         }
     }

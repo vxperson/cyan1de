@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "shared"
 
 ColumnLayout {
     id: root
@@ -45,6 +46,18 @@ ColumnLayout {
 
                     TextField {
                         id: envKeyField
+                        TypingFeedback {
+                            anchors.fill: parent
+                            z: 20
+                            input: envKeyField
+                            container: envKeyField
+                            accentColor: Theme.accent
+                            placeholderColor: Theme.dim
+                            cornerRadius: Theme.controlRadius
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
+                        }
                         Layout.preferredWidth: 220
                         Layout.preferredHeight: 28
                         text: envRow.modelData.key
@@ -52,8 +65,8 @@ ColumnLayout {
                         font.family: Theme.mono
                         font.pixelSize: 10
                         selectByMouse: true
-                        leftPadding: 8
-                        rightPadding: 8
+                        leftPadding: 14
+                        rightPadding: 14
                         background: Rectangle {
                             color: Theme.bg
                             radius: Theme.controlRadius
@@ -66,6 +79,18 @@ ColumnLayout {
 
                     TextField {
                         id: envValueField
+                        TypingFeedback {
+                            anchors.fill: parent
+                            z: 20
+                            input: envValueField
+                            container: envValueField
+                            accentColor: Theme.accent
+                            placeholderColor: Theme.dim
+                            cornerRadius: Theme.controlRadius
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
+                        }
                         Layout.fillWidth: true
                         Layout.preferredHeight: 28
                         text: envRow.modelData.value
@@ -73,8 +98,8 @@ ColumnLayout {
                         font.family: Theme.mono
                         font.pixelSize: 10
                         selectByMouse: true
-                        leftPadding: 8
-                        rightPadding: 8
+                        leftPadding: 14
+                        rightPadding: 14
                         background: Rectangle {
                             color: Theme.bg
                             radius: Theme.controlRadius
@@ -100,16 +125,27 @@ ColumnLayout {
 
             TextField {
                 id: envKeyInput
+                TypingFeedback {
+                    anchors.fill: parent
+                    z: 20
+                    input: envKeyInput
+                    container: envKeyInput
+                    accentColor: Theme.accent
+                    placeholderColor: Theme.dim
+                    placeholderText: "VARIABLE"
+                    cornerRadius: Theme.controlRadius
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
+                }
                 Layout.preferredWidth: 220
                 Layout.preferredHeight: 28
-                placeholderText: "VARIABLE"
-                placeholderTextColor: Theme.dim
                 color: Theme.accentSoft
                 font.family: Theme.mono
                 font.pixelSize: 10
                 selectByMouse: true
-                leftPadding: 8
-                rightPadding: 8
+                leftPadding: 14
+                rightPadding: 14
                 background: Rectangle {
                     color: Theme.bg
                     radius: Theme.controlRadius
@@ -120,16 +156,27 @@ ColumnLayout {
 
             TextField {
                 id: envValueInput
+                TypingFeedback {
+                    anchors.fill: parent
+                    z: 20
+                    input: envValueInput
+                    container: envValueInput
+                    accentColor: Theme.accent
+                    placeholderColor: Theme.dim
+                    placeholderText: "value"
+                    cornerRadius: Theme.controlRadius
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
+                }
                 Layout.fillWidth: true
                 Layout.preferredHeight: 28
-                placeholderText: "value"
-                placeholderTextColor: Theme.dim
                 color: Theme.text
                 font.family: Theme.mono
                 font.pixelSize: 10
                 selectByMouse: true
-                leftPadding: 8
-                rightPadding: 8
+                leftPadding: 14
+                rightPadding: 14
                 background: Rectangle {
                     color: Theme.bg
                     radius: Theme.controlRadius

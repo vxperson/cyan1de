@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "shared/m3.js" as M3
 
 // Live theme singleton. Reads ~/.config/quickshell/settings.json and updates
 // every bound property when the settings app writes a new version.
@@ -84,9 +85,38 @@ QtObject {
     }
     property string lastText: ""
 
-    // Typography
-    readonly property string font: "JetBrainsMono Nerd Font"
-    readonly property string mono: "JetBrainsMono Nerd Font Mono"
+    // Typography. Default mode keeps the classic JetBrains Mono families;
+    // M3 Expressive activates the selected font (Google Sans by default) and
+    // the Font Switcher can override it explicitly.
+    readonly property string uiStyle: data.uiStyle === "m3_expressive"
+        ? "m3_expressive" : "default"
+    readonly property bool m3Expressive: uiStyle === "m3_expressive"
+    readonly property string styleFont: m3Expressive ? "Google Sans"
+        : "JetBrainsMono Nerd Font"
+    // Glyph-only controls use Nerd Font directly so icons survive any
+    // proportional family selection.
+    readonly property string iconFont: "JetBrainsMono Nerd Font"
+    readonly property string fontOverride: {
+        const fonts = data.fonts;
+        if (fonts && typeof fonts === "object"
+                && typeof fonts.family === "string"
+                && fonts.family.trim().length > 0)
+            return fonts.family.trim();
+        return "";
+    }
+    readonly property bool fontCustom: !!(data.fonts
+        && data.fonts.custom === true)
+    readonly property string font: fontOverride.length > 0
+        ? fontOverride : styleFont
+    readonly property string mono: (m3Expressive || fontCustom)
+        ? font : "JetBrainsMono Nerd Font Mono"
+    readonly property bool reducedMotion: !!(data.reducedMotion === true
+        || (data.effects && data.effects.reducedMotion === true)
+        || (data.accessibility && (data.accessibility.reducedMotion === true
+            || data.accessibility.reduceMotion === true)))
+    readonly property bool performanceMode: !!(data.performanceMode === true
+        || (data.effects && data.effects.performanceMode === true)
+        || (data.accessibility && data.accessibility.performanceMode === true))
 
     function mixColor(a, b, amount) {
         const t = Math.min(1, Math.max(0, amount));
@@ -125,22 +155,114 @@ QtObject {
     readonly property color lightDim: "#6b7280"
     readonly property color lightAccent: mixColor(baseAccent, accentInk, 0.42)
 
-    readonly property color bg: lightMode ? lightBg : darkBg
-    readonly property color surface: lightMode ? lightSurface : baseSurface
-    readonly property color surfaceAlt: lightMode ? lightSurfaceAlt : baseSurfaceAlt
-    readonly property color border: lightMode ? lightBorder : baseBorder
-    readonly property color text: lightMode ? lightText : baseText
-    readonly property color subtext: lightMode ? lightSubtext : darkSubtext
-    readonly property color dim: lightMode ? lightDim : darkDim
-    readonly property color accent: lightMode ? lightAccent : baseAccent
-    readonly property color accentSoft: mixColor(accent, white, 0.45)
-    readonly property color accentAlt: mixColor(accent, white, 0.20)
-    readonly property color hover: Qt.lighter(surfaceAlt, 1.14)
-    readonly property color active: mixColor(surfaceAlt, accent, 0.18)
-    readonly property color green: "#9bd48b"
-    readonly property color yellow: "#e6c384"
-    readonly property color red: "#e78a8a"
-    readonly property color mauve: "#c6a0e8"
+    // Classic cyan1de palette, kept intact for Default mode.
+    readonly property color legacyBg: lightMode ? lightBg : darkBg
+    readonly property color legacySurface: lightMode ? lightSurface : baseSurface
+    readonly property color legacySurfaceAlt: lightMode ? lightSurfaceAlt : baseSurfaceAlt
+    readonly property color legacyBorder: lightMode ? lightBorder : baseBorder
+    readonly property color legacyText: lightMode ? lightText : baseText
+    readonly property color legacySubtext: lightMode ? lightSubtext : darkSubtext
+    readonly property color legacyDim: lightMode ? lightDim : darkDim
+    readonly property color legacyAccent: lightMode ? lightAccent : baseAccent
+    readonly property color legacyAccentSoft: mixColor(legacyAccent, white, 0.45)
+    readonly property color legacyAccentAlt: mixColor(legacyAccent, white, 0.20)
+    readonly property color legacyHover: Qt.lighter(legacySurfaceAlt, 1.14)
+    readonly property color legacyActive: mixColor(legacySurfaceAlt, legacyAccent, 0.40)
+    readonly property color legacyGreen: "#9bd48b"
+    readonly property color legacyYellow: "#e6c384"
+    readonly property color legacyRed: "#e78a8a"
+    readonly property color legacyMauve: "#c6a0e8"
+
+    // ---------------------------------------------------------------------
+    // Material 3 Expressive token resolver + expressive motion helpers
+    // ---------------------------------------------------------------------
+    readonly property var m3: M3.resolve({
+        uiStyle: uiStyle,
+        lightMode: lightMode,
+        bg: legacyBg,
+        surface: legacySurface,
+        surfaceAlt: legacySurfaceAlt,
+        border: legacyBorder,
+        text: legacyText,
+        subtext: legacySubtext,
+        dim: legacyDim,
+        accent: legacyAccent,
+        accentSoft: legacyAccentSoft,
+        accentAlt: legacyAccentAlt,
+        hover: legacyHover,
+        active: legacyActive,
+        red: legacyRed,
+        mauve: legacyMauve,
+        seedAccent: baseAccent,
+        seedSurface: baseSurface,
+        seedText: baseText,
+        seedSubtext: darkSubtext
+    })
+    readonly property color surfaceContainerLowest: m3.surfaceContainerLowest
+    readonly property color surfaceContainerLow: m3.surfaceContainerLow
+    readonly property color surfaceContainer: m3.surfaceContainer
+    readonly property color surfaceContainerHigh: m3.surfaceContainerHigh
+    readonly property color surfaceContainerHighest: m3.surfaceContainerHighest
+    readonly property color primary: m3.primary
+    readonly property color onPrimary: m3.onPrimary
+    readonly property color primaryContainer: m3.primaryContainer
+    readonly property color onPrimaryContainer: m3.onPrimaryContainer
+    readonly property color secondary: m3.secondary
+    readonly property color onSecondary: m3.onSecondary
+    readonly property color secondaryContainer: m3.secondaryContainer
+    readonly property color onSecondaryContainer: m3.onSecondaryContainer
+    readonly property color tertiary: m3.tertiary
+    readonly property color onTertiary: m3.onTertiary
+    readonly property color tertiaryContainer: m3.tertiaryContainer
+    readonly property color onTertiaryContainer: m3.onTertiaryContainer
+    readonly property color outline: m3.outline
+    readonly property color outlineVariant: m3.outlineVariant
+    readonly property color onSurface: m3.onSurface
+    readonly property color onSurfaceVariant: m3.onSurfaceVariant
+    readonly property color error: m3.error
+    readonly property color onError: m3.onError
+
+    // Effective palette aliases. Default mode reproduces the classic theme;
+    // M3 Expressive remaps every surface, accent and ink role to the tonal
+    // scheme so all existing components pick it up without moving controls.
+    readonly property color bg: m3Expressive ? m3.surfaceContainerLowest : legacyBg
+    readonly property color surface: m3Expressive ? m3.surfaceContainer : legacySurface
+    readonly property color surfaceAlt: m3Expressive ? m3.surfaceContainerHigh : legacySurfaceAlt
+    readonly property color border: m3Expressive ? m3.outlineVariant : legacyBorder
+    readonly property color text: m3Expressive ? m3.onSurface : legacyText
+    readonly property color subtext: m3Expressive ? m3.onSurfaceVariant : legacySubtext
+    readonly property color dim: m3Expressive ? m3.outline : legacyDim
+    readonly property color accent: m3Expressive ? m3.primary : legacyAccent
+    readonly property color accentSoft: m3Expressive
+        ? m3.onSecondaryContainer : legacyAccentSoft
+    readonly property color accentAlt: m3Expressive ? m3.tertiary : legacyAccentAlt
+    readonly property color hover: m3Expressive
+        ? m3.surfaceContainerHighest : legacyHover
+    readonly property color active: m3Expressive
+        ? m3.secondaryContainer : legacyActive
+    readonly property color green: legacyGreen
+    readonly property color yellow: legacyYellow
+    readonly property color red: m3Expressive ? m3.error : legacyRed
+    readonly property color mauve: m3Expressive ? m3.tertiary : legacyMauve
+
+    // Expressive spring/damped motion. Reduced motion collapses every
+    // transition to a single frame.
+    readonly property bool motionOff: reducedMotion || performanceMode
+    readonly property int motionInstant: motionOff ? 1 : 60
+    readonly property int motionFast: motionOff ? 1 : 90
+    readonly property int motionBase: motionOff ? 1 : 150
+    readonly property int motionSlow: motionOff ? 1 : 220
+    readonly property int motionSpringFast: motionOff ? 1 : 220
+    readonly property int motionSpringBase: motionOff ? 1 : 320
+    readonly property int motionSpringSlow: motionOff ? 1 : 430
+    readonly property int springEasing: Easing.OutBack
+    readonly property real motionEnterScale: motionOff ? 1.0 : 0.965
+    readonly property int motionEnterOffset: motionOff ? 0 : 10
+
+    function withAlpha(color, alpha) {
+        return Qt.rgba(color.r, color.g, color.b,
+            Math.max(0, Math.min(1, alpha)));
+    }
 
     // Panel geometry. panelHeight is the actual thickness of every layout;
     // older configs may still contain pillHeight, which meant the same thing.
@@ -214,7 +336,7 @@ QtObject {
     }
     readonly property int calendarWidth: {
         const n = Number(barData.calendarWidth);
-        return isFinite(n) ? Math.max(380, Math.min(1100, n)) : 680;
+        return isFinite(n) ? Math.max(700, Math.min(1100, n)) : 700;
     }
     readonly property bool calendarNotifications: notifyData.calendarNotifications !== undefined ? notifyData.calendarNotifications : true
     readonly property bool lowBatteryEnabled: notifyData.lowBatteryEnabled !== undefined ? notifyData.lowBatteryEnabled : true
@@ -225,20 +347,14 @@ QtObject {
     readonly property real pillCenter: pillData.center !== undefined ? pillData.center : 0.5
     readonly property real pillRight: pillData.right !== undefined ? pillData.right : 1
 
-    // Shared corner radius for all Quickshell panels.
-    readonly property int panelRadius: pillRadius
-
-    // Buttons and small controls scale with the panel radius while keeping
-    // their proportions (12px panel radius -> 8px controls, like the default).
-    readonly property int controlRadius: Math.round(panelRadius * 2 / 3)
-
-    // Shared motion language: short, deliberate transitions with one easing
-    // family across every Quickshell surface.
-    readonly property int motionFast: 90
-    readonly property int motionBase: 150
-    readonly property int motionSlow: 220
-    readonly property real motionEnterScale: 0.965
-    readonly property int motionEnterOffset: 10
+    // Shared corner radii. Default keeps the classic cyan1de progression;
+    // M3 Expressive uses large rounded containers and full-pill controls.
+    readonly property int panelRadius: m3Expressive ? 26 : pillRadius
+    readonly property int controlRadius: m3Expressive ? 20
+        : Math.round(panelRadius * 2 / 3)
+    readonly property int cardRadius: m3Expressive ? 28 : panelRadius
+    readonly property int rowRadius: m3Expressive ? 18 : panelRadius
+    readonly property int dialogRadius: m3Expressive ? 28 : panelRadius
 
     // Wallpaper
     readonly property string wallpaper: data.wallpaper || ""
@@ -260,6 +376,7 @@ QtObject {
     function reload() {
         try {
             reader.reload();
+            reader.waitForJob();
             const text = reader.text();
             if (!text || text === lastText)
                 return;

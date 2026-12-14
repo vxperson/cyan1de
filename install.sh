@@ -107,6 +107,7 @@ PACKAGES=(
     ttf-jetbrains-mono-nerd
     noto-fonts-emoji
     python
+    fontconfig
     xdg-utils
     ripgrep
     wl-clipboard

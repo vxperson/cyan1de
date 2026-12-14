@@ -69,7 +69,14 @@ ShellRoot {
 
         const elapsed = Date.now() - osd.revealStarted;
         const t = Math.min(1, elapsed / Theme.motionSlow);
-        const eased = 1 - Math.pow(1 - t, 3);
+        let eased = 1 - Math.pow(1 - t, 3);
+        if (Theme.m3Expressive && !Theme.motionOff
+                && osd.revealTo > osd.revealFrom) {
+            const c1 = 1.18;
+            const c3 = c1 + 1;
+            const u = t - 1;
+            eased = 1 + c3 * u * u * u + c1 * u * u;
+        }
         osd.reveal = osd.revealFrom
             + (osd.revealTo - osd.revealFrom) * eased;
 
@@ -513,8 +520,9 @@ ShellRoot {
                 z: -1
             }
 
-            opacity: osd.reveal
-            scale: 1
+            opacity: Math.min(1, osd.reveal)
+            scale: Theme.m3Expressive
+                ? 0.9 + 0.1 * Math.min(1, osd.reveal) : 1
             // Travel the full card height plus its bottom margin so the OSD
             // enters from below the screen edge and retracts back down when
             // the hide timer fires.
@@ -550,30 +558,32 @@ ShellRoot {
                     color: osd.muted ? Theme.red : Theme.text
                 }
 
-                Rectangle {
+                WavyProgress {
                     id: track
                     anchors.left: iconText.right
                     anchors.leftMargin: 12
                     anchors.right: valueLabel.left
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 6
-                    radius: 3
-                    color: Theme.surfaceAlt
-
-                    Rectangle {
-                        width: track.width * osd.value
-                        height: parent.height
-                        radius: parent.radius
-                        color: osd.muted ? Theme.dim : osd.tone
-
-                        Behavior on width {
-                            NumberAnimation {
-                                duration: Theme.motionFast
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                    }
+                    height: Theme.m3Expressive ? 14 : 6
+                    value: osd.value
+                    active: osd.shown && !osd.closing && !osd.muted
+                    wave: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
+                    settleDuration: Theme.motionBase
+                    animateValue: Theme.m3Expressive
+                    valueDuration: Theme.m3Expressive ? Theme.motionSpringBase : 0
+                    valueEasing: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                    valueOvershoot: 1.0
+                    trackThickness: Theme.m3Expressive ? 4 : 6
+                    amplitude: 3
+                    wavelength: 18
+                    activeColor: osd.muted ? Theme.dim : osd.tone
+                    trackColor: Theme.m3Expressive
+                        ? Theme.surfaceContainerHighest : Theme.surfaceAlt
+                    showEdge: Theme.m3Expressive
+                    edgeColor: Theme.outlineVariant
                 }
             }
         }

@@ -25,7 +25,7 @@ ColumnLayout {
     SectionCard {
         Layout.fillWidth: true
         title: "ANIMATIONS"
-        subtitle: "Built-in Hyprland styles and curves only. Speed scales every animation. Press Apply to write hyprland/animations.lua."
+        subtitle: "Choose a motion feel and style per window space; speed scales all durations. Press Apply to write hyprland/animations.lua."
 
         RowLayout {
             Layout.fillWidth: true
@@ -40,6 +40,8 @@ ColumnLayout {
                 options: root.app.windowAnimStyles
                 labels: root.app.animStyleLabels
                 selected: root.app.animWindowOpen
+                tooltip: SettingHelp.textFor("Window open")
+                hoverEnabled: true
                 onPicked: value => root.app.animWindowOpen = value
             }
 
@@ -59,6 +61,8 @@ ColumnLayout {
                 options: root.app.windowAnimStyles
                 labels: root.app.animStyleLabels
                 selected: root.app.animWindowClose
+                tooltip: SettingHelp.textFor("Window close")
+                hoverEnabled: true
                 onPicked: value => root.app.animWindowClose = value
             }
 
@@ -78,6 +82,8 @@ ColumnLayout {
                 options: root.app.workspaceAnimStyles
                 labels: root.app.animStyleLabels
                 selected: root.app.animWorkspace
+                tooltip: SettingHelp.textFor("Workspace switch")
+                hoverEnabled: true
                 onPicked: value => root.app.animWorkspace = value
             }
 
@@ -97,6 +103,8 @@ ColumnLayout {
                 options: root.app.layerAnimStyles
                 labels: root.app.animStyleLabels
                 selected: root.app.animLayer
+                tooltip: SettingHelp.textFor("Layer / popup")
+                hoverEnabled: true
                 onPicked: value => root.app.animLayer = value
             }
 
@@ -109,45 +117,45 @@ ColumnLayout {
 
             SettingLabel {
                 Layout.preferredWidth: 150
-                text: "Open easing"
+                text: "Motion feel"
             }
 
             OptionCombo {
-                options: root.app.animCurves
-                labels: root.app.animCurveLabels
-                selected: root.app.animOpenCurve
-                onPicked: value => root.app.animOpenCurve = value
+                options: root.app.animPresetOptions
+                labels: root.app.animPresetLabels
+                selected: root.app.animPreset
+                tooltip: SettingHelp.textFor("Motion feel")
+                hoverEnabled: true
+                onPicked: value => root.app.animPreset = value
             }
 
             Item { Layout.fillWidth: true }
         }
 
-        RowLayout {
+        Item {
             Layout.fillWidth: true
-            spacing: 10
+            Layout.preferredHeight: 28
 
             SettingLabel {
-                Layout.preferredWidth: 150
-                text: "Close easing"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.app.animSummaryText
+                tooltipText: root.app.animSummaryText
+                font.pixelSize: 10
+                color: Theme.dim
+                elide: Text.ElideRight
             }
-
-            OptionCombo {
-                options: root.app.animCurves
-                labels: root.app.animCurveLabels
-                selected: root.app.animCloseCurve
-                onPicked: value => root.app.animCloseCurve = value
-            }
-
-            Item { Layout.fillWidth: true }
         }
 
         SliderField {
             Layout.fillWidth: true
             label: "Animation speed"
+            tooltip: SettingHelp.textFor("Animation speed")
             from: 1
             to: 20
             value: root.app.animSpeed
-            suffix: ""
+            suffix: "×"
             onMoved: value => root.app.animSpeed = Math.round(value)
         }
     }

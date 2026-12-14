@@ -1437,7 +1437,13 @@ PanelWindow {
             }
 
             Rectangle {
-                visible: bar.clockBadgeText !== ""
+                id: verticalClockBadge
+
+                property real pop: 1
+                readonly property bool shown: bar.clockBadgeText !== ""
+
+                visible: opacity > 0.01
+                opacity: shown ? 1 : 0
                 anchors.bottom: parent.top
                 anchors.bottomMargin: 7
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -1448,6 +1454,51 @@ PanelWindow {
                 color: Theme.barSurfaceAlt
                 border.width: 1
                 border.color: Theme.barBorder
+                transform: Scale {
+                    origin.x: verticalClockBadge.width / 2
+                    origin.y: verticalClockBadge.height / 2
+                    xScale: verticalClockBadge.pop
+                    yScale: verticalClockBadge.pop
+                }
+
+                Behavior on opacity {
+                    enabled: !Theme.motionOff
+                    NumberAnimation {
+                        duration: Theme.motionFast
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                Connections {
+                    target: bar
+                    function onClockBadgeTextChanged() {
+                        if (bar.clockBadgeText !== "" && !Theme.motionOff)
+                            verticalClockBadgePop.restart();
+                    }
+                }
+
+                SequentialAnimation {
+                    id: verticalClockBadgePop
+                    NumberAnimation {
+                        target: verticalClockBadge
+                        property: "pop"
+                        from: 1
+                        to: Theme.m3Expressive ? 1.28 : 1.12
+                        duration: Theme.m3Expressive ? 120 : 70
+                        easing.type: Easing.OutCubic
+                    }
+                    NumberAnimation {
+                        target: verticalClockBadge
+                        property: "pop"
+                        from: Theme.m3Expressive ? 1.28 : 1.12
+                        to: 1
+                        duration: Theme.m3Expressive
+                            ? Theme.motionSpringFast : Theme.motionFast
+                        easing.type: Theme.m3Expressive
+                            ? Theme.springEasing : Easing.OutCubic
+                        easing.overshoot: Theme.m3Expressive ? 1.2 : 1.0
+                    }
+                }
 
                 Text {
                     anchors.centerIn: parent
@@ -1514,6 +1565,7 @@ PanelWindow {
 
         BarButton {
             id: bluetoothBtn
+            externalActiveFill: true
             vertical: bar.vertical
             active: bluetoothPopup.visible
             muted: !bar.btOn && bar.btPrimaryDevice === null
@@ -1542,6 +1594,7 @@ PanelWindow {
 
         BarButton {
             id: networkBtn
+            externalActiveFill: true
             vertical: bar.vertical
             active: networkPopup.visible
 
@@ -1560,6 +1613,7 @@ PanelWindow {
 
         BarButton {
             id: volumeBtn
+            externalActiveFill: true
             vertical: bar.vertical
             active: volumePopup.visible
 
@@ -1580,6 +1634,7 @@ PanelWindow {
 
         BarButton {
             id: brightnessBtn
+            externalActiveFill: true
             vertical: bar.vertical
             active: brightnessPopup.visible
 
@@ -1598,6 +1653,7 @@ PanelWindow {
 
         BarButton {
             id: batteryBtn
+            externalActiveFill: true
             vertical: bar.vertical
             active: batteryPopup.visible
 
@@ -1616,13 +1672,27 @@ PanelWindow {
     Component {
         id: powerComponent
 
-        Flow {
+        // Explicit geometry keeps the leading separator and power button in
+        // one centred group on every panel edge. A nested Flow could report a
+        // stale implicit size, which left the power pill/icon sitting high and
+        // pushed its bottom indicator below the bar.
+        Item {
             id: powerGroup
-            flow: bar.vertical ? Flow.TopToBottom : Flow.LeftToRight
-            spacing: 0
+
+            readonly property bool hasLeading: bar.powerHasLeading()
+            implicitWidth: bar.vertical
+                ? 26
+                : (hasLeading ? 1 : 0) + powerBtn.implicitWidth
+            implicitHeight: bar.vertical
+                ? (hasLeading ? 1 : 0) + powerBtn.implicitHeight
+                : 26
+            width: implicitWidth
+            height: implicitHeight
 
             Item {
-                visible: bar.powerHasLeading()
+                visible: powerGroup.hasLeading
+                x: 0
+                y: 0
                 width: bar.vertical ? 26 : 1
                 height: bar.vertical ? 1 : 26
 
@@ -1636,10 +1706,20 @@ PanelWindow {
 
             BarButton {
                 id: powerBtn
+
+                width: implicitWidth
+                height: implicitHeight
                 vertical: bar.vertical
                 active: powerPopup.visible
-
+                externalActiveFill: true
                 icon: "⏻"
+
+                x: bar.vertical
+                    ? (powerGroup.width - width) / 2
+                    : (powerGroup.hasLeading ? 1 : 0)
+                y: bar.vertical
+                    ? (powerGroup.hasLeading ? 1 : 0)
+                    : Math.round((powerGroup.height - height) / 2)
 
                 Component.onCompleted: bar.registerElement("power", powerBtn)
                 Component.onDestruction: bar.unregisterElement("power", powerBtn)
@@ -1654,6 +1734,7 @@ PanelWindow {
 
         BarButton {
             id: overflowBtn
+            externalActiveFill: true
             vertical: bar.vertical
             active: overflowPopup && overflowPopup.visible
 
@@ -1705,7 +1786,7 @@ PanelWindow {
     readonly property real unifiedHeight: bar.cornersAttached
         ? (bar.vertical ? bar.height : Theme.panelHeight)
         : (bar.vertical ? bar.height - Theme.sideMargin * 2 : Theme.panelHeight)
-    readonly property real unifiedRadius: bar.cornersAttached ? 0 : Theme.pillRadius
+    readonly property real unifiedRadius: bar.cornersAttached ? 0 : Theme.m3BarRadius
     readonly property int unifiedBorderWidth: bar.cornersAttached ? 0 : 1
 
     // Liquid glass reads the wallpaper behind the bar. Windows never sit under
@@ -1818,7 +1899,7 @@ PanelWindow {
             : (bar.bottom
                 ? bar.height - Theme.barOuterInset - height
                 : Theme.barOuterInset)
-        radius: Theme.pillRadius
+        radius: Theme.m3BarRadius
         color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
         border.width: 1
         border.color: Theme.pillBorder
@@ -1870,7 +1951,7 @@ PanelWindow {
             : (bar.bottom
                 ? bar.height - Theme.barOuterInset - height
                 : Theme.barOuterInset)
-        radius: Theme.pillRadius
+        radius: Theme.m3BarRadius
         color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
         border.width: 1
         border.color: Theme.pillBorder
@@ -1922,7 +2003,7 @@ PanelWindow {
             : (bar.bottom
                 ? bar.height - Theme.barOuterInset - height
                 : Theme.barOuterInset)
-        radius: Theme.pillRadius
+        radius: Theme.m3BarRadius
         color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
         border.width: 1
         border.color: Theme.pillBorder
@@ -2037,7 +2118,7 @@ PanelWindow {
             height: bar.vertical
                 ? section.implicitHeight + bar.pillPad * 2
                 : Math.min(bar.sectionPillThickness, bar.unifiedHeight)
-            radius: Theme.pillRadius
+            radius: Theme.m3BarRadius
             color: Theme.unifiedSectionPillFill
             border.width: 0
             z: -1
@@ -2103,7 +2184,7 @@ PanelWindow {
         y: (bar.height - height) / 2
         width: bar.vertical ? Theme.panelHeight : bar.islandWidth
         height: bar.vertical ? bar.islandHeight : Theme.panelHeight
-        radius: Theme.pillRadius
+        radius: Theme.m3BarRadius
         color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
         border.width: 1
         border.color: Theme.pillBorder
@@ -2156,6 +2237,9 @@ PanelWindow {
     property bool actionIndicatorVisible: false
     property bool actionIndicatorAnimate: false
     property real actionIndicatorLeftNudge: 1
+    property rect actionPillRect: Qt.rect(0, 0, 0, 0)
+    property bool actionPillVisible: false
+    property bool actionPillAnimate: false
 
     function popupActionKey(popup) {
         if (!popup || popup === calendarPopup)
@@ -2172,19 +2256,63 @@ PanelWindow {
         if (!item)
             return null;
 
-        const icon = item.activeIconItem && item.activeIconItem.visible
-            ? item.activeIconItem : item;
-        const iconOrigin = icon.mapToItem(bar.contentItem, 0, 0);
+        const itemOrigin = item.mapToItem(bar.contentItem, 0, 0);
+        const visual = item.iconVisualWidth();
+        const thickness = Theme.m3Expressive ? 3 : 2;
+
+        if (bar.vertical) {
+            const center = item.mapToItem(bar.contentItem, 0,
+                item.iconVisualCenterY());
+            const length = Math.max(10, visual);
+            return Qt.rect(
+                itemOrigin.x + item.width - thickness - 3,
+                center.y - length / 2,
+                thickness,
+                length
+            );
+        }
+
         const iconCenter = item.mapToItem(bar.contentItem,
             item.iconVisualCenterX(), 0);
-        const barWidth = item.iconVisualWidth();
-
+        // Keep the underline inside the button's own bounds instead of
+        // anchoring it to the glyph bottom (which protruded below the bar).
         return Qt.rect(
-            iconCenter.x - barWidth / 2 - bar.actionIndicatorLeftNudge,
-            iconOrigin.y + icon.height - 2,
-            barWidth,
-            3
+            iconCenter.x - visual / 2 - bar.actionIndicatorLeftNudge,
+            itemOrigin.y + item.height - thickness - 3,
+            visual,
+            thickness
         );
+    }
+
+    function actionPillGeometry() {
+        const key = bar.popupActionKey(bar.activePopup);
+        if (!key)
+            return null;
+        const item = bar.elementButton(key);
+        if (!item)
+            return null;
+        const p = item.mapToItem(bar.contentItem, 0, 0);
+        return Qt.rect(p.x, p.y, item.width, item.height);
+    }
+
+    function syncActionPill() {
+        const rect = bar.actionPillGeometry();
+        if (!rect) {
+            bar.actionPillVisible = false;
+            bar.actionPillAnimate = false;
+            return;
+        }
+        if (!bar.actionPillVisible) {
+            bar.actionPillAnimate = false;
+            bar.actionPillRect = rect;
+            bar.actionPillVisible = true;
+            Qt.callLater(function () {
+                if (bar.actionPillVisible)
+                    bar.actionPillAnimate = true;
+            });
+        } else {
+            bar.actionPillRect = rect;
+        }
     }
 
     function syncActionIndicator() {
@@ -2214,8 +2342,80 @@ PanelWindow {
         target: bar
         ignoreUnknownSignals: true
 
-        function onActivePopupChanged() { bar.syncActionIndicator(); }
-        function onElementButtonsChanged() { bar.syncActionIndicator(); }
+        function onActivePopupChanged() {
+            bar.syncActionIndicator();
+            bar.syncActionPill();
+        }
+        function onElementButtonsChanged() {
+            bar.syncActionIndicator();
+            bar.syncActionPill();
+        }
+    }
+
+    onWidthChanged: {
+        bar.syncActionIndicator();
+        bar.syncActionPill();
+    }
+    onHeightChanged: {
+        bar.syncActionIndicator();
+        bar.syncActionPill();
+    }
+
+    // Sliding active-container pill behind the action buttons. Like the
+    // underline it glides between controls when switching popups.
+    Rectangle {
+        z: -0.5
+        x: bar.actionPillRect.x
+        y: bar.actionPillRect.y
+        width: bar.actionPillRect.width
+        height: bar.actionPillRect.height
+        radius: Theme.m3Expressive ? height / 2 : Theme.controlRadiusFor(width, height)
+        color: Theme.barActive
+        border.width: Theme.m3Expressive ? 1 : 0
+        border.color: Theme.m3Expressive ? Theme.barBorder : "transparent"
+        opacity: bar.actionPillVisible ? 1 : 0
+        scale: bar.actionPillVisible ? 1 : 0.88
+
+        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+        Behavior on scale {
+            NumberAnimation {
+                duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+            }
+        }
+        Behavior on x {
+            enabled: bar.actionPillAnimate
+            NumberAnimation {
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.08 : 1.0
+            }
+        }
+        Behavior on y {
+            enabled: bar.actionPillAnimate
+            NumberAnimation {
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.08 : 1.0
+            }
+        }
+        Behavior on width {
+            enabled: bar.actionPillAnimate
+            NumberAnimation {
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.08 : 1.0
+            }
+        }
+        Behavior on height {
+            enabled: bar.actionPillAnimate
+            NumberAnimation {
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.08 : 1.0
+            }
+        }
     }
 
     Rectangle {
@@ -2223,7 +2423,7 @@ PanelWindow {
         y: bar.actionIndicatorRect.y
         width: bar.actionIndicatorRect.width
         height: bar.actionIndicatorRect.height
-        radius: 2
+        radius: Math.min(width, height) / 2
         color: Theme.barInk
         opacity: bar.actionIndicatorVisible ? 1 : 0
         z: 2
@@ -2233,32 +2433,36 @@ PanelWindow {
         Behavior on x {
             enabled: bar.actionIndicatorAnimate
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
             }
         }
 
         Behavior on y {
             enabled: bar.actionIndicatorAnimate
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
             }
         }
 
         Behavior on width {
             enabled: bar.actionIndicatorAnimate
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
             }
         }
 
         Behavior on height {
             enabled: bar.actionIndicatorAnimate
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
             }
         }
     }

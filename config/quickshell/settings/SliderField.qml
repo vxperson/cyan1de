@@ -1,8 +1,11 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "shared"
 
-// Labelled slider with a value readout.
+// Labelled slider with a value readout. In M3 Expressive mode the active
+// track is a wavy progress line that animates while dragging and settles when
+// idle; default mode keeps the classic flat slider.
 RowLayout {
     id: root
 
@@ -24,6 +27,8 @@ RowLayout {
         text: root.label
         tooltipText: root.tooltip
         elide: Text.ElideRight
+        color: root.enabled ? Theme.subtext : Theme.withAlpha(Theme.dim, 0.45)
+        opacity: root.enabled ? 1 : 0.55
     }
 
     Slider {
@@ -35,35 +40,71 @@ RowLayout {
         to: root.to
         stepSize: root.stepSize
         value: root.value
+        enabled: root.enabled
+        hoverEnabled: root.enabled
+        opacity: root.enabled ? 1 : 0.62
 
-        background: Rectangle {
-            x: 0
-            y: (parent.height - height) / 2
-            width: parent.width
-            height: 4
-            radius: 2
-            color: Theme.surfaceAlt
+        background: Item {
+            x: slider.leftPadding
+            y: slider.topPadding + slider.availableHeight / 2 - height / 2
+            width: slider.availableWidth
+            height: Theme.m3Expressive ? 16 : 4
 
-            Rectangle {
-                width: parent.width * slider.visualPosition
-                height: parent.height
-                radius: parent.radius
-                color: Theme.accent
+            WavyProgress {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: Theme.m3Expressive ? 14 : 4
+                value: slider.visualPosition
+                active: root.enabled && (slider.pressed || slider.hovered)
+                wave: Theme.m3Expressive && root.enabled
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
+                settleDuration: Theme.motionBase
+                trackThickness: Theme.m3Expressive ? 4 : 4
+                amplitude: 2.8
+                wavelength: 16
+                activeColor: root.enabled
+                    ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
+                    : Theme.withAlpha(Theme.outline, 0.45)
+                trackColor: root.enabled
+                    ? (Theme.m3Expressive
+                        ? Theme.surfaceContainerHighest : Theme.surfaceAlt)
+                    : Theme.withAlpha(Theme.outlineVariant, 0.28)
+                showEdge: Theme.m3Expressive && root.enabled
+                edgeColor: Theme.outlineVariant
             }
         }
 
         handle: Rectangle {
             x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
             y: slider.topPadding + (slider.availableHeight - height) / 2
-            width: 14
-            height: 14
-            radius: 7
-            color: slider.pressed ? Theme.accentSoft : Theme.accent
-            border.width: 2
-            border.color: Theme.bg
+            width: Theme.m3Expressive ? 20 : 14
+            height: Theme.m3Expressive ? 20 : 14
+            radius: width / 2
+            color: !root.enabled
+                ? Theme.withAlpha(Theme.outline, 0.5)
+                : (slider.pressed
+                    ? (Theme.m3Expressive ? Theme.primary : Theme.accentSoft)
+                    : (Theme.m3Expressive ? Theme.primary : Theme.accent))
+            border.width: Theme.m3Expressive ? 2 : 2
+            border.color: !root.enabled
+                ? Theme.withAlpha(Theme.bg, 0.45)
+                : (Theme.m3Expressive ? Theme.onPrimary : Theme.bg)
+            scale: root.enabled && slider.pressed && Theme.m3Expressive ? 1.15 : 1
+            opacity: root.enabled ? 1 : 0.8
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: Theme.m3Expressive
+                        ? Theme.motionSpringFast : Theme.motionFast
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                }
+            }
+            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
 
-        onMoved: root.moved(value)
+        onMoved: if (root.enabled) root.moved(value)
     }
 
     Text {
@@ -71,7 +112,8 @@ RowLayout {
         text: Number(root.value).toFixed(root.decimals) + root.suffix
         font.family: Theme.mono
         font.pixelSize: 11
-        color: Theme.text
+        color: root.enabled ? Theme.text : Theme.dim
+        opacity: root.enabled ? 1 : 0.5
         horizontalAlignment: Text.AlignRight
     }
 

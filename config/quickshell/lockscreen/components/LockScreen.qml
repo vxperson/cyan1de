@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pam
+import "shared"
 
 Item {
     id: root
@@ -284,8 +285,10 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(parent.width, 360)
             height: 48
-            radius: 12
-            color: Qt.rgba(Theme.pill.r, Theme.pill.g, Theme.pill.b, 0.8)
+            radius: Theme.m3Expressive ? 24 : 12
+            color: Theme.m3Expressive
+                ? Theme.surfaceContainerHigh
+                : Qt.rgba(Theme.pill.r, Theme.pill.g, Theme.pill.b, 0.8)
             border.width: 1
             border.color: input.activeFocus ? Theme.accent : Theme.border
 
@@ -296,7 +299,7 @@ Item {
                 anchors.leftMargin: 15
                 anchors.verticalCenter: parent.verticalCenter
                 text: "󰌾"
-                font.family: Theme.font
+                font.family: Theme.iconFont
                 font.pixelSize: 16
                 color: input.activeFocus ? Theme.accent : Theme.dim
             }
@@ -305,7 +308,7 @@ Item {
                 id: input
                 anchors.fill: parent
                 leftPadding: 44
-                rightPadding: 14
+                rightPadding: 16
                 verticalAlignment: TextInput.AlignVCenter
                 font.family: Theme.mono
                 font.pixelSize: 14
@@ -325,15 +328,19 @@ Item {
                 }
             }
 
-            Text {
-                anchors.left: input.left
-                anchors.leftMargin: 44
-                anchors.verticalCenter: parent.verticalCenter
-                visible: input.text.length === 0
-                text: "Password"
-                font.family: Theme.mono
-                font.pixelSize: 13
-                color: Theme.dim
+            TypingFeedback {
+                anchors.fill: parent
+                z: 20
+                input: input
+                container: field
+                accentColor: Theme.accent
+                placeholderColor: Theme.dim
+                placeholderText: "Password"
+                placeholderPixelSize: 13
+                cornerRadius: field.radius
+                m3Expressive: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
             }
         }
 

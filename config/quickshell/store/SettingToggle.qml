@@ -47,38 +47,79 @@ Item {
     Rectangle {
         id: toggle
 
-        width: 40
-        height: 22
-        radius: 11
+        width: Theme.m3Expressive ? 50 : 40
+        height: Theme.m3Expressive ? 28 : 22
+        radius: 999
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         color: root.checked
-            ? Theme.withAlpha(Theme.accent, 0.82)
-            : Theme.withAlpha(Theme.surfaceAlt, 0.95)
+            ? (Theme.m3Expressive ? Theme.primary
+                : Theme.withAlpha(Theme.accent, 0.82))
+            : (Theme.m3Expressive ? Theme.surfaceContainerHighest
+                : Theme.withAlpha(Theme.surfaceAlt, 0.95))
         border.width: 1
         border.color: root.checked
-            ? Theme.withAlpha(Theme.accent, 0.95) : Theme.border
+            ? (Theme.m3Expressive ? Theme.primary
+                : Theme.withAlpha(Theme.accent, 0.95))
+            : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
+        scale: root.enabled ? (mouseArea.containsPress ? 0.94 : 1) : 1
 
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+        Behavior on scale {
+            NumberAnimation {
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionFast
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+            }
+        }
 
         Rectangle {
             id: knob
 
-            width: 16
-            height: 16
-            radius: 8
-            y: 3
-            x: root.checked ? toggle.width - width - 3 : 3
-            color: root.checked ? Theme.accentInk : Theme.subtext
+            width: Theme.m3Expressive ? (root.checked ? 22 : 18) : 16
+            height: width
+            radius: width / 2
+            y: (parent.height - height) / 2
+            x: root.checked ? toggle.width - width - 4 : 4
+            color: root.checked
+                ? (Theme.m3Expressive ? Theme.onPrimary : Theme.accentInk)
+                : (Theme.m3Expressive ? Theme.onSurfaceVariant : Theme.subtext)
 
             Behavior on x {
-                NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: Theme.m3Expressive
+                        ? Theme.motionSpringFast : Theme.motionFast
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                }
             }
+            Behavior on width { NumberAnimation { duration: Theme.motionFast } }
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+
+            Text {
+                anchors.centerIn: parent
+                text: "✓"
+                font.family: Theme.iconFont
+                font.pixelSize: 11
+                color: Theme.m3Expressive ? Theme.primary : Theme.accent
+                opacity: root.checked ? 1 : 0
+                scale: root.checked ? 1 : 0.5
+
+                Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+                        easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                        easing.overshoot: Theme.m3Expressive ? 1.35 : 1.0
+                    }
+                }
+            }
         }
 
         MouseArea {
+            id: mouseArea
             anchors.fill: parent
             enabled: root.enabled
             cursorShape: Qt.PointingHandCursor

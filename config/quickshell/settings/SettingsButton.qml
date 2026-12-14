@@ -19,15 +19,23 @@ Rectangle {
     implicitHeight: 30
     radius: Theme.controlRadius
     color: primary
-        ? (mouse.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent)
+        ? (Theme.m3Expressive
+            ? (mouse.containsMouse ? Qt.lighter(Theme.primary, 1.10) : Theme.primary)
+            : (mouse.containsMouse ? Qt.lighter(Theme.accent, 1.12) : Theme.accent))
         : (danger
-            ? (mouse.containsMouse ? "#2a181b" : "#1e1416")
-            : (mouse.containsMouse ? Theme.hover : Theme.surfaceAlt))
+            ? (Theme.m3Expressive
+                ? Theme.withAlpha(Theme.error, mouse.containsMouse ? 0.24 : 0.14)
+                : (mouse.containsMouse ? "#2a181b" : "#1e1416"))
+            : (mouse.containsMouse ? Theme.hover
+                : (Theme.m3Expressive ? Theme.surfaceContainerHighest : Theme.surfaceAlt)))
     border.width: root.activeFocus ? 2 : 1
     border.color: root.activeFocus
-        ? Theme.accent
-        : (primary ? Theme.accent : (danger ? "#4a2a2e" : Theme.border))
-    scale: 1 - 0.025 * root.press
+        ? Theme.primary
+        : (primary
+            ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
+            : (danger ? Theme.withAlpha(Theme.error, 0.45)
+                : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)))
+    scale: 1 - (Theme.m3Expressive ? 0.05 : 0.025) * root.press
     opacity: 1 - 0.06 * root.press
 
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -35,8 +43,10 @@ Rectangle {
     Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
     Behavior on scale {
         NumberAnimation {
-            duration: Theme.motionFast
-            easing.type: Easing.OutCubic
+            duration: Theme.m3Expressive
+                ? Theme.motionSpringFast : Theme.motionFast
+            easing.type: Theme.m3Expressive
+                ? Theme.springEasing : Easing.OutCubic
         }
     }
 
@@ -50,7 +60,9 @@ Rectangle {
             text: root.icon
             font.family: Theme.font
             font.pixelSize: 13
-            color: root.primary ? Theme.bg : (root.danger ? Theme.red : Theme.accent)
+            color: root.primary
+                ? (Theme.m3Expressive ? Theme.onPrimary : Theme.bg)
+                : (root.danger ? Theme.red : Theme.accent)
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -62,7 +74,9 @@ Rectangle {
             font.family: Theme.mono
             font.pixelSize: 11
             font.weight: root.primary ? Font.DemiBold : Font.Normal
-            color: root.primary ? Theme.bg : (root.danger ? Theme.red : Theme.text)
+            color: root.primary
+                ? (Theme.m3Expressive ? Theme.onPrimary : Theme.bg)
+                : (root.danger ? Theme.red : Theme.text)
             anchors.verticalCenter: parent.verticalCenter
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }

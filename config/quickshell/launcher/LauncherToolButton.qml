@@ -9,21 +9,32 @@ Item {
     width: 30
     height: 30
 
+    scale: 1 + (hover.containsMouse ? 0.05 : 0) - 0.07 * (hover.containsPress ? 1 : 0)
+    Behavior on scale {
+        NumberAnimation {
+            duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3Expressive ? 1.22 : 1.0
+        }
+    }
+
     Rectangle {
         anchors.fill: parent
-        radius: 6
+        radius: Theme.controlRadius
         color: hover.containsMouse ? Theme.hover : "transparent"
-        border.width: 1
+        border.width: hover.containsMouse ? 1 : 0
         border.color: hover.containsMouse ? Theme.border : "transparent"
-        Behavior on color { ColorAnimation { duration: 100 } }
+        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+        Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
     }
 
     Text {
         anchors.centerIn: parent
         text: root.icon
-        font.family: Theme.font
+        font.family: Theme.iconFont
         font.pixelSize: 15
         color: hover.containsMouse ? Theme.text : Theme.subtext
+        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
     }
 
     MouseArea {

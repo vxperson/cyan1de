@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Bottom console for package operations. Logs arrive as JSON lines from the
 // backend; the panel keeps the newest line in view unless the user scrolled up.
@@ -128,33 +129,66 @@ Item {
         }
 
         // Progress
-        Rectangle {
+        Item {
             width: parent.width
-            height: 2
-            color: Theme.withAlpha(Theme.surfaceAlt, 0.7)
+            height: Theme.m3Expressive ? 16 : 2
 
             Rectangle {
-                width: root.progress >= 0
-                    ? parent.width * Math.max(0, Math.min(100, root.progress)) / 100
-                    : (root.running ? parent.width * 0.35 : 0)
-                height: parent.height
-                color: root.running ? Theme.accent : (root.ok ? Theme.green : Theme.red)
-                radius: 1
+                visible: !Theme.m3Expressive
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: 2
+                color: Theme.withAlpha(Theme.surfaceAlt, 0.7)
 
-                Behavior on width {
-                    NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
-                }
+                Rectangle {
+                    width: root.progress >= 0
+                        ? parent.width * Math.max(0, Math.min(100, root.progress)) / 100
+                        : (root.running ? parent.width * 0.35 : 0)
+                    height: parent.height
+                    color: root.running ? Theme.accent : (root.ok ? Theme.green : Theme.red)
+                    radius: 1
 
-                SequentialAnimation on x {
-                    running: root.running && root.progress < 0 && !Theme.reducedMotion
-                    loops: Animation.Infinite
-                    NumberAnimation {
-                        from: -parent.width * 0.35
-                        to: parent.width
-                        duration: 1200
-                        easing.type: Easing.InOutQuad
+                    Behavior on width {
+                        NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
+                    }
+
+                    SequentialAnimation on x {
+                        running: root.running && root.progress < 0 && !Theme.reducedMotion
+                        loops: Animation.Infinite
+                        NumberAnimation {
+                            from: -parent.width * 0.35
+                            to: parent.width
+                            duration: 1200
+                            easing.type: Easing.InOutQuad
+                        }
                     }
                 }
+            }
+
+            WavyProgress {
+                visible: Theme.m3Expressive
+                anchors.fill: parent
+                height: parent.height
+                value: root.progress >= 0
+                    ? Math.max(0, Math.min(100, root.progress)) / 100
+                    : (root.running ? 0.35 : (root.ok ? 1 : 0))
+                active: root.running && !Theme.reducedMotion
+                wave: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
+                settleDuration: Theme.motionBase
+                animateValue: Theme.m3Expressive
+                valueDuration: Theme.motionBase
+                valueEasing: Easing.OutCubic
+                valueOvershoot: 1.0
+                trackThickness: 4
+                amplitude: 3
+                wavelength: 18
+                activeColor: root.running
+                    ? Theme.primary : (root.ok ? Theme.green : Theme.red)
+                trackColor: Theme.surfaceContainerHighest
+                showEdge: true
+                edgeColor: Theme.outlineVariant
             }
         }
 

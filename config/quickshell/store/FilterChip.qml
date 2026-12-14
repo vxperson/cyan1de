@@ -22,17 +22,25 @@ Item {
         implicitWidth: content.implicitWidth + 22
         radius: height / 2
         color: root.active
-            ? Theme.withAlpha(root.accent, 0.16)
-            : (hover.containsMouse && root.enabled ? Theme.hover : "transparent")
-        border.width: 1
+            ? (Theme.m3Expressive ? Theme.secondaryContainer
+                : Theme.withAlpha(root.accent, 0.16))
+            : (hover.containsMouse && root.enabled
+                ? (Theme.m3Expressive ? Theme.surfaceContainerHighest : Theme.hover)
+                : (Theme.m3Expressive ? Theme.surfaceContainerHigh : "transparent"))
+        border.width: Theme.m3Expressive ? 0 : 1
         border.color: root.active
             ? Theme.withAlpha(root.accent, 0.62) : Theme.border
-        scale: root.active ? 1.02 : 1
+        scale: hover.containsPress ? 0.96 : (root.active ? 1.02 : 1)
 
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on scale {
-            NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionFast
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+            }
         }
 
         Row {
@@ -55,7 +63,9 @@ Item {
                 font.family: Theme.mono
                 font.pixelSize: 10
                 font.weight: root.active ? Font.DemiBold : Font.Normal
-                color: root.active ? Theme.text : Theme.subtext
+                color: root.active
+                    ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.text)
+                    : Theme.subtext
             }
 
             Text {
