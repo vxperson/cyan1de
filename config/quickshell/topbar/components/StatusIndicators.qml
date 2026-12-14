@@ -43,6 +43,22 @@ Flow {
         visible: IdleState.active
         width: 26
         height: 26
+        opacity: visible ? 1 : 0
+        scale: visible ? 1 : (Theme.m3Expressive ? 0.86 : 0.92)
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.motionFast
+                easing.type: Easing.OutCubic
+            }
+        }
+        Behavior on scale {
+            NumberAnimation {
+                duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+            }
+        }
 
         Rectangle {
             anchors.fill: parent
@@ -66,6 +82,22 @@ Flow {
         visible: ControllerState.connected
         width: 26
         height: 26
+        opacity: visible ? 1 : 0
+        scale: visible ? 1 : (Theme.m3Expressive ? 0.86 : 0.92)
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.motionFast
+                easing.type: Easing.OutCubic
+            }
+        }
+        Behavior on scale {
+            NumberAnimation {
+                duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+            }
+        }
 
         Rectangle {
             anchors.fill: parent

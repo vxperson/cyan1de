@@ -172,7 +172,7 @@ ColumnLayout {
             checked: root.app.glassEnabled
             onToggled: value => {
                 root.app.glassEnabled = value
-                root.app.queueSave()
+                root.app.queueGlassSettings()
                 root.app.refreshGlassSurface()
             }
         }
@@ -188,7 +188,7 @@ ColumnLayout {
             opacity: enabled ? 1 : 0.45
             onMoved: value => {
                 root.app.glassStrength = Math.round(value)
-                root.app.queueSave()
+                root.app.queueGlassSettings()
             }
         }
 
@@ -203,7 +203,7 @@ ColumnLayout {
             opacity: enabled ? 1 : 0.45
             onMoved: value => {
                 root.app.glassBlur = Math.round(value)
-                root.app.queueSave()
+                root.app.queueGlassSettings()
             }
         }
 
@@ -218,7 +218,7 @@ ColumnLayout {
             opacity: enabled ? 1 : 0.45
             onMoved: value => {
                 root.app.glassTint = Math.round(value)
-                root.app.queueSave()
+                root.app.queueGlassSettings()
             }
         }
     }

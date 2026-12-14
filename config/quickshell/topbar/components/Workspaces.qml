@@ -95,48 +95,52 @@ Item {
         color: Theme.workspaceMarkerFill
         border.width: 1
         border.color: Theme.barBorder
-        scale: Theme.m3Expressive && root.workspaceHighlightAnimate ? 1.1 : 1.06
         opacity: root.workspaceHighlightVisible ? 1 : 0
 
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
-        Behavior on scale {
+        Behavior on opacity {
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.25 : 1.0
+                duration: Theme.motionFast
+                easing.type: Easing.OutCubic
             }
         }
-
         Behavior on x {
             enabled: root.workspaceHighlightAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
             }
         }
         Behavior on y {
             enabled: root.workspaceHighlightAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
             }
         }
         Behavior on width {
             enabled: root.workspaceHighlightAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
             }
         }
         Behavior on height {
             enabled: root.workspaceHighlightAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
             }
         }
     }
@@ -174,14 +178,22 @@ Item {
                     color: !button.focused && mouse.containsMouse
                         ? Theme.barHover : "transparent"
                     border.width: 0
-                    scale: !button.focused && mouse.containsMouse ? 1.03 : 1
+                    scale: mouse.containsPress ? 0.92 : (
+                        !button.focused && mouse.containsMouse
+                            ? (Theme.m3Expressive ? 1.025 : 1.015) : 1)
 
-                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.motionFast
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                     Behavior on scale {
                         NumberAnimation {
-                            duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
-                            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                            easing.overshoot: Theme.m3Expressive ? 1.2 : 1.0
+                            duration: Theme.m3Expressive
+                                ? Theme.motionBase : Theme.motionFast
+                            easing.type: Theme.m3Expressive
+                                ? Easing.OutCubic : Easing.OutCubic
                         }
                     }
                 }
@@ -192,7 +204,7 @@ Item {
                     font.family: Theme.mono
                     font.pixelSize: Theme.barFontSize
                     font.weight: button.focused ? Font.DemiBold : Font.Normal
-                    scale: button.focused && Theme.m3Expressive ? 1.06 : 1
+                    scale: button.focused && Theme.m3Expressive ? 1.04 : 1
                     color: button.urgent
                         ? Theme.red
                         : (button.focused
@@ -202,9 +214,9 @@ Item {
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     Behavior on scale {
                         NumberAnimation {
-                            duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
-                            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                            easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                            duration: Theme.m3Expressive
+                                ? Theme.motionBase : Theme.motionFast
+                            easing.type: Easing.OutCubic
                         }
                     }
                 }
@@ -220,7 +232,12 @@ Item {
                     color: button.urgent ? Theme.red : Theme.barMutedInk
                     opacity: button.occupied && !button.focused ? 1 : 0
 
-                    Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Theme.motionFast
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                 }
 

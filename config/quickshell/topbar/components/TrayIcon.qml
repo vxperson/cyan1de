@@ -11,6 +11,16 @@ Item {
 
     implicitWidth: 24
     implicitHeight: 24
+    scale: mouse.containsPress ? 0.9
+        : (mouse.containsMouse ? (Theme.m3Expressive ? 1.06 : 1.04) : 1)
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+        }
+    }
 
     TrayMenu {
         id: menu
@@ -34,14 +44,6 @@ Item {
         sourceSize.height: 16
         smooth: true
         asynchronous: true
-        scale: mouse.containsMouse ? 1.08 : 1
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: Theme.motionFast
-                easing.type: Easing.OutCubic
-            }
-        }
     }
 
     MouseArea {

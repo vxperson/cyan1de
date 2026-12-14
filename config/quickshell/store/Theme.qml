@@ -57,6 +57,14 @@ QtObject {
     }
     readonly property real glassLift: 0.19
 
+    // Shared liquid-glass recipe used by every Quickshell surface so topbar,
+    // popups and panels match in tint, blur, refraction and luminance lift.
+    readonly property real glassPaneTint: glassTint * 0.55
+    readonly property int glassPaneBlur: Math.max(2, Math.min(64,
+        Math.round(glassBlur * 1.4)))
+    readonly property real glassPaneStrength: glassStrength
+    readonly property real glassPaneLift: glassLift * 0.7
+
     // Reduced motion is honoured from settings.json and from a managed
     // ui_overrides.lua that disables the Hyprland animation tree.
     readonly property bool reducedMotion: !!(data.reducedMotion === true

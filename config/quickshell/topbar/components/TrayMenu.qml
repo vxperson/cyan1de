@@ -290,9 +290,13 @@ PopupWindow {
                 width, height)
             margin: 48
             pad: 10
-            blur: Theme.glassBlur
-            tint: Theme.glassTint
-            strength: Theme.glassStrength
+            blur: Theme.glassPaneBlur
+            tint: Theme.glassPaneTint
+            tintColor: Theme.surface
+            lighten: 0
+            grain: 0
+            lift: Theme.glassPaneLift
+            strength: Theme.glassPaneStrength
             dark: !Theme.lightMode
             fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)
         }

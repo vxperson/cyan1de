@@ -820,7 +820,7 @@ ShellRoot {
     // Timers and dynamic calls
     // -----------------------------------------------------------------------
     Timer {
-        interval: 1000
+        interval: 250
         repeat: true
         running: true
         onTriggered: Theme.reload()
@@ -1043,12 +1043,13 @@ ShellRoot {
                 sourceRect: Qt.rect(card.x, card.y, card.width, card.height)
                 margin: 48
                 pad: 10
-                blur: Theme.glassBlur * 1.3
-                tint: Theme.glassTint * 0.6
+                blur: Theme.glassPaneBlur
+                tint: Theme.glassPaneTint
                 tintColor: Theme.surface
+                lighten: 0
                 grain: 0
-                lift: Theme.glassLift * 0.7
-                strength: Theme.glassStrength
+                lift: Theme.glassPaneLift
+                strength: Theme.glassPaneStrength
                 dark: !Theme.lightMode
                 fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g,
                     Theme.surface.b, 0.94)

@@ -18,7 +18,7 @@ ShellRoot {
     // reload settings.json from the shell root. This also applies the liquid
     // glass toggle to panels that are already running.
     Timer {
-        interval: 1000
+        interval: 250
         repeat: true
         running: true
         onTriggered: Theme.reload()
@@ -1817,6 +1817,22 @@ ShellRoot {
 
     function queueSave() {
         saveDebounce.restart();
+    }
+
+    // Glass sliders update the shader properties live; save with a short
+    // debounce and refresh Theme promptly so every surface picks it up.
+    function queueGlassSettings() {
+        // Throttle during drags so glass updates stay live without writing the
+        // settings file on every single motion event.
+        if (!glassDebounce.running)
+            glassDebounce.restart();
+    }
+
+    function saveGlassSettings() {
+        saveDebounce.stop();
+        saveSettings();
+        themeRefreshTimer.restart();
+        refreshGlassSurface();
     }
 
     // Layout, edge, display and outer-gap changes must refresh the generated
@@ -4175,6 +4191,12 @@ ShellRoot {
     }
 
     Timer {
+        id: glassDebounce
+        interval: 60
+        onTriggered: root.saveGlassSettings()
+    }
+
+    Timer {
         id: themeRefreshTimer
         interval: 80
         onTriggered: Theme.reload()
@@ -4557,13 +4579,13 @@ ShellRoot {
                     }
                     margin: 48
                     pad: 10
-                    blur: Theme.glassBlur * 1.4
-                    tint: Theme.glassTint * 0.55
+                    blur: Theme.glassPaneBlur
+                    tint: Theme.glassPaneTint
                     tintColor: Theme.surface
                     lighten: 0
                     grain: 0
-                    lift: Theme.glassLift * 0.7
-                    strength: Theme.glassStrength
+                    lift: Theme.glassPaneLift
+                    strength: Theme.glassPaneStrength
                     dark: !Theme.lightMode
                     fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)
                     z: -1

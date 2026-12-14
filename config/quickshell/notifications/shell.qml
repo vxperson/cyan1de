@@ -15,7 +15,7 @@ ShellRoot {
     // reload settings.json from the shell root. This also applies the liquid
     // glass toggle to panels that are already running.
     Timer {
-        interval: 1000
+        interval: 250
         repeat: true
         running: true
         onTriggered: Theme.reload()
@@ -433,9 +433,13 @@ ShellRoot {
                 }
                 margin: 48
                 pad: 10
-                blur: Theme.glassBlur
-                tint: Theme.glassTint
-                strength: Theme.glassStrength
+                blur: Theme.glassPaneBlur
+                tint: Theme.glassPaneTint
+                tintColor: Theme.surface
+                lighten: 0
+                grain: 0
+                lift: Theme.glassPaneLift
+                strength: Theme.glassPaneStrength
                 dark: !Theme.lightMode
                 fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)
                 z: -1

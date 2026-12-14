@@ -290,14 +290,18 @@ PanelWindow {
             margin: 0
             pad: 0
             radius: 0
-            blur: Theme.glassBlur
-            tint: Theme.glassTint
-            strength: Theme.glassStrength * 0.6
+            blur: Theme.glassPaneBlur
+            tint: Theme.glassPaneTint
+            tintColor: Theme.surface
+            lighten: 0
+            grain: 0
+            lift: Theme.glassPaneLift
+            strength: Theme.glassPaneStrength
             shadow: 0
             // The wallpaper never moves; capture it once instead of re-blurring
             // a full-screen pane on every frame.
             liveBackdrop: false
-            dark: false
+            dark: !Theme.lightMode
             fallbackColor: Qt.rgba(Theme.pillFill.r, Theme.pillFill.g,
                 Theme.pillFill.b, 1)
         }

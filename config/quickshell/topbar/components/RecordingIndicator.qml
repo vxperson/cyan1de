@@ -25,11 +25,30 @@ Item {
             : pad(minutes) + ":" + pad(seconds);
     }
 
+    readonly property var timeParts: root.timeText.split(":")
+
     readonly property string toggleScript: (Quickshell.env("HOME") || "")
         + "/.config/quickshell/recorder/toggle.sh"
 
-    implicitWidth: root.vertical ? 36 : 62
-    implicitHeight: root.vertical ? 44 : 26
+    implicitWidth: root.vertical ? 26 : 62
+    implicitHeight: root.vertical ? 48 : 26
+    opacity: visible ? 1 : 0
+    scale: mouse.containsPress && !root.replayMode ? 0.94
+        : (visible ? 1 : (Theme.m3Expressive ? 0.86 : 0.92))
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: Theme.motionFast
+            easing.type: Easing.OutCubic
+        }
+    }
+    Behavior on scale {
+        NumberAnimation {
+            duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+        }
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -76,7 +95,7 @@ Item {
     Column {
         visible: root.vertical
         anchors.centerIn: parent
-        spacing: 2
+        spacing: 1
 
         Rectangle {
             visible: !root.replayMode
@@ -95,13 +114,24 @@ Item {
             }
         }
 
-        Text {
+        Column {
+            id: verticalTime
+
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.timeText
-            font.family: Theme.mono
-            font.pixelSize: 10
-            font.weight: Font.DemiBold
-            color: "#ffffff"
+            spacing: 0
+
+            Repeater {
+                model: root.timeParts
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: modelData
+                    font.family: Theme.mono
+                    font.pixelSize: 9
+                    font.weight: Font.DemiBold
+                    color: "#ffffff"
+                }
+            }
         }
     }
 

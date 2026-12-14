@@ -486,11 +486,11 @@ PanelWindow {
         }
 
         if (RecordingState.active)
-            add(bar.vertical ? 44 : 62, 1);
+            add(bar.vertical ? 48 : 62, 1);
         if (RecordingState.active && ReplayState.active)
             add(1, 1);
         if (ReplayState.active)
-            add(bar.vertical ? 44 : 62, 1);
+            add(bar.vertical ? 48 : 62, 1);
         if (IdleState.active)
             add(26, 1);
         if (ControllerState.connected)
@@ -1483,20 +1483,20 @@ PanelWindow {
                         target: verticalClockBadge
                         property: "pop"
                         from: 1
-                        to: Theme.m3Expressive ? 1.28 : 1.12
-                        duration: Theme.m3Expressive ? 120 : 70
+                        to: Theme.m3Expressive ? 1.14 : 1.06
+                        duration: Theme.m3Expressive ? 110 : 60
                         easing.type: Easing.OutCubic
                     }
                     NumberAnimation {
                         target: verticalClockBadge
                         property: "pop"
-                        from: Theme.m3Expressive ? 1.28 : 1.12
+                        from: Theme.m3Expressive ? 1.14 : 1.06
                         to: 1
                         duration: Theme.m3Expressive
-                            ? Theme.motionSpringFast : Theme.motionFast
+                            ? Theme.motionBase : Theme.motionFast
                         easing.type: Theme.m3Expressive
                             ? Theme.springEasing : Easing.OutCubic
-                        easing.overshoot: Theme.m3Expressive ? 1.2 : 1.0
+                        easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
                     }
                 }
 
@@ -1851,6 +1851,12 @@ PanelWindow {
         target: Theme
         function onWallpaperModeChanged() { bar.refreshGlassWallpaper() }
         function onResolvedWallpaperChanged() { bar.refreshGlassWallpaper() }
+        function onLightModeChanged() { bar.refreshGlassWallpaper() }
+        function onUiStyleChanged() { bar.refreshGlassWallpaper() }
+        function onGlassEnabledChanged() {
+            if (Theme.glassEnabled)
+                bar.refreshGlassWallpaper();
+        }
     }
 
     // Backgrounds are declared before the sections so content draws on top.
@@ -1868,9 +1874,13 @@ PanelWindow {
         sourceRect: bar.glassRect(x, y, width, height)
         margin: 20
         pad: 4
-        blur: Theme.glassBlur
-        tint: Theme.glassTint
-        strength: Theme.glassStrength * 0.6
+        blur: Theme.glassPaneBlur
+        tint: Theme.glassPaneTint
+        tintColor: Theme.surface
+        lighten: 0
+        grain: 0
+        lift: Theme.glassPaneLift
+        strength: Theme.glassPaneStrength
         liveBackdrop: false
         shadow: 0
         dark: !Theme.lightMode
@@ -1901,7 +1911,7 @@ PanelWindow {
                 : Theme.barOuterInset)
         radius: Theme.m3BarRadius
         color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
-        border.width: 1
+        border.width: Theme.glassEnabled ? 0 : 1
         border.color: Theme.pillBorder
         z: -1
     }
@@ -1920,9 +1930,13 @@ PanelWindow {
         sourceRect: bar.glassRect(x, y, width, height)
         margin: 20
         pad: 4
-        blur: Theme.glassBlur
-        tint: Theme.glassTint
-        strength: Theme.glassStrength * 0.6
+        blur: Theme.glassPaneBlur
+        tint: Theme.glassPaneTint
+        tintColor: Theme.surface
+        lighten: 0
+        grain: 0
+        lift: Theme.glassPaneLift
+        strength: Theme.glassPaneStrength
         liveBackdrop: false
         shadow: 0
         dark: !Theme.lightMode
@@ -1953,7 +1967,7 @@ PanelWindow {
                 : Theme.barOuterInset)
         radius: Theme.m3BarRadius
         color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
-        border.width: 1
+        border.width: Theme.glassEnabled ? 0 : 1
         border.color: Theme.pillBorder
         z: -1
     }
@@ -1972,9 +1986,13 @@ PanelWindow {
         sourceRect: bar.glassRect(x, y, width, height)
         margin: 20
         pad: 4
-        blur: Theme.glassBlur
-        tint: Theme.glassTint
-        strength: Theme.glassStrength * 0.6
+        blur: Theme.glassPaneBlur
+        tint: Theme.glassPaneTint
+        tintColor: Theme.surface
+        lighten: 0
+        grain: 0
+        lift: Theme.glassPaneLift
+        strength: Theme.glassPaneStrength
         liveBackdrop: false
         shadow: 0
         dark: !Theme.lightMode
@@ -2005,7 +2023,7 @@ PanelWindow {
                 : Theme.barOuterInset)
         radius: Theme.m3BarRadius
         color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
-        border.width: 1
+        border.width: Theme.glassEnabled ? 0 : 1
         border.color: Theme.pillBorder
         z: -1
     }
@@ -2024,9 +2042,13 @@ PanelWindow {
         sourceRect: bar.glassRect(x, y, width, height)
         margin: 20
         pad: 4
-        blur: Theme.glassBlur
-        tint: Theme.glassTint
-        strength: Theme.glassStrength * 0.6
+        blur: Theme.glassPaneBlur
+        tint: Theme.glassPaneTint
+        tintColor: Theme.surface
+        lighten: 0
+        grain: 0
+        lift: Theme.glassPaneLift
+        strength: Theme.glassPaneStrength
         liveBackdrop: false
         shadow: 0
         dark: !Theme.lightMode
@@ -2045,7 +2067,7 @@ PanelWindow {
         height: bar.unifiedHeight
         radius: bar.unifiedRadius
         color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
-        border.width: bar.unifiedBorderWidth
+        border.width: Theme.glassEnabled ? 0 : bar.unifiedBorderWidth
         border.color: Theme.pillBorder
         z: -1
 
@@ -2165,9 +2187,13 @@ PanelWindow {
         sourceRect: bar.glassRect(x, y, width, height)
         margin: 20
         pad: 4
-        blur: Theme.glassBlur
-        tint: Theme.glassTint
-        strength: Theme.glassStrength * 0.6
+        blur: Theme.glassPaneBlur
+        tint: Theme.glassPaneTint
+        tintColor: Theme.surface
+        lighten: 0
+        grain: 0
+        lift: Theme.glassPaneLift
+        strength: Theme.glassPaneStrength
         liveBackdrop: false
         shadow: 0
         dark: !Theme.lightMode
@@ -2186,7 +2212,7 @@ PanelWindow {
         height: bar.vertical ? bar.islandHeight : Theme.panelHeight
         radius: Theme.m3BarRadius
         color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
-        border.width: 1
+        border.width: Theme.glassEnabled ? 0 : 1
         border.color: Theme.pillBorder
         z: -1
     }
@@ -2374,46 +2400,59 @@ PanelWindow {
         border.width: Theme.m3Expressive ? 1 : 0
         border.color: Theme.m3Expressive ? Theme.barBorder : "transparent"
         opacity: bar.actionPillVisible ? 1 : 0
-        scale: bar.actionPillVisible ? 1 : 0.88
+        scale: bar.actionPillVisible ? 1 : 0.92
 
-        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.motionFast
+                easing.type: Easing.OutCubic
+            }
+        }
         Behavior on scale {
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionFast
+                easing.type: Theme.m3Expressive ? Easing.OutCubic : Easing.OutCubic
             }
         }
         Behavior on x {
             enabled: bar.actionPillAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.08 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
             }
         }
         Behavior on y {
             enabled: bar.actionPillAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.08 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
             }
         }
         Behavior on width {
             enabled: bar.actionPillAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.08 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
             }
         }
         Behavior on height {
             enabled: bar.actionPillAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.08 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
             }
         }
     }
@@ -2433,36 +2472,44 @@ PanelWindow {
         Behavior on x {
             enabled: bar.actionIndicatorAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
             }
         }
 
         Behavior on y {
             enabled: bar.actionIndicatorAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
             }
         }
 
         Behavior on width {
             enabled: bar.actionIndicatorAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
             }
         }
 
         Behavior on height {
             enabled: bar.actionIndicatorAnimate
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
-                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
+                duration: Theme.m3Expressive
+                    ? Theme.motionSpringFast : Theme.motionBase
+                easing.type: Theme.m3Expressive
+                    ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
             }
         }
     }

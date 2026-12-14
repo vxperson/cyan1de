@@ -15,7 +15,7 @@ ShellRoot {
     // reload settings.json from the shell root. This also applies the liquid
     // glass toggle to panels that are already running.
     Timer {
-        interval: 1000
+        interval: 250
         repeat: true
         running: true
         onTriggered: Theme.reload()
@@ -788,13 +788,13 @@ ShellRoot {
                     sourceRect: Qt.rect(card.x, card.y, width, height)
                     margin: 48
                     pad: 10
-                    blur: Theme.glassBlur * 1.4
-                    tint: Theme.glassTint * 0.55
+                    blur: Theme.glassPaneBlur
+                    tint: Theme.glassPaneTint
                     tintColor: Theme.surface
                     lighten: 0
                     grain: 0
-                    lift: Theme.glassLift * 0.7
-                    strength: Theme.glassStrength
+                    lift: Theme.glassPaneLift
+                    strength: Theme.glassPaneStrength
                     dark: !Theme.lightMode
                     fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)
                     z: -1
@@ -921,52 +921,155 @@ ShellRoot {
                     Layout.fillHeight: true
                     clip: true
 
-                    // Selection pill glides between result rows. It sits behind
-                    // the list so icons and labels stay crisp above it.
+                    // Selection pill tracks the selected delegate's actual
+                    // visual position via mapToItem(). During any scroll/flick
+                    // it snaps to that position with no positional Behavior so
+                    // it can never drift behind the rows; selection changes
+                    // while idle still glide smoothly.
                     Rectangle {
                         id: selectionHighlight
 
+                        property real targetY: 0
+                        property bool visibleTarget: false
+                        property bool animateY: false
                         readonly property real rowStep: 46 + list.spacing
+                        readonly property bool scrollingNow: list.moving
+                            || list.flicking || list.dragging
+                            || scrollSettleTimer.running
+
                         x: 0
-                        y: list.contentY + Math.max(0, root.selected) * rowStep
+                        y: targetY
                         width: list.width
                         height: 46
                         radius: Theme.controlRadius
                         color: Theme.active
                         border.width: 0
-                        opacity: root.selected >= 0
-                            && root.selected < root.results.length ? 1 : 0
+                        opacity: visibleTarget ? 1 : 0
                         z: 0
 
-                        // The highlight is a sibling of the ListView (not a
-                        // delegate), so it can glide on selection changes while
-                        // snapping to contentY during any scroll/flick.
-                        readonly property bool scrolling:
-                            list.moving || list.flicking || list.dragging
-                            || scrollSettleTimer.running
                         Behavior on y {
-                            enabled: !selectionHighlight.scrolling
+                            enabled: selectionHighlight.animateY
+                                && !selectionHighlight.scrollingNow
                             NumberAnimation {
                                 duration: Theme.m3Expressive
-                                    ? Theme.motionSpringBase : Theme.motionBase
+                                    ? Theme.motionSpringFast : Theme.motionBase
                                 easing.type: Theme.m3Expressive
                                     ? Theme.springEasing : Easing.OutCubic
-                                easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                                easing.overshoot: Theme.m3Expressive ? 1.06 : 1.0
                             }
                         }
-                        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Theme.motionFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+
+                        function targetGeometry() {
+                            if (!list || root.selected < 0
+                                    || root.selected >= root.results.length)
+                                return null;
+                            const item = list.itemAtIndex(root.selected);
+                            if (item) {
+                                const p = item.mapToItem(
+                                    selectionHighlight.parent, 0, 0);
+                                if (p && isFinite(p.y))
+                                    return p.y;
+                            }
+                            return Math.max(0, root.selected) * rowStep
+                                - list.contentY;
+                        }
+
+                        function sync(snap) {
+                            const target = targetGeometry();
+                            if (target === null) {
+                                visibleTarget = false;
+                                animateY = false;
+                                return;
+                            }
+                            const shouldAnimate = !snap && animateY
+                                && visibleTarget && !scrollingNow;
+                            if (!shouldAnimate) {
+                                animateY = false;
+                                targetY = target;
+                                visibleTarget = true;
+                                if (!scrollingNow) {
+                                    Qt.callLater(function () {
+                                        if (selectionHighlight.visibleTarget
+                                                && !selectionHighlight.scrollingNow)
+                                            selectionHighlight.animateY = true;
+                                    });
+                                }
+                            } else {
+                                targetY = target;
+                                visibleTarget = true;
+                            }
+                        }
+
+                        Connections {
+                            target: root
+                            function onSelectedChanged() {
+                                selectionHighlight.sync(false);
+                            }
+                            function onResultsChanged() {
+                                if (list)
+                                    list.positionViewAtBeginning();
+                                selectionHighlight.sync(true);
+                            }
+                        }
 
                         Connections {
                             target: list
-                            function onContentYChanged() { scrollSettleTimer.restart() }
-                            function onFlickStarted() { scrollSettleTimer.restart() }
-                            function onMovementStarted() { scrollSettleTimer.restart() }
+                            function onContentYChanged() {
+                                scrollSettleTimer.restart();
+                                selectionHighlight.sync(true);
+                            }
+                            function onMovingChanged() {
+                                if (list.moving || list.flicking || list.dragging) {
+                                    scrollSettleTimer.restart();
+                                    selectionHighlight.sync(true);
+                                }
+                            }
+                            function onFlickingChanged() {
+                                selectionHighlight.sync(true);
+                            }
+                            function onDraggingChanged() {
+                                selectionHighlight.sync(true);
+                            }
+                            function onMovementEnded() {
+                                scrollSettleTimer.restart();
+                                selectionHighlight.sync(true);
+                            }
+                            function onFlickEnded() {
+                                scrollSettleTimer.restart();
+                                selectionHighlight.sync(true);
+                            }
+                            function onWidthChanged() {
+                                selectionHighlight.sync(true);
+                            }
+                            function onHeightChanged() {
+                                selectionHighlight.sync(true);
+                            }
+                            function onCountChanged() {
+                                selectionHighlight.sync(true);
+                            }
+                            function onContentHeightChanged() {
+                                selectionHighlight.sync(true);
+                            }
                         }
+
                         Timer {
                             id: scrollSettleTimer
                             interval: 120
                             repeat: false
+                            onTriggered: {
+                                selectionHighlight.sync(true);
+                                if (selectionHighlight.visibleTarget)
+                                    selectionHighlight.animateY = true;
+                            }
                         }
+
+                        Component.onCompleted: selectionHighlight.sync(true)
                     }
 
                     ListView {

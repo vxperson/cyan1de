@@ -27,7 +27,7 @@ Rectangle {
     // A switch snaps the frame instead of replaying the opening scale/fade on
     // the incoming panel. Fresh opens keep the normal reveal animation.
     property bool instantReveal: false
-    property int hideDelay: (Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast) + 20
+    property int hideDelay: Theme.motionFast + 20
 
     // Keyboard navigation lives here so every popup gets the same Tab/arrow
     // behaviour without each popup owning its own key handling.
@@ -120,16 +120,23 @@ Rectangle {
         }
     }
 
+    // Attached popups flare their fillets along the shared bar edge. Top and
+    // bottom bars need horizontal inset; left/right bars need vertical inset.
     readonly property int glassX: root.attached
-        ? root.filletRadius + root.wrapWidth : 0
-    readonly property int glassY: root.attached ? root.wrapWidth : 0
+        ? (root.attachHorizontal
+            ? root.filletRadius + root.wrapWidth : root.wrapWidth)
+        : 0
+    readonly property int glassY: root.attached
+        ? (root.attachHorizontal
+            ? root.wrapWidth : root.filletRadius + root.wrapWidth)
+        : 0
     readonly property int glassWidth: Math.max(0, root.width - glassX * 2)
     readonly property int glassHeight: Math.max(0, root.height - glassY * 2)
     readonly property int glassRadius: root.attached
         ? Math.max(0, Theme.panelRadius - root.wrapWidth) : Theme.panelRadius
 
     readonly property int enterOffset: Theme.m3Expressive
-        ? 16 : Theme.motionEnterOffset
+        ? 12 : Theme.motionEnterOffset
     readonly property int enterX: root.attachEdge === "left"
         ? -root.enterOffset
         : (root.attachEdge === "right" ? root.enterOffset : 0)
@@ -137,7 +144,7 @@ Rectangle {
         ? -root.enterOffset
         : (root.attachEdge === "bottom" ? root.enterOffset : 0)
     readonly property real enterScale: Theme.m3Expressive
-        ? 0.88 : Theme.motionEnterScale
+        ? 0.94 : Theme.motionEnterScale
 
     radius: root.attached ? 0 : Theme.panelRadius
     color: root.attached ? "transparent" : Theme.popupFill(Theme.surface)
@@ -156,11 +163,11 @@ Rectangle {
         NumberAnimation {
             duration: root.closing
                 ? Theme.motionFast
-                : (Theme.m3Expressive ? Theme.motionSpringSlow : Theme.motionBase)
+                : (Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase)
             easing.type: root.closing
                 ? Easing.OutCubic
                 : (Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic)
-            easing.overshoot: Theme.m3Expressive ? 1.06 : 1.0
+            easing.overshoot: Theme.m3Expressive ? 1.03 : 1.0
         }
     }
 
@@ -440,7 +447,7 @@ Rectangle {
         root.instantReveal = false;
         root.showFocusOutline = false;
         root.z = 1;
-        root.hideDelay = (Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast) + 20;
+        root.hideDelay = Theme.motionFast + 20;
         root.ensureVisible();
         root.reveal = 1;
         root.refreshWallpaper();
@@ -452,7 +459,7 @@ Rectangle {
             return;
         openFocusTimer.stop();
         root.closing = true;
-        root.hideDelay = (Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast) + 20;
+        root.hideDelay = Theme.motionFast + 20;
         root.reveal = 0;
         root.clearKeyboardFocus();
         hideTimer.start();
@@ -539,13 +546,13 @@ Rectangle {
                     root.glassWidth, root.glassHeight)
                 margin: 48
                 pad: 10
-                blur: Theme.glassBlur * 1.4
-                tint: Theme.glassTint * 0.55
+                blur: Theme.glassPaneBlur
+                tint: Theme.glassPaneTint
                 tintColor: Theme.surface
                 lighten: 0
                 grain: 0
-                lift: Theme.glassLift * 0.7
-                strength: Theme.glassStrength
+                lift: Theme.glassPaneLift
+                strength: Theme.glassPaneStrength
                 shadow: root.attached ? 0 : 1
                 dark: !Theme.lightMode
                 fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)

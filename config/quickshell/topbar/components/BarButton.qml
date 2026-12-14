@@ -77,15 +77,15 @@ Item {
     implicitWidth: root.vertical ? 26 : content.implicitWidth + 18
     implicitHeight: 26
     opacity: muted ? 0.55 : 1.0
-    scale: 1 + ((mouse.containsMouse && !root.muted && !root.active)
-            ? (Theme.m3Expressive ? 0.03 : 0.015) : 0)
-        - (Theme.m3Expressive ? 0.055 : 0.03) * root.press
+    scale: 1 + ((mouse.containsMouse && !root.muted && !root.active && !root.press)
+            ? (Theme.m3Expressive ? 0.018 : 0.010) : 0)
+        - (Theme.m3Expressive ? 0.04 : 0.025) * root.press
 
     Behavior on scale {
         NumberAnimation {
-            duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+            duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
             easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-            easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
+            easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
         }
     }
     Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
@@ -112,9 +112,9 @@ Item {
 
         Behavior on spacing {
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionBase
+                duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
                 easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
+                easing.overshoot: Theme.m3Expressive ? 1.03 : 1.0
             }
         }
 
@@ -149,34 +149,38 @@ Item {
                     target: horizontalBadge
                     property: "pop"
                     from: 1
-                    to: Theme.m3Expressive ? 1.28 : 1.12
-                    duration: Theme.m3Expressive ? 120 : 70
+                    to: Theme.m3Expressive ? 1.14 : 1.06
+                    duration: Theme.m3Expressive ? 110 : 60
                     easing.type: Easing.OutCubic
                 }
                 NumberAnimation {
                     target: horizontalBadge
                     property: "pop"
-                    from: Theme.m3Expressive ? 1.28 : 1.12
+                    from: Theme.m3Expressive ? 1.14 : 1.06
                     to: 1
-                    duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+                    duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
                     easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                    easing.overshoot: Theme.m3Expressive ? 1.2 : 1.0
+                    easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
                 }
             }
 
             Behavior on width {
                 NumberAnimation {
-                    duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionBase
+                    duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
                     easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                    easing.overshoot: Theme.m3Expressive ? 1.1 : 1.0
+                    easing.overshoot: Theme.m3Expressive ? 1.03 : 1.0
                 }
             }
-            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.motionFast
+                    easing.type: Easing.OutCubic
+                }
+            }
             Behavior on scale {
                 NumberAnimation {
-                    duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionBase
-                    easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                    easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                    duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+                    easing.type: Easing.OutCubic
                 }
             }
 
@@ -273,18 +277,18 @@ Item {
                 target: verticalBadge
                 property: "pop"
                 from: 1
-                to: Theme.m3Expressive ? 1.28 : 1.12
-                duration: Theme.m3Expressive ? 120 : 70
+                to: Theme.m3Expressive ? 1.14 : 1.06
+                duration: Theme.m3Expressive ? 110 : 60
                 easing.type: Easing.OutCubic
             }
             NumberAnimation {
                 target: verticalBadge
                 property: "pop"
-                from: Theme.m3Expressive ? 1.28 : 1.12
+                from: Theme.m3Expressive ? 1.14 : 1.06
                 to: 1
-                duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
+                duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
                 easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.2 : 1.0
+                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
             }
         }
 
