@@ -8,6 +8,7 @@ PopupWindow {
 
     property var bar
     property Item target
+    property var store: null
     property date viewMonth: new Date()
     property alias popupSurface: surface
 
@@ -15,6 +16,17 @@ PopupWindow {
     readonly property int viewMonthIndex: viewMonth.getMonth()
     readonly property int daysInMonth: new Date(viewYear, viewMonthIndex + 1, 0).getDate()
     readonly property int firstDayOffset: (new Date(viewYear, viewMonthIndex, 1).getDay() + 6) % 7
+    readonly property int weeksInMonth: Math.max(4,
+        Math.ceil((firstDayOffset + daysInMonth) / 7))
+    readonly property int dayCellCount: weeksInMonth * 7
+
+    // Month-change reveal is animated around the grid while the layout stays
+    // anchored in place.
+    property real monthSlide: 0
+    property real monthOpacity: 1
+
+    // Right-hand slot swaps between NotificationHistory and the event editor.
+    property bool eventEditorOpen: false
 
     // Unified layouts connect the calendar to the bar. The extra window size
     // on the shared edge holds the concave corners that curve into the bar.
@@ -54,14 +66,157 @@ PopupWindow {
     }
     function close() { surface.close(); }
 
-    onVisibleChanged: if (!visible) surface.reset()
+    onVisibleChanged: {
+        if (!visible) {
+            if (dateMenu && dateMenu.opened)
+                dateMenu.closeMenu();
+            if (upcomingDropdown && upcomingDropdown.opened)
+                upcomingDropdown.closeMenu();
+            if (popup.eventEditorOpen)
+                popup.closeEventEditor();
+            if (rightSlotViewport)
+                rightSlotViewport.resetImmediately();
+            surface.reset();
+        }
+    }
+
+    function closeDateMenu() {
+        if (dateMenu && dateMenu.opened)
+            dateMenu.closeMenu();
+    }
+
+    function closeUpcomingDropdown() {
+        if (upcomingDropdown && upcomingDropdown.opened)
+            upcomingDropdown.closeMenu();
+    }
+
+    function closeEventEditor() {
+        if (eventEditor)
+            eventEditor.clearFocus();
+        popup.eventEditorOpen = false;
+    }
+
+    function openEventEditorForDate(dateKey, editId) {
+        if (!popup.store)
+            return;
+        if (!editId && !popup.store.parseDateKey(dateKey))
+            return;
+        popup.closeDateMenu();
+        popup.closeUpcomingDropdown();
+        const event = editId ? popup.store.eventById(editId) : null;
+        const targetKey = event ? event.date : dateKey;
+        const targetDate = popup.store.parseDateKey(targetKey);
+        if (targetDate) {
+            const targetMonth = new Date(targetDate.getFullYear(),
+                targetDate.getMonth(), 1);
+            if (targetMonth.getFullYear() !== popup.viewYear
+                || targetMonth.getMonth() !== popup.viewMonthIndex) {
+                const direction = (targetMonth.getFullYear() * 12
+                    + targetMonth.getMonth())
+                    - (popup.viewYear * 12 + popup.viewMonthIndex);
+                popup.viewMonth = targetMonth;
+                popup.animateMonthSwitch(direction > 0 ? 1 : -1);
+            }
+        }
+        popup.eventEditorOpen = true;
+        if (event)
+            eventEditor.openEdit(event.id);
+        else
+            eventEditor.openNew(targetKey);
+    }
+
+    function animateMonthSwitch(direction) {
+        if (Theme.motionOff) {
+            monthSlide = 0;
+            monthOpacity = 1;
+            return;
+        }
+        monthSlide = direction * (Theme.m3Expressive ? 12 : 6);
+        monthOpacity = Theme.m3Expressive ? 0.25 : 0.55;
+        monthSwitchAnim.restart();
+    }
 
     function shiftMonth(delta) {
+        popup.closeDateMenu();
+        popup.closeUpcomingDropdown();
         viewMonth = new Date(viewYear, viewMonthIndex + delta, 1);
+        popup.animateMonthSwitch(delta);
     }
 
     function resetMonth() {
-        viewMonth = new Date(clock.date.getFullYear(), clock.date.getMonth(), 1);
+        popup.closeDateMenu();
+        popup.closeUpcomingDropdown();
+        const next = new Date(clock.date.getFullYear(), clock.date.getMonth(), 1);
+        const changed = next.getFullYear() !== popup.viewYear
+            || next.getMonth() !== popup.viewMonthIndex;
+        viewMonth = next;
+        if (changed && popup.visible)
+            popup.animateMonthSwitch(0);
+    }
+
+    function toggleUpcomingDropdown() {
+        if (!popup.store || !upcomingCard || !upcomingDropdown
+            || !upcomingDropdownOverlay)
+            return;
+        if (upcomingDropdown.opened) {
+            upcomingDropdown.closeMenu();
+            return;
+        }
+        if (upcomingCard.upcomingCount === 0)
+            return;
+        popup.closeDateMenu();
+        const p = upcomingCard.mapToItem(upcomingDropdownOverlay, 0, 0);
+        upcomingDropdown.openFor(p.x, p.y, upcomingCard.width,
+            upcomingCard.height, upcomingDropdownOverlay.width,
+            upcomingDropdownOverlay.height);
+    }
+
+    function formatDateKey(value) {
+        const date = value instanceof Date ? value : new Date(value);
+        if (isNaN(date.getTime()))
+            return "";
+        if (popup.store)
+            return popup.store.dateKeyFromDate(date);
+        const pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        return date.getFullYear() + "-" + pad(date.getMonth() + 1)
+            + "-" + pad(date.getDate());
+    }
+
+    function openDateMenuForDate(dateKey, editId) {
+        if (!popup.store || !dateMenuOverlay || !dayGrid)
+            return;
+        popup.closeUpcomingDropdown();
+        if (editId && String(editId).length > 0) {
+            popup.openEventEditorForDate(dateKey, editId);
+            return;
+        }
+        if (popup.eventEditorOpen)
+            popup.closeEventEditor();
+        const targetDate = popup.store.parseDateKey(dateKey);
+        if (!targetDate)
+            return;
+        const targetMonth = new Date(targetDate.getFullYear(),
+            targetDate.getMonth(), 1);
+        let direction = 0;
+        if (targetMonth.getFullYear() !== popup.viewYear
+            || targetMonth.getMonth() !== popup.viewMonthIndex) {
+            direction = (targetMonth.getFullYear() * 12 + targetMonth.getMonth())
+                - (popup.viewYear * 12 + popup.viewMonthIndex);
+            popup.viewMonth = targetMonth;
+        }
+
+        const offset = (new Date(targetDate.getFullYear(),
+            targetDate.getMonth(), 1).getDay() + 6) % 7;
+        const cellIndex = offset + targetDate.getDate() - 1;
+        const column = cellIndex % 7;
+        const row = Math.floor(cellIndex / 7);
+        const gridOrigin = dayGrid.mapToItem(dateMenuOverlay, 0, 0);
+        const ax = gridOrigin.x + column * 44;
+        const ay = gridOrigin.y + row * 36;
+        if (direction !== 0)
+            popup.animateMonthSwitch(direction > 0 ? 1 : -1);
+        dateMenu.openForKey(dateKey, ax, ay, 42, 34,
+            dateMenuOverlay.width, dateMenuOverlay.height);
     }
 
     Component.onCompleted: resetMonth()
@@ -71,16 +226,41 @@ PopupWindow {
         precision: SystemClock.Minutes
     }
 
+    ParallelAnimation {
+        id: monthSwitchAnim
+
+        NumberAnimation {
+            target: popup
+            property: "monthSlide"
+            to: 0
+            duration: Theme.m3Expressive
+                ? Theme.motionSpringBase : Theme.motionBase
+            easing.type: Theme.m3Expressive
+                ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+        }
+        NumberAnimation {
+            target: popup
+            property: "monthOpacity"
+            to: 1
+            duration: Theme.m3Expressive
+                ? Theme.motionBase : Theme.motionFast
+            easing.type: Easing.OutCubic
+        }
+    }
+
     PopupSurface {
         id: surface
         window: popup
         owner: popup
         anchors.fill: parent
         padding: 18
+        keyboardPassthrough: eventEditor.textFocused
 
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
+            z: 20
 
             ColumnLayout {
                 spacing: 0
@@ -98,6 +278,22 @@ PopupWindow {
                     font.family: Theme.mono
                     font.pixelSize: 11
                     color: Theme.subtext
+                }
+            }
+
+            Item { Layout.fillWidth: true }
+
+            UpcomingEventCard {
+                id: upcomingCard
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                Layout.rightMargin: 5
+                store: popup.store
+                now: clock.date
+                active: popup.visible
+                dropdownOpen: upcomingDropdown.opened
+                onDropdownToggleRequested: popup.toggleUpcomingDropdown()
+                onActivated: function (dateKey, eventId) {
+                    popup.openEventEditorForDate(dateKey, eventId);
                 }
             }
         }
@@ -131,116 +327,44 @@ PopupWindow {
                 Layout.rightMargin: Theme.calendarNotifications ? 14 : 0
                 spacing: 10
 
-                RowLayout {
+                ColumnLayout {
+                    id: calendarBody
+
                     Layout.fillWidth: true
+                    spacing: 10
+                    opacity: popup.monthOpacity
+                    transform: Translate { x: popup.monthSlide }
 
-                    Text {
-                        text: Qt.formatDate(popup.viewMonth, "MMMM yyyy")
-                        font.family: Theme.mono
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
-                        color: Theme.text
-                    }
-
-                    Item { Layout.fillWidth: true }
-
-                    PillButton {
-                        label: "Today"
-                        onClicked: popup.resetMonth()
-                    }
-
-                    Item {
-                        implicitWidth: 28
-                        implicitHeight: 28
-                        property bool keyboardFocused: false
-                        activeFocusOnTab: true
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Theme.controlRadius
-                            color: prevMouse.containsMouse || parent.activeFocus
-                                || parent.keyboardFocused ? Theme.hover : "transparent"
-                            border.width: parent.activeFocus || parent.keyboardFocused ? 1 : 0
-                            border.color: Theme.accentSoft
-
-                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                        }
+                    RowLayout {
+                        Layout.fillWidth: true
 
                         Text {
-                            anchors.centerIn: parent
-                            text: "󰅁"
-                            font.family: Theme.font
-                            font.pixelSize: 14
-                            color: Theme.subtext
+                            text: Qt.formatDate(popup.viewMonth, "MMMM yyyy")
+                            font.family: Theme.mono
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            color: Theme.text
                         }
 
-                        MouseArea {
-                            id: prevMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: popup.shiftMonth(-1)
+                        Item { Layout.fillWidth: true }
+
+                        PillButton {
+                            label: "Today"
+                            onClicked: popup.resetMonth()
                         }
 
-                        function keyboardActivate() { popup.shiftMonth(-1); }
-
-                        Keys.onReturnPressed: {
-                            event.accepted = true;
-                            popup.shiftMonth(-1);
+                        CalendarMonthArrow {
+                            direction: -1
+                            glyph: "󰅁"
+                            onActivated: popup.shiftMonth(-1)
                         }
 
-                        Keys.onSpacePressed: {
-                            event.accepted = true;
-                            popup.shiftMonth(-1);
-                        }
-                    }
-
-                    Item {
-                        implicitWidth: 28
-                        implicitHeight: 28
-                        property bool keyboardFocused: false
-                        activeFocusOnTab: true
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Theme.controlRadius
-                            color: nextMouse.containsMouse || parent.activeFocus
-                                || parent.keyboardFocused ? Theme.hover : "transparent"
-                            border.width: parent.activeFocus || parent.keyboardFocused ? 1 : 0
-                            border.color: Theme.accentSoft
-
-                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰅂"
-                            font.family: Theme.font
-                            font.pixelSize: 14
-                            color: Theme.subtext
-                        }
-
-                        MouseArea {
-                            id: nextMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: popup.shiftMonth(1)
-                        }
-
-                        function keyboardActivate() { popup.shiftMonth(1); }
-
-                        Keys.onReturnPressed: {
-                            event.accepted = true;
-                            popup.shiftMonth(1);
-                        }
-
-                        Keys.onSpacePressed: {
-                            event.accepted = true;
-                            popup.shiftMonth(1);
+                        CalendarMonthArrow {
+                            direction: 1
+                            glyph: "󰅂"
+                            onActivated: popup.shiftMonth(1)
                         }
                     }
-                }
 
                 Row {
                     spacing: 2
@@ -262,42 +386,98 @@ PopupWindow {
                 }
 
                 Grid {
+                    id: dayGrid
                     columns: 7
                     spacing: 2
 
                     Repeater {
-                        model: 42
+                        id: dayRepeater
+                        model: popup.dayCellCount
 
                         Item {
                             id: dayCell
                             required property int index
 
                             readonly property int day: index - popup.firstDayOffset + 1
-                            readonly property bool inMonth: day >= 1 && day <= popup.daysInMonth
-                            readonly property bool isToday: inMonth
-                                && day === clock.date.getDate()
+                            readonly property bool hasDay: day >= 1
+                                && day <= popup.daysInMonth
+                            readonly property date cellDate: new Date(popup.viewYear,
+                                popup.viewMonthIndex, dayCell.day)
+                            readonly property string dateKey: dayCell.hasDay
+                                ? popup.formatDateKey(dayCell.cellDate) : ""
+                            readonly property bool isToday: dayCell.hasDay
+                                && dayCell.day === clock.date.getDate()
                                 && popup.viewMonthIndex === clock.date.getMonth()
                                 && popup.viewYear === clock.date.getFullYear()
+                            readonly property int storeRevision: popup.store
+                                ? popup.store.revision : 0
+                            readonly property int themeRevision: (Theme.m3Expressive ? 1 : 0)
+                                + (Theme.lightMode ? 2 : 0)
+                            readonly property var dayEvents: {
+                                const revision = dayCell.storeRevision;
+                                if (!popup.store || !dayCell.hasDay)
+                                    return [];
+                                return popup.store.eventsForDate(dayCell.dateKey);
+                            }
+                            readonly property var dayMark: {
+                                const revision = dayCell.storeRevision;
+                                if (!popup.store || !dayCell.hasDay)
+                                    return null;
+                                return popup.store.markForDate(dayCell.dateKey);
+                            }
+                            readonly property bool hasMark: dayCell.dayMark !== null
+                            readonly property bool hasEvents: dayCell.dayEvents.length > 0
+                            readonly property color markerColor: {
+                                const revision = dayCell.storeRevision;
+                                const themeTick = dayCell.themeRevision;
+                                if (!popup.store || !dayCell.dayMark)
+                                    return Theme.accent;
+                                return popup.store.resolveColor(dayCell.dayMark.color);
+                            }
+                            readonly property var dotColors: {
+                                const revision = dayCell.storeRevision;
+                                const themeTick = dayCell.themeRevision;
+                                if (!popup.store)
+                                    return [];
+                                const list = dayCell.dayEvents;
+                                const out = [];
+                                for (let i = 0; i < list.length && i < 3; i++)
+                                    out.push(popup.store.resolveColor(list[i].color));
+                                return out;
+                            }
 
                             width: 42
                             height: 34
 
                             Rectangle {
+                                visible: dayCell.hasDay
                                 anchors.centerIn: parent
                                 width: 32
                                 height: 28
                                 radius: Theme.controlRadius
                                 color: dayCell.isToday
                                     ? Theme.active
-                                    : (dayMouse.containsMouse ? Theme.hover : "transparent")
-                                border.width: dayCell.isToday ? 1 : 0
-                                border.color: Theme.accent
+                                    : (dayMouse.containsMouse
+                                        ? Theme.hover
+                                        : (dayCell.hasMark
+                                            ? Theme.withAlpha(dayCell.markerColor, 0.14)
+                                            : "transparent"))
+                                border.width: dayCell.isToday ? 1.4
+                                    : (dayCell.hasMark ? 1.4 : 0)
+                                border.color: dayCell.isToday
+                                    ? (dayCell.hasMark
+                                        ? dayCell.markerColor : Theme.accent)
+                                    : (dayCell.hasMark
+                                        ? dayCell.markerColor : "transparent")
                                 scale: dayCell.isToday
                                     ? 1.06 : (dayMouse.containsMouse ? 1.03 : 1)
 
                                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                                 Behavior on border.width {
                                     NumberAnimation { duration: Theme.motionFast }
+                                }
+                                Behavior on border.color {
+                                    ColorAnimation { duration: Theme.motionFast }
                                 }
                                 Behavior on scale {
                                     NumberAnimation {
@@ -308,8 +488,8 @@ PopupWindow {
                             }
 
                             Text {
+                                visible: dayCell.hasDay
                                 anchors.centerIn: parent
-                                visible: dayCell.inMonth
                                 text: dayCell.day
                                 font.family: Theme.mono
                                 font.pixelSize: 12
@@ -320,49 +500,276 @@ PopupWindow {
                                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                             }
 
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 1
+                                spacing: 2
+                                visible: dayCell.hasEvents
+
+                                Repeater {
+                                    model: dayCell.dotColors
+
+                                    Rectangle {
+                                        required property var modelData
+
+                                        width: 4
+                                        height: 4
+                                        radius: 2
+                                        color: modelData
+                                    }
+                                }
+                            }
+
                             MouseArea {
                                 id: dayMouse
                                 anchors.fill: parent
-                                acceptedButtons: Qt.NoButton
-                                hoverEnabled: dayCell.inMonth
-                                cursorShape: dayCell.inMonth
+                                acceptedButtons: Qt.LeftButton
+                                enabled: dayCell.hasDay
+                                hoverEnabled: dayCell.hasDay
+                                cursorShape: dayCell.hasDay
                                     ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: popup.openDateMenuForDate(dayCell.dateKey, "")
                             }
                         }
                     }
                 }
+            }
             }
 
             Rectangle {
                 Layout.preferredWidth: 1
                 Layout.fillHeight: true
                 color: Theme.border
-                visible: Theme.calendarNotifications
+                visible: Theme.calendarNotifications || popup.eventEditorOpen
             }
 
-            // The notifications card is centred in the remaining column
-            // between the divider and the popup edge, giving equal visual
-            // margins on both sides instead of hugging the divider.
+            // Notifications and the event editor share one clipped viewport.
+            // Both panes rest at the exact horizontal/vertical center of the
+            // right-hand slot; the slide is a transient offset that resets to 0
+            // once the swap finishes.
             Item {
+                id: rightSlotViewport
+
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.alignment: Qt.AlignTop
-                Layout.preferredHeight: history.implicitHeight
-                visible: Theme.calendarNotifications
+                Layout.preferredHeight: Math.max(history.implicitHeight,
+                    eventEditor.implicitHeight)
+                visible: Theme.calendarNotifications || popup.eventEditorOpen
+                clip: true
 
-                NotificationHistory {
-                    id: history
-                    active: popup.visible
-                    anchors.top: parent.top
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    // The Flickable's content area is inset by the popup
-                    // padding; shift by half that inset so the card is truly
-                    // centered between the divider and the popup's outer edge.
-                    anchors.horizontalCenterOffset: Theme.calendarNotificationsSide === "left"
-                        ? -surface.contentPadX / 2 : surface.contentPadX / 2
-                    width: Math.min(280, parent.width)
-                    height: implicitHeight
+                property bool showingEditor: popup.eventEditorOpen
+                property bool notificationVisible: Theme.calendarNotifications
+                property bool editorVisible: false
+                property bool swapping: false
+                property real notificationOffset: 0
+                property real editorOffset: 0
+                property real notificationOpacity: 1
+                property real editorOpacity: 0
+
+                readonly property real paneWidth: Math.min(280, width)
+                readonly property real paneX: Math.max(0, (width - paneWidth) / 2)
+                readonly property real notificationHeight: history.implicitHeight
+                readonly property real editorHeight: Math.max(eventEditor.implicitHeight, 1)
+                readonly property real notificationY: Math.max(0,
+                    (height - notificationHeight) / 2)
+                readonly property real editorY: Math.max(0,
+                    (height - editorHeight) / 2)
+                readonly property int swapDuration: Theme.motionOff ? 1
+                    : (Theme.m3Expressive
+                        ? Theme.motionSpringBase : Theme.motionBase)
+                readonly property int fadeDuration: Theme.motionOff ? 1
+                    : (Theme.m3Expressive
+                        ? Theme.motionBase : Theme.motionFast)
+
+                function stopAnimations() {
+                    openSwapAnim.stop();
+                    closeSwapAnim.stop();
+                }
+
+                function resetImmediately() {
+                    rightSlotViewport.stopAnimations();
+                    rightSlotViewport.swapping = false;
+                    rightSlotViewport.notificationOffset = 0;
+                    rightSlotViewport.editorOffset = 0;
+                    rightSlotViewport.notificationOpacity = rightSlotViewport.showingEditor ? 0 : 1;
+                    rightSlotViewport.editorOpacity = rightSlotViewport.showingEditor ? 1 : 0;
+                    rightSlotViewport.notificationVisible = Theme.calendarNotifications
+                        && !rightSlotViewport.showingEditor;
+                    rightSlotViewport.editorVisible = rightSlotViewport.showingEditor;
+                }
+
+                function runSwap(animate) {
+                    rightSlotViewport.stopAnimations();
+                    if (!animate || Theme.motionOff) {
+                        rightSlotViewport.resetImmediately();
+                        return;
+                    }
+                    rightSlotViewport.notificationVisible = true;
+                    rightSlotViewport.editorVisible = true;
+                    rightSlotViewport.swapping = true;
+                    if (rightSlotViewport.showingEditor) {
+                        rightSlotViewport.notificationOffset = 0;
+                        rightSlotViewport.editorOffset = rightSlotViewport.paneWidth;
+                        rightSlotViewport.notificationOpacity = 1;
+                        rightSlotViewport.editorOpacity = 0;
+                        openSwapAnim.restart();
+                    } else {
+                        rightSlotViewport.notificationOffset = -rightSlotViewport.paneWidth;
+                        rightSlotViewport.editorOffset = 0;
+                        rightSlotViewport.notificationOpacity = 0;
+                        rightSlotViewport.editorOpacity = 1;
+                        closeSwapAnim.restart();
+                    }
+                }
+
+                function finishSwap() {
+                    rightSlotViewport.swapping = false;
+                    if (rightSlotViewport.showingEditor) {
+                        rightSlotViewport.notificationVisible = false;
+                        rightSlotViewport.notificationOffset = 0;
+                        rightSlotViewport.notificationOpacity = 0;
+                        rightSlotViewport.editorOffset = 0;
+                        rightSlotViewport.editorOpacity = 1;
+                    } else {
+                        rightSlotViewport.editorVisible = false;
+                        rightSlotViewport.editorOffset = 0;
+                        rightSlotViewport.editorOpacity = 0;
+                        rightSlotViewport.notificationVisible = Theme.calendarNotifications;
+                        rightSlotViewport.notificationOffset = 0;
+                        rightSlotViewport.notificationOpacity = Theme.calendarNotifications ? 1 : 0;
+                    }
+                }
+
+                onShowingEditorChanged: rightSlotViewport.runSwap(true)
+                onWidthChanged: if (!rightSlotViewport.swapping) rightSlotViewport.resetImmediately()
+                Component.onCompleted: rightSlotViewport.resetImmediately()
+
+                ParallelAnimation {
+                    id: openSwapAnim
+
+                    NumberAnimation {
+                        target: rightSlotViewport
+                        property: "notificationOffset"
+                        to: -rightSlotViewport.paneWidth
+                        duration: rightSlotViewport.swapDuration
+                        easing.type: Theme.m3Expressive
+                            ? Theme.springEasing : Easing.OutCubic
+                        easing.overshoot: Theme.m3Expressive ? 1.015 : 1.0
+                    }
+                    NumberAnimation {
+                        target: rightSlotViewport
+                        property: "editorOffset"
+                        to: 0
+                        duration: rightSlotViewport.swapDuration
+                        easing.type: Theme.m3Expressive
+                            ? Theme.springEasing : Easing.OutCubic
+                        easing.overshoot: Theme.m3Expressive ? 1.015 : 1.0
+                    }
+                    NumberAnimation {
+                        target: rightSlotViewport
+                        property: "notificationOpacity"
+                        to: 0
+                        duration: rightSlotViewport.fadeDuration
+                        easing.type: Easing.OutCubic
+                    }
+                    NumberAnimation {
+                        target: rightSlotViewport
+                        property: "editorOpacity"
+                        to: 1
+                        duration: rightSlotViewport.fadeDuration
+                        easing.type: Easing.OutCubic
+                    }
+                    onFinished: rightSlotViewport.finishSwap()
+                }
+
+                ParallelAnimation {
+                    id: closeSwapAnim
+
+                    NumberAnimation {
+                        target: rightSlotViewport
+                        property: "notificationOffset"
+                        to: 0
+                        duration: rightSlotViewport.swapDuration
+                        easing.type: Theme.m3Expressive
+                            ? Theme.springEasing : Easing.OutCubic
+                        easing.overshoot: Theme.m3Expressive ? 1.015 : 1.0
+                    }
+                    NumberAnimation {
+                        target: rightSlotViewport
+                        property: "editorOffset"
+                        to: rightSlotViewport.paneWidth
+                        duration: rightSlotViewport.swapDuration
+                        easing.type: Theme.m3Expressive
+                            ? Theme.springEasing : Easing.OutCubic
+                        easing.overshoot: Theme.m3Expressive ? 1.015 : 1.0
+                    }
+                    NumberAnimation {
+                        target: rightSlotViewport
+                        property: "notificationOpacity"
+                        to: Theme.calendarNotifications ? 1 : 0
+                        duration: rightSlotViewport.fadeDuration
+                        easing.type: Easing.OutCubic
+                    }
+                    NumberAnimation {
+                        target: rightSlotViewport
+                        property: "editorOpacity"
+                        to: 0
+                        duration: rightSlotViewport.fadeDuration
+                        easing.type: Easing.OutCubic
+                    }
+                    onFinished: rightSlotViewport.finishSwap()
+                }
+
+                Item {
+                    id: notificationPane
+
+                    x: rightSlotViewport.paneX + rightSlotViewport.notificationOffset
+                    y: rightSlotViewport.notificationY
+                    width: rightSlotViewport.paneWidth
+                    height: rightSlotViewport.notificationHeight
                     visible: Theme.calendarNotifications
+                        && rightSlotViewport.notificationVisible
+                    enabled: Theme.calendarNotifications
+                        && rightSlotViewport.notificationVisible
+                        && !rightSlotViewport.swapping
+                        && !popup.eventEditorOpen
+                        && rightSlotViewport.notificationOffset === 0
+                    opacity: rightSlotViewport.notificationOpacity
+
+                    NotificationHistory {
+                        id: history
+                        active: popup.visible
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        height: implicitHeight
+                        visible: Theme.calendarNotifications
+                    }
+                }
+
+                Item {
+                    id: eventEditorPane
+
+                    x: rightSlotViewport.paneX + rightSlotViewport.editorOffset
+                    y: rightSlotViewport.editorY
+                    width: rightSlotViewport.paneWidth
+                    height: rightSlotViewport.editorHeight
+                    visible: rightSlotViewport.editorVisible
+                    enabled: rightSlotViewport.editorVisible
+                        && !rightSlotViewport.swapping
+                        && popup.eventEditorOpen
+                        && rightSlotViewport.editorOffset === 0
+                    opacity: rightSlotViewport.editorOpacity
+
+                    CalendarEventEditor {
+                        id: eventEditor
+                        width: parent.width
+                        store: popup.store
+                        onCancelRequested: popup.closeEventEditor()
+                        onSaved: popup.closeEventEditor()
+                    }
                 }
             }
         }
@@ -373,6 +780,57 @@ PopupWindow {
             implicitHeight: Theme.calendarMedia
                 && Theme.calendarMediaPosition !== "top"
                 ? mediaControls.implicitHeight : 0
+        }
+    }
+
+    Item {
+        id: dateMenuOverlay
+        parent: surface
+        anchors.fill: parent
+        z: 60
+        visible: dateMenu.opened || dateMenu.opacity > 0.001
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            enabled: dateMenu.opened
+            onClicked: dateMenu.closeMenu()
+        }
+
+        CalendarDateMenu {
+            id: dateMenu
+            store: popup.store
+            onNewEventRequested: function (dateKey) {
+                popup.openEventEditorForDate(dateKey, "");
+            }
+            onEditEventRequested: function (dateKey, eventId) {
+                popup.openEventEditorForDate(dateKey, eventId);
+            }
+        }
+    }
+
+    Item {
+        id: upcomingDropdownOverlay
+        parent: surface
+        anchors.fill: parent
+        z: 58
+        visible: upcomingDropdown.opened || upcomingDropdown.opacity > 0.001
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            enabled: upcomingDropdown.opened
+            onClicked: upcomingDropdown.closeMenu()
+        }
+
+        UpcomingEventDropdown {
+            id: upcomingDropdown
+            store: popup.store
+            now: clock.date
+            onActivated: function (dateKey, eventId) {
+                upcomingDropdown.closeMenu();
+                popup.openEventEditorForDate(dateKey, eventId);
+            }
         }
     }
 

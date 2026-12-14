@@ -5,6 +5,9 @@ Rectangle {
 
     property bool checked: false
     property bool keyboardFocused: false
+    // When checked is bound to external state, emitters can leave the binding
+    // intact and let the bound state drive the visual toggle.
+    property bool autoToggle: true
 
     activeFocusOnTab: true
 
@@ -76,19 +79,22 @@ Rectangle {
         }
     }
 
+    function trigger() {
+        const next = !root.checked;
+        if (root.autoToggle)
+            root.checked = next;
+        root.toggled(next);
+    }
+
     MouseArea {
         id: toggleArea
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            root.checked = !root.checked;
-            root.toggled(root.checked);
-        }
+        onClicked: root.trigger()
     }
 
     function keyboardActivate() {
-        root.checked = !root.checked;
-        root.toggled(root.checked);
+        root.trigger();
     }
 
     Keys.onReturnPressed: {

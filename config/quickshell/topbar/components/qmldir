@@ -42,3 +42,9 @@ singleton TrayMenuState 1.0 TrayMenuState.qml
 VolumePopup 1.0 VolumePopup.qml
 Workspaces 1.0 Workspaces.qml
 WrapFrame 1.0 WrapFrame.qml
+CalendarDateMenu 1.0 CalendarDateMenu.qml
+CalendarStore 1.0 CalendarStore.qml
+UpcomingEventCard 1.0 UpcomingEventCard.qml
+CalendarMonthArrow 1.0 CalendarMonthArrow.qml
+UpcomingEventDropdown 1.0 UpcomingEventDropdown.qml
+CalendarEventEditor 1.0 CalendarEventEditor.qml

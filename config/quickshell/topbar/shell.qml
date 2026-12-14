@@ -14,6 +14,10 @@ ShellRoot {
     readonly property string discordPresenceScript: (Quickshell.env("HOME") || "")
         + "/.config/quickshell/discord/game-presence.py"
 
+    // Persistent calendar events/marks and the notification scheduler live
+    // once for the whole shell so they survive popup closure.
+    CalendarStore { id: calendarEvents }
+
     // Global cursor position from Hyprland, used only by the island layout's
     // edge-reveal behaviour. -1 means unknown, which keeps the bar visible.
     property int cursorX: -1
@@ -292,6 +296,7 @@ ShellRoot {
         Bar {
             property var modelData
             shellRoot: root
+            calendarStore: calendarEvents
             screen: modelData
             cursorX: root.cursorX
             cursorY: root.cursorY

@@ -16,6 +16,7 @@ PanelWindow {
 
     property var modelData
     property var shellRoot: null
+    property var calendarStore: null
     property var activePopup: null
     property bool switchingPopup: false
 
@@ -2343,6 +2344,7 @@ PanelWindow {
         id: calendarPopup
         bar: bar
         target: bar.elementButton("clock")
+        store: bar.calendarStore
     }
 
     // ---- Active action pill ------------------------------------------
