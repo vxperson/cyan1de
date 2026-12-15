@@ -5,7 +5,7 @@ if qs ipc -c settings call settings toggle >/dev/null 2>&1; then
     exit 0
 fi
 
-qs -c settings -d >/dev/null 2>&1
+env QSG_RENDER_LOOP=threaded qs -c settings -d >/dev/null 2>&1
 
 # Wait for the IPC socket instead of sleeping a fixed half second.
 for _ in 1 2 3 4 5 6 7 8 9 10; do

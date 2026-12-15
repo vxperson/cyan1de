@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import "shared"
 
 Rectangle {
     id: root
@@ -17,7 +18,9 @@ Rectangle {
 
     implicitWidth: label.implicitWidth + 26
     implicitHeight: 30
-    radius: Theme.controlRadius
+    radius: Theme.m3Expressive
+        ? (mouse.containsPress ? 10 : (mouse.containsMouse ? height / 2 : 16))
+        : Theme.controlRadius
     color: primary
         ? (Theme.m3Expressive
             ? (mouse.containsMouse ? Qt.lighter(Theme.primary, 1.10) : Theme.primary)
@@ -35,18 +38,29 @@ Rectangle {
             ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
             : (danger ? Theme.withAlpha(Theme.error, 0.45)
                 : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)))
-    scale: 1 - (Theme.m3Expressive ? 0.05 : 0.025) * root.press
+    scale: root.press > 0.5
+        ? Theme.m3ePressScale
+        : (mouse.containsMouse && Theme.m3Expressive ? Theme.m3eHoverScale : 1)
     opacity: 1 - 0.06 * root.press
 
+    Behavior on radius {
+        enabled: Theme.m3Expressive && !Theme.motionOff
+        NumberAnimation {
+            duration: Theme.m3eMorphDuration
+            easing.type: Theme.springEasing
+            easing.overshoot: Theme.m3eMorphOvershoot
+        }
+    }
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
     Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
     Behavior on scale {
-        NumberAnimation {
-            duration: Theme.m3Expressive
-                ? Theme.motionSpringFast : Theme.motionFast
-            easing.type: Theme.m3Expressive
-                ? Theme.springEasing : Easing.OutCubic
+        enabled: !Theme.motionOff
+        SpringAnimation {
+            spring: Theme.m3eSpring
+            damping: Theme.m3eDamping
+            mass: Theme.m3eMass
+            epsilon: Theme.m3eEpsilon
         }
     }
 
@@ -78,8 +92,6 @@ Rectangle {
                 ? (Theme.m3Expressive ? Theme.onPrimary : Theme.bg)
                 : (root.danger ? Theme.red : Theme.text)
             anchors.verticalCenter: parent.verticalCenter
-
-            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
     }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "shared"
 
 // Compact status chip used inside the action status cluster before Bluetooth.
 // While recording it is red with a timer and click-to-stop; in replay mode it
@@ -33,7 +34,8 @@ Item {
     implicitWidth: root.vertical ? 26 : 62
     implicitHeight: root.vertical ? 48 : 26
     opacity: visible ? 1 : 0
-    scale: mouse.containsPress && !root.replayMode ? 0.94
+    scale: mouse.containsPress && !root.replayMode
+        ? Theme.m3ePressScale
         : (visible ? 1 : (Theme.m3Expressive ? 0.86 : 0.92))
 
     Behavior on opacity {
@@ -44,19 +46,28 @@ Item {
     }
     Behavior on scale {
         NumberAnimation {
-            duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+            duration: Theme.m3Expressive ? Theme.m3eSpringFast : Theme.motionFast
             easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-            easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+            easing.overshoot: Theme.m3eOvershootBounce
         }
     }
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.controlRadiusFor(width, height)
+        radius: Theme.m3Expressive && mouse.containsPress ? 16
+            : Theme.controlRadiusFor(width, height)
         color: root.replayMode
             ? root.chipColor
             : (mouse.containsMouse ? "#f06a6a" : root.chipColor)
 
+        Behavior on radius {
+            enabled: Theme.m3Expressive && !Theme.motionOff
+            NumberAnimation {
+                duration: Theme.m3eMorphDuration
+                easing.type: Theme.springEasing
+                easing.overshoot: Theme.m3eMorphOvershoot
+            }
+        }
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
     }
 
@@ -82,13 +93,16 @@ Item {
             }
         }
 
-        Text {
+        M3AnimatedText {
             anchors.verticalCenter: parent.verticalCenter
             text: root.timeText
             font.family: Theme.mono
             font.pixelSize: 11
             font.weight: Font.DemiBold
             color: "#ffffff"
+            m3Expressive: Theme.m3Expressive
+            reducedMotion: Theme.reducedMotion
+            performanceMode: Theme.performanceMode
         }
     }
 

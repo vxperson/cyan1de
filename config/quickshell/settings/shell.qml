@@ -14,16 +14,6 @@ import "shared"
 ShellRoot {
     id: root
 
-    // Theme singletons cannot run their own Timer on Quickshell 0.3.2, so
-    // reload settings.json from the shell root. This also applies the liquid
-    // glass toggle to panels that are already running.
-    Timer {
-        interval: 250
-        repeat: true
-        running: true
-        onTriggered: Theme.reload()
-    }
-
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string settingsPath: home + "/.config/quickshell/settings.json"
     readonly property string hyprDir: home + "/.config/hypr/hyprland"
@@ -38,9 +28,20 @@ ShellRoot {
     property Item dragOverlayHost: null
     property int page: 0
     property int renderedPage: 0
-    property bool previousWasBarPage: false
-    property bool pageSwapSnap: false
-    property bool navSwapping: false
+    property int pageDirection: 1
+    property int loadedPageMask: 0
+    property int outgoingPageIndex: -1
+    property bool outgoingPageActive: false
+    readonly property real pageSlideDistance: 22
+    readonly property bool pageMotionOn: root.shown
+        && Theme.m3Expressive && !Theme.motionOff
+    readonly property var currentPageLoader: {
+        if (!root.shown)
+            return null;
+        if (root.searchActive)
+            return searchPageLoader;
+        return pageLoaderRepeater.itemAt(root.renderedPage);
+    }
     property string appearanceSection: "panel"
     readonly property var appearanceSections: [
         { label: "Panel", value: "panel" },
@@ -223,6 +224,7 @@ ShellRoot {
         add("Glass strength", 2, "", "quickshell glass refraction liquid amount");
         add("Glass blur", 2, "", "quickshell glass background radius");
         add("Glass tint", 2, "", "quickshell glass colour opacity");
+        add("Spotify edge waves", 2, "", "spotify m3 expressive edge ribbon waves audio");
 
         // Input
         add("Layout", 3, "Keyboard", "keyboard xkb us");
@@ -382,6 +384,8 @@ ShellRoot {
     // the layout reflow into that tiny surface is what pushed rows off screen.
     readonly property real settingsBaseWidth: 1100
     readonly property real settingsBaseHeight: 720
+    // Bounded viewport height for pages that own a virtualized ListView.
+    readonly property real pageViewportHeight: Math.max(260, scroller ? scroller.height - 32 : 480)
 
     // Sliding sidebar highlight, driven by the same rect-sync pattern as the
     // top bar's action indicator.
@@ -404,18 +408,16 @@ ShellRoot {
             root.navHighlightAnimate = false;
             return;
         }
-
-        if (!root.navHighlightVisible) {
-            // First layout snaps into place; later page changes slide.
+        const wasVisible = root.navHighlightVisible;
+        root.navHighlightRect = rect;
+        root.navHighlightVisible = true;
+        if (!wasVisible) {
+            // First layout snaps into place; later tab changes glide.
             root.navHighlightAnimate = false;
-            root.navHighlightRect = rect;
-            root.navHighlightVisible = true;
             Qt.callLater(function () {
                 if (root.navHighlightVisible)
                     root.navHighlightAnimate = true;
             });
-        } else {
-            root.navHighlightRect = rect;
         }
     }
 
@@ -441,24 +443,30 @@ ShellRoot {
         target: root
 
         function onPageChanged() {
-            // Cross-fade the outgoing page into the incoming one so the
-            // content area never empties out mid-swap.
-            previousWasBarPage = renderedPage === 0;
-
-            navSwapping = true;
-            navSwapTimer.restart();
-
-            pageSwapSnap = true;
-            previousPageLoader.sourceComponent = pageLoader.sourceComponent;
-            previousPageLoader.opacity = 1;
+            // Keep visited pages in a cached Loader pool. Only the outgoing
+            // and incoming Loaders are visible during the short M3E swap; all
+            // other cached tabs stay dormant, and the outgoing Loader is
+            // hidden as soon as its fade finishes.
+            const previous = root.renderedPage;
+            if (root.pageMotionOn && previous !== page) {
+                root.outgoingPageIndex = previous;
+                root.outgoingPageActive = true;
+                outgoingTimer.restart();
+            } else {
+                root.outgoingPageIndex = -1;
+                root.outgoingPageActive = false;
+                outgoingTimer.stop();
+            }
             renderedPage = page;
-            pageLoader.opacity = 0;
-            pageSwapSnap = false;
-
-            pageLoader.opacity = 1;
-            previousPageLoader.opacity = 0;
+            root.markPageLoaded(page);
             scroller.contentItem.contentY = 0;
-            pageFadeTimer.restart();
+            // Hidden pages keep their delegates cached; drop focus from any
+            // text field they own so TypingFeedback's caret blink cannot keep
+            // painting on an inactive tab.
+            const focusItem = window ? window.activeFocusItem : null;
+            if (focusItem && focusItem !== window
+                    && typeof focusItem.cursorPosition === "number")
+                focusItem.focus = false;
             root.syncNavHighlight();
         }
 
@@ -474,6 +482,10 @@ ShellRoot {
     property bool fontCustom: false
     property var fontFamilies: ["JetBrainsMono Nerd Font", "Noto Sans"]
     property bool fontsLoaded: false
+    property bool wallpapersScanned: false
+    property bool cursorsScanned: false
+    property bool monitorsScanned: false
+    property string gtkAppliedKey: ""
     property string fontGoogleSans: ""
     property string fontM3Fallback: "Noto Sans"
     property string fontStatus: ""
@@ -671,6 +683,7 @@ ShellRoot {
     property int glassBlur: 14
     property int glassTint: 28
     property bool glassCaptured: false
+    property bool spotifyEdgeWaves: true
 
     // Animations (hyprland/animations.lua is generated on Apply)
     // "auto" follows the active UI style (M3 Expressive -> Spring Pop,
@@ -1296,7 +1309,8 @@ ShellRoot {
                 glass: false,
                 glassStrength: 100,
                 glassBlur: 14,
-                glassTint: 28
+                glassTint: 28,
+                spotifyEdgeWaves: true
             },
             idle: {
                 enabled: true,
@@ -1605,6 +1619,7 @@ ShellRoot {
             asInt(fx.glassBlur, d.effects.glassBlur)));
         glassTint = Math.max(0, Math.min(80,
             asInt(fx.glassTint, d.effects.glassTint)));
+        spotifyEdgeWaves = asBool(fx.spotifyEdgeWaves, d.effects.spotifyEdgeWaves);
 
         animPreset = (typeof h.animPreset === "string"
             && animPresetOptions.indexOf(h.animPreset) >= 0)
@@ -1756,7 +1771,8 @@ ShellRoot {
                 glass: glassEnabled,
                 glassStrength: glassStrength,
                 glassBlur: glassBlur,
-                glassTint: glassTint
+                glassTint: glassTint,
+                spotifyEdgeWaves: spotifyEdgeWaves
             },
             idle: {
                 enabled: idleEnabled,
@@ -1812,7 +1828,9 @@ ShellRoot {
     }
 
     function saveSettings() {
-        settingsWriter.setText(JSON.stringify(buildSettings(), null, 2) + "\n");
+        const text = JSON.stringify(buildSettings(), null, 2) + "\n";
+        settingsWriter.setText(text);
+        Theme.reload(text);
     }
 
     function queueSave() {
@@ -1931,7 +1949,12 @@ ShellRoot {
     }
 
     function applyGtkTheme(mode) {
-        Quickshell.execDetached([root.gtkAccentHelper, barAccent, mode]);
+        const nextMode = mode === "light" ? "light" : "dark";
+        const key = String(barAccent) + "|" + nextMode;
+        if (key === root.gtkAppliedKey)
+            return;
+        root.gtkAppliedKey = key;
+        Quickshell.execDetached([root.gtkAccentHelper, barAccent, nextMode]);
     }
 
     function reloadAutostart() {
@@ -2017,7 +2040,9 @@ ShellRoot {
             root.fontFamily = root.presetFontFor(root.uiStyle);
     }
 
-    function refreshFonts() {
+    function refreshFonts(force) {
+        if (!force && root.fontsLoaded)
+            return;
         if (fontListProc.running) {
             root.fontListQueued = true;
             return;
@@ -2175,7 +2200,7 @@ ShellRoot {
         root.fontProvisionForStyle = false;
         root.fontProvisionBusy = false;
         root.fontBusy = root.fontApplyRunning;
-        root.refreshFonts();
+        root.refreshFonts(true);
         if (data && data.ok) {
             const family = String(data.family || "Google Sans");
             root.fontGoogleSans = family;
@@ -2255,7 +2280,7 @@ ShellRoot {
             return;
         }
         const family = String(data.family || "");
-        root.refreshFonts();
+        root.refreshFonts(true);
         if (family.length === 0) {
             root.showFontStatus("Font imported, but no family name was found",
                 Theme.yellow);
@@ -2275,8 +2300,8 @@ ShellRoot {
         fontFileDialog.open();
     }
 
-    function isCursorEnvKey(key) {
-        return ["XCURSOR_THEME", "HYPRCURSOR_THEME",
+    function isManagedEnvKey(key) {
+        return ["QSG_RENDER_LOOP", "XCURSOR_THEME", "HYPRCURSOR_THEME",
             "XCURSOR_SIZE", "HYPRCURSOR_SIZE"].indexOf(key) >= 0;
     }
 
@@ -2626,15 +2651,17 @@ ShellRoot {
         reloadFile(alacrittyFile);
 
         let parsed = null;
+        let rawSettings = "";
         try {
-            const raw = settingsFile.text();
-            if (raw && raw.trim().length > 0)
-                parsed = JSON.parse(raw);
+            rawSettings = settingsFile.text();
+            if (rawSettings && rawSettings.trim().length > 0)
+                parsed = JSON.parse(rawSettings);
         } catch (e) {
             console.log("settings: unable to read settings.json:", e);
         }
         applySettings(parsed || defaults());
         settingsLoaded = true;
+        Theme.reload(rawSettings);
         if (parsed && parsed.bar && Number(parsed.bar.calendarWidth) < 700)
             root.saveSettings();
         parseAutostart();
@@ -2649,24 +2676,32 @@ ShellRoot {
         alacrittyText = alacrittyFile.text() || "";
         parseInput();
         parsePrograms();
-        detectMonitors();
+        detectMonitors(false);
         parseKeybindings();
         parseRules();
 
-        scanWallpapers();
-        scanCursors();
-        root.refreshFonts();
+        scanWallpapers(false);
+        scanCursors(false);
+        root.refreshFonts(false);
         root.fontDragActive = false;
         status = statusIdle;
         statusColor = Theme.dim;
     }
 
-    function scanWallpapers() {
-        wallpaperScan.running = true;
+    function scanWallpapers(force) {
+        if (!force && root.wallpapersScanned)
+            return;
+        root.wallpapersScanned = true;
+        if (!wallpaperScan.running)
+            wallpaperScan.running = true;
     }
 
-    function scanCursors() {
-        cursorScan.running = true;
+    function scanCursors(force) {
+        if (!force && root.cursorsScanned)
+            return;
+        root.cursorsScanned = true;
+        if (!cursorScan.running)
+            cursorScan.running = true;
     }
 
     function escLua(s) {
@@ -2700,7 +2735,7 @@ ShellRoot {
         let m;
         while ((m = re.exec(t)) !== null) {
             const key = m[1].replace(/\\"/g, "\"").replace(/\\\\/g, "\\");
-            if (root.isCursorEnvKey(key))
+            if (root.isManagedEnvKey(key))
                 continue;
             list.push({
                 key: key,
@@ -2979,8 +3014,12 @@ ShellRoot {
     }
 
     // Autodetect outputs and their supported modes from Hyprland itself.
-    function detectMonitors() {
-        monitorScan.running = true;
+    function detectMonitors(force) {
+        if (!force && root.monitorsScanned)
+            return;
+        root.monitorsScanned = true;
+        if (!monitorScan.running)
+            monitorScan.running = true;
     }
 
     function onMonitorData(text: string): void {
@@ -3469,13 +3508,14 @@ ShellRoot {
 
     function generateEnv() {
         const managed = [
+            { key: "QSG_RENDER_LOOP", value: "threaded" },
             { key: "XCURSOR_THEME", value: cursorTheme },
             { key: "HYPRCURSOR_THEME", value: cursorTheme },
             { key: "XCURSOR_SIZE", value: String(cursorSize) },
             { key: "HYPRCURSOR_SIZE", value: String(cursorSize) }
         ];
         const lines = envVars
-            .filter(e => !root.isCursorEnvKey(e.key))
+            .filter(e => !root.isManagedEnvKey(e.key))
             .concat(managed)
             .map(e => "hl.env(\"" + escLua(e.key) + "\", \"" + escLua(e.value) + "\")")
             .join("\n");
@@ -3914,28 +3954,21 @@ ShellRoot {
             return;
         hideTimer.stop();
         loadAll();
-        // Refresh the palette before the panel maps, so the first frame uses
-        // the current settings.json instead of the values from the last poll.
-        Theme.reload();
         applyGtkTheme(themeMode);
-        root.refreshFonts();
         root.clearSearch();
         revealTimer.stop();
 
         // A warm daemon must still feel like a fresh panel: always return to
         // the first page with the first appearance section selected.
+        outgoingTimer.stop();
+        outgoingPageIndex = -1;
+        outgoingPageActive = false;
         navHighlightAnimate = false;
         navHighlightVisible = false;
-        navSwapping = false;
-        navSwapTimer.stop();
         page = 0;
         renderedPage = 0;
-        pageSwapSnap = true;
-        previousPageLoader.opacity = 0;
-        previousPageLoader.sourceComponent = null;
-        pageSwapSnap = false;
-        pageFadeTimer.stop();
-        pageLoader.opacity = 1;
+        pageDirection = 1;
+        loadedPageMask = 1;
         appearanceSection = "panel";
         confirmReset = false;
         scroller.contentItem.contentY = 0;
@@ -3975,7 +4008,8 @@ ShellRoot {
         id: glassRepaintTimer
         interval: 100
         repeat: true
-        running: root.shown
+        // Only needed while the live glass shader is actually on screen.
+        running: root.shown && root.glassEnabled && root.reveal > 0.001
         onTriggered: root.repaintGlassNow()
     }
 
@@ -3999,22 +4033,23 @@ ShellRoot {
         onTriggered: {
             shown = false;
             closing = false;
+            outgoingTimer.stop();
+            outgoingPageIndex = -1;
+            outgoingPageActive = false;
+            navHighlightAnimate = false;
+            // Cached visited tabs stay alive only while Settings is open.
+            loadedPageMask = 0;
+            scroller.contentItem.contentY = 0;
         }
     }
 
     Timer {
-        id: pageFadeTimer
-        interval: Theme.motionFast
+        id: outgoingTimer
+        interval: Theme.motionBase + 30
         onTriggered: {
-            previousPageLoader.opacity = 0;
-            previousPageLoader.sourceComponent = null;
+            root.outgoingPageActive = false;
+            root.outgoingPageIndex = -1;
         }
-    }
-
-    Timer {
-        id: navSwapTimer
-        interval: Theme.motionBase
-        onTriggered: root.navSwapping = false
     }
 
     Timer {
@@ -4031,7 +4066,15 @@ ShellRoot {
         id: revealTimer
         interval: Theme.motionBase + 40
         onTriggered: {
-            const target = root.findSettingItem(pageLoader.item, root.pendingSearchLabel);
+            if (!root.shown)
+                return;
+            const loader = root.currentPageLoader;
+            if (!loader || loader.status === Loader.Loading
+                    || !loader.item) {
+                revealTimer.restart();
+                return;
+            }
+            const target = root.findSettingItem(loader.item, root.pendingSearchLabel);
             if (target && scroller) {
                 const pos = target.mapToItem(scroller.contentItem, 0, 0);
                 const maxY = Math.max(0,
@@ -4072,6 +4115,8 @@ ShellRoot {
         const next = Math.max(0, Math.min(pages.length - 1, index));
         if (next === page)
             return;
+        root.pageDirection = next > root.page ? 1 : -1;
+        root.markPageLoaded(next);
         page = next;
         confirmReset = false;
     }
@@ -4119,6 +4164,14 @@ ShellRoot {
         pendingSearchLabel = entry.label;
         scroller.contentItem.contentY = 0;
         revealTimer.restart();
+    }
+
+    function markPageLoaded(index) {
+        if (index < 0 || index >= root.pages.length)
+            return;
+        const bit = 1 << index;
+        if ((root.loadedPageMask & bit) === 0)
+            root.loadedPageMask = root.loadedPageMask | bit;
     }
 
     function componentForPage(index) {
@@ -4518,6 +4571,7 @@ ShellRoot {
             anchors.fill: card
             opacity: root.reveal
             z: 1000
+            active: root.shown
             source: "SoftwareDimOverlay.qml"
             onLoaded: item.radius = Qt.binding(function() { return card.radius; })
         }
@@ -4532,7 +4586,7 @@ ShellRoot {
                 ? "file://" + Theme.resolvedWallpaper : ""
             wallpaperMode: Theme.wallpaperMode
             backgroundColor: Theme.bg
-            active: root.shown
+            active: root.glassEnabled && root.shown
             opacity: 0.001
         }
 
@@ -4571,6 +4625,7 @@ ShellRoot {
                     radius: card.radius
                     active: root.glassEnabled
                     backdrop: glassCapture
+                    liveBackdrop: false
                     hideBackdrop: false
                     sourceRect: {
                         const p = card.mapToItem(window.contentItem, 0, 0);
@@ -4658,17 +4713,23 @@ ShellRoot {
                         Layout.maximumWidth: 330
                         spacing: 0
 
-                        Text {
+                        M3AnimatedText {
+                            Layout.fillWidth: true
                             text: root.searchActive
                                 ? "Settings / Search" : "Settings / " + root.currentPage.title
                             font.family: Theme.mono
-                            font.pixelSize: 16
-                            font.weight: Font.DemiBold
+                            font.pixelSize: Theme.m3Expressive ? 17 : 15
+                            font.weight: Theme.m3Expressive ? Font.Bold : Font.DemiBold
+                            font.letterSpacing: Theme.m3Expressive ? 0.15 : 0.0
                             color: Theme.text
                             elide: Text.ElideRight
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
                         }
 
-                        Text {
+                        M3AnimatedText {
+                            Layout.fillWidth: true
                             text: root.searchActive
                                 ? root.searchResults.length
                                     + (root.searchResults.length === 1
@@ -4678,6 +4739,9 @@ ShellRoot {
                             font.pixelSize: 10
                             color: Theme.dim
                             elide: Text.ElideRight
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
                         }
                     }
 
@@ -4856,44 +4920,18 @@ ShellRoot {
                                 y: root.navHighlightRect.y
                                 width: root.navHighlightRect.width
                                 height: root.navHighlightRect.height
-                                radius: Theme.controlRadius
+                                radius: Theme.m3Expressive ? height / 2 : Theme.controlRadius
                                 color: Theme.active
                                 visible: root.navHighlightVisible
 
-                                Behavior on x {
-                                    enabled: root.navHighlightAnimate
-                                    NumberAnimation {
-                                        duration: Theme.m3Expressive
-                                            ? Theme.motionSpringBase : Theme.motionBase
-                                        easing.type: Theme.m3Expressive
-                                            ? Theme.springEasing : Easing.OutCubic
-                                    }
-                                }
                                 Behavior on y {
                                     enabled: root.navHighlightAnimate
-                                    NumberAnimation {
-                                        duration: Theme.m3Expressive
-                                            ? Theme.motionSpringBase : Theme.motionBase
-                                        easing.type: Theme.m3Expressive
-                                            ? Theme.springEasing : Easing.OutCubic
-                                    }
-                                }
-                                Behavior on width {
-                                    enabled: root.navHighlightAnimate
-                                    NumberAnimation {
-                                        duration: Theme.m3Expressive
-                                            ? Theme.motionSpringBase : Theme.motionBase
-                                        easing.type: Theme.m3Expressive
-                                            ? Theme.springEasing : Easing.OutCubic
-                                    }
-                                }
-                                Behavior on height {
-                                    enabled: root.navHighlightAnimate
-                                    NumberAnimation {
-                                        duration: Theme.m3Expressive
-                                            ? Theme.motionSpringBase : Theme.motionBase
-                                        easing.type: Theme.m3Expressive
-                                            ? Theme.springEasing : Easing.OutCubic
+                                        && Theme.m3Expressive && !Theme.motionOff
+                                    SpringAnimation {
+                                        spring: Theme.m3eSpring
+                                        damping: Theme.m3eDamping
+                                        mass: Theme.m3eMass
+                                        epsilon: Theme.m3eEpsilon
                                     }
                                 }
                             }
@@ -4914,7 +4952,6 @@ ShellRoot {
                                         icon: modelData.icon
                                         label: modelData.title
                                         active: root.page === index
-                                        swapping: root.navSwapping
                                         onClicked: root.setPage(index)
                                     }
                                 }
@@ -4962,51 +4999,169 @@ ShellRoot {
                             id: contentWrapper
                             width: scroller.availableWidth
                             height: implicitHeight
-                            implicitHeight: pageLoader.implicitHeight + 32
-                                + (root.page === 0 && !root.searchActive ? 50 : 0)
+                            implicitHeight: root.currentPageLoader
+                                ? root.currentPageLoader.y
+                                    + (root.currentPageLoader.item
+                                        ? root.currentPageLoader.item.implicitHeight
+                                        : 0) + 16
+                                : 16
 
-                            // Outgoing page stays mounted underneath while the
-                            // incoming page fades in, so there is no empty frame.
-                            Loader {
-                                id: previousPageLoader
-                                x: 16 + (1 - opacity) * 10
-                                y: 16 + (root.previousWasBarPage ? 50 : 0)
-                                width: parent.width - 32
-                                opacity: 0
-                                scale: 0.99 + 0.01 * opacity
-                                transformOrigin: Item.TopLeft
-                                enabled: false
-                                z: 0
+                            // Cached tab Loader pool. Only the active Loader is
+                            // visible; hidden tabs stay cached but do not repaint
+                            // or relayout when another tab's height changes.
+                            Repeater {
+                                id: pageLoaderRepeater
+                                model: root.pages.length
 
-                                Behavior on opacity {
-                                    enabled: !root.pageSwapSnap
-                                    NumberAnimation {
-                                        duration: Theme.motionFast
-                                        easing.type: Easing.OutCubic
+                                delegate: Loader {
+                                    id: cachedPageLoader
+
+                                    required property int index
+                                    readonly property bool isCurrent:
+                                        root.renderedPage === index
+                                        && !root.searchActive
+                                    readonly property bool isAnimatingOut:
+                                        root.outgoingPageActive
+                                        && root.outgoingPageIndex === index
+                                        && !root.searchActive
+
+                                    property real slideOffset: 0
+                                    property real pageOpacity: 0
+                                    property real pageScale: 1
+
+                                    Component.onCompleted: {
+                                        slideOffset = 0;
+                                        pageScale = 1;
+                                        pageOpacity = isCurrent ? 1 : 0;
+                                    }
+
+                                    x: 16 + slideOffset
+                                    y: 16 + (index === 0 && !root.searchActive
+                                        ? 50 : 0)
+                                    width: contentWrapper.width - 32
+                                    active: root.shown
+                                        && ((root.loadedPageMask
+                                            & (1 << index)) !== 0)
+                                    asynchronous: true
+                                    sourceComponent: root.componentForPage(index)
+                                    visible: isCurrent || isAnimatingOut
+                                    enabled: isCurrent
+                                    opacity: pageOpacity
+                                    scale: pageScale
+                                    transformOrigin: Item.Center
+
+                                    onIsCurrentChanged: {
+                                        if (isCurrent) {
+                                            exitAnim.stop();
+                                            enterAnim.stop();
+                                            if (!root.pageMotionOn
+                                                    || !root.outgoingPageActive) {
+                                                slideOffset = 0;
+                                                pageOpacity = 1;
+                                                pageScale = 1;
+                                                return;
+                                            }
+                                            slideOffset = root.pageDirection < 0
+                                                ? -root.pageSlideDistance
+                                                : root.pageSlideDistance;
+                                            pageOpacity = 0;
+                                            pageScale = 0.98;
+                                            enterAnim.restart();
+                                        } else {
+                                            enterAnim.stop();
+                                            if (!isAnimatingOut) {
+                                                slideOffset = 0;
+                                                pageOpacity = 0;
+                                                pageScale = 1;
+                                            }
+                                        }
+                                    }
+
+                                    onIsAnimatingOutChanged: {
+                                        if (isAnimatingOut) {
+                                            if (!root.pageMotionOn) {
+                                                enterAnim.stop();
+                                                slideOffset = 0;
+                                                pageOpacity = 0;
+                                                pageScale = 1;
+                                                return;
+                                            }
+                                            enterAnim.stop();
+                                            exitAnim.restart();
+                                        } else {
+                                            exitAnim.stop();
+                                            if (!isCurrent) {
+                                                slideOffset = 0;
+                                                pageOpacity = 0;
+                                                pageScale = 1;
+                                            }
+                                        }
+                                    }
+
+                                    // Only GPU-friendly transforms animate:
+                                    // x/opacity/scale. No layers or effects.
+                                    ParallelAnimation {
+                                        id: enterAnim
+
+                                        SpringAnimation {
+                                            target: cachedPageLoader
+                                            property: "slideOffset"
+                                            to: 0
+                                            spring: Theme.m3eSpring
+                                            damping: Theme.m3eDamping
+                                            mass: Theme.m3eMass
+                                            epsilon: Theme.m3eEpsilon
+                                        }
+                                        NumberAnimation {
+                                            target: cachedPageLoader
+                                            property: "pageOpacity"
+                                            to: 1
+                                            duration: Theme.motionFast
+                                            easing.type: Easing.OutCubic
+                                        }
+                                        NumberAnimation {
+                                            target: cachedPageLoader
+                                            property: "pageScale"
+                                            to: 1
+                                            duration: Theme.motionBase
+                                            easing.type: Theme.springEasing
+                                            easing.overshoot: Theme.m3eOvershootSoft
+                                        }
+                                    }
+
+                                    ParallelAnimation {
+                                        id: exitAnim
+
+                                        NumberAnimation {
+                                            target: cachedPageLoader
+                                            property: "slideOffset"
+                                            to: (root.pageDirection < 0 ? 1 : -1)
+                                                * root.pageSlideDistance
+                                            duration: Theme.motionBase
+                                            easing.type: Easing.OutCubic
+                                        }
+                                        NumberAnimation {
+                                            target: cachedPageLoader
+                                            property: "pageOpacity"
+                                            to: 0
+                                            duration: Theme.motionBase
+                                            easing.type: Easing.OutCubic
+                                        }
                                     }
                                 }
                             }
 
                             Loader {
-                                id: pageLoader
-                                x: 16 + (1 - opacity) * 10
-                                y: 16 + (root.page === 0 && !root.searchActive ? 50 : 0)
-                                width: parent.width - 32
-                                opacity: 1
-                                scale: 0.99 + 0.01 * opacity
-                                transformOrigin: Item.TopLeft
-                                sourceComponent: root.searchActive
-                                    ? searchResultsPage
-                                    : root.componentForPage(root.renderedPage)
-                                z: 1
+                                id: searchPageLoader
 
-                                Behavior on opacity {
-                                    enabled: !root.pageSwapSnap
-                                    NumberAnimation {
-                                        duration: Theme.motionFast
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
+                                x: 16
+                                y: 16
+                                width: contentWrapper.width - 32
+                                active: root.shown && root.searchActive
+                                asynchronous: true
+                                sourceComponent: searchResultsPage
+                                visible: root.searchActive
+                                enabled: root.searchActive
                             }
                         }
                     }

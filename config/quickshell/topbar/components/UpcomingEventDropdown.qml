@@ -83,9 +83,9 @@ Rectangle {
     Behavior on opacity {
         enabled: !Theme.motionOff
         NumberAnimation {
-            duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+            duration: Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase
             easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-            easing.overshoot: Theme.m3Expressive ? 1.03 : 1.0
+            easing.overshoot: Theme.m3eOvershootFast
         }
     }
 

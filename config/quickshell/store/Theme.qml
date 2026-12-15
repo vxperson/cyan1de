@@ -84,10 +84,31 @@ QtObject {
     readonly property int motionBase: motionOff ? 1 : 180
     readonly property int motionSlow: motionOff ? 1 : 280
     readonly property int motionStagger: motionOff ? 0 : 26
-    readonly property int motionSpringFast: motionOff ? 1 : 220
-    readonly property int motionSpringBase: motionOff ? 1 : 320
-    readonly property int motionSpringSlow: motionOff ? 1 : 430
+    // Pixel / M3 Expressive spatial spring tokens. Every token degrades to
+    // restrained fast motion with no overshoot in Default mode.
+    readonly property int motionSpringFast: motionOff ? 1 : (m3Expressive ? 280 : 180)
+    readonly property int motionSpringBase: motionOff ? 1 : (m3Expressive ? 380 : 220)
+    readonly property int motionSpringSlow: motionOff ? 1 : (m3Expressive ? 500 : 280)
     readonly property int springEasing: Easing.OutBack
+    readonly property int m3eSpringFast: motionOff ? 1 : (m3Expressive ? 300 : 90)
+    readonly property int m3eSpringBase: motionOff ? 1 : (m3Expressive ? 420 : 150)
+    readonly property int m3eSpringSlow: motionOff ? 1 : (m3Expressive ? 540 : 220)
+    readonly property real m3eOvershootSoft: m3Expressive ? 1.12 : 1.0
+    readonly property real m3eOvershootFast: m3Expressive ? 1.24 : 1.0
+    readonly property real m3eOvershootBounce: m3Expressive ? 1.46 : 1.0
+    readonly property real m3ePressScale: m3Expressive ? 0.90 : 0.97
+    readonly property real m3eActiveScale: m3Expressive ? 1.05 : 1.012
+    readonly property real m3eHoverScale: m3Expressive ? 1.035 : 1.015
+    readonly property int m3eMorphDuration: motionOff ? 1 : (m3Expressive ? 320 : 90)
+    readonly property real m3eMorphOvershoot: m3Expressive ? 1.22 : 1.0
+    readonly property int m3eStagger: motionOff ? 0 : (m3Expressive ? 34 : 18)
+    // Qt Quick SpringAnimation tokens: low damping on M3E gives visible
+    // Pixel overshoot; Default uses a stiff critical spring with no wobble.
+    readonly property real m3eSpring: m3Expressive ? 4.2 : 32.0
+    readonly property real m3eDamping: m3Expressive ? 0.30 : 1.0
+    readonly property real m3eMass: 1.0
+    readonly property real m3eEpsilon: 0.001
+    readonly property real m3eSpringScale: m3Expressive ? 0.92 : 0.97
     readonly property real motionEnterScale: motionOff ? 1.0 : 0.962
     readonly property int motionEnterOffset: motionOff ? 0 : 14
 
@@ -337,22 +358,19 @@ QtObject {
         path: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
         preload: true
         blockLoading: true
+        watchChanges: true
         printErrors: false
         onLoadedChanged: if (loaded) root.reload()
+        onFileChanged: root.reload()
     }
 
     property FileView uiReader: FileView {
         path: Quickshell.env("HOME") + "/.config/hypr/hyprland/ui_overrides.lua"
         preload: true
         blockLoading: true
+        watchChanges: true
         printErrors: false
         onLoadedChanged: if (loaded) root.parseUiOverrides()
-    }
-
-    property Timer poll: Timer {
-        interval: 150
-        repeat: true
-        running: true
-        onTriggered: root.reload()
+        onFileChanged: root.parseUiOverrides()
     }
 }

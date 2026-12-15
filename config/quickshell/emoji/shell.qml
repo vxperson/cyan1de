@@ -14,15 +14,6 @@ import "shared"
 ShellRoot {
     id: root
 
-    // Theme singletons cannot run their own Timer on Quickshell 0.3.2, so
-    // reload settings.json from the shell root. This also applies the liquid
-    // glass toggle to panels that are already running.
-    Timer {
-        interval: 250
-        repeat: true
-        running: true
-        onTriggered: Theme.reload()
-    }
     property bool shown: false
     property real reveal: 0
     property bool closing: false
@@ -1263,7 +1254,8 @@ ShellRoot {
         id: clipboardTimer
         interval: 1200
         repeat: true
-        running: true
+        triggeredOnStart: true
+        running: root.shown
         onTriggered: root.probeClipboard()
     }
 
@@ -1324,7 +1316,7 @@ ShellRoot {
                         wallpaperMode: Theme.wallpaperMode
                         backgroundColor: Theme.bg
                         opacity: 0.001
-            active: root.shown && !root.closing
+            active: root.shown && !root.closing && Theme.glassEnabled
             onCaptured: root.primeGlass()
         }
 

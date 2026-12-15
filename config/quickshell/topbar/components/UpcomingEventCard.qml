@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "shared"
 
 // Compact next-upcoming-event card in the calendar popup header. Clicking it
 // jumps the grid to that event's month and opens its edit menu; the chevron
@@ -49,7 +50,8 @@ Rectangle {
 
     implicitWidth: !root.hasEvent ? 216 : (root.multiple ? 306 : 266)
     implicitHeight: 46
-    radius: Theme.m3Expressive ? height / 2 : Theme.controlRadius
+    radius: Theme.m3Expressive
+        ? (pillMouse.containsPress ? 16 : height / 2) : Theme.controlRadius
     color: pillMouse.containsMouse
         ? (Theme.m3Expressive ? Theme.surfaceContainerHighest : Theme.hover)
         : (root.hasEvent
@@ -61,9 +63,10 @@ Rectangle {
         : Theme.withAlpha(root.hasEvent ? Theme.outlineVariant : Theme.border,
             root.hasEvent ? 1.0 : 0.72)
     opacity: root.hasEvent ? 1.0 : (pillMouse.containsMouse ? 0.96 : 0.78)
-    scale: pillMouse.containsPress ? 0.975
+    scale: pillMouse.containsPress
+        ? Theme.m3ePressScale
         : (pillMouse.containsMouse
-            ? (Theme.m3Expressive ? 1.018 : 1.008) : 1)
+            ? (Theme.m3Expressive ? Theme.m3eHoverScale : 1.008) : 1)
 
     activeFocusOnTab: true
 
@@ -76,12 +79,21 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
     Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+    Behavior on radius {
+        enabled: Theme.m3Expressive && !Theme.motionOff
+        NumberAnimation {
+            duration: Theme.m3eMorphDuration
+            easing.type: Theme.springEasing
+            easing.overshoot: Theme.m3eMorphOvershoot
+        }
+    }
     Behavior on scale {
+        enabled: !Theme.motionOff
         NumberAnimation {
             duration: Theme.m3Expressive
-                ? Theme.motionBase : Theme.motionFast
+                ? Theme.m3eSpringFast : Theme.motionFast
             easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-            easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
+            easing.overshoot: Theme.m3eOvershootBounce
         }
     }
 
@@ -158,7 +170,7 @@ Rectangle {
             Layout.minimumWidth: 0
             spacing: 1
 
-            Text {
+            M3AnimatedText {
                 Layout.fillWidth: true
                 text: root.titleText
                 font.family: Theme.mono
@@ -167,9 +179,12 @@ Rectangle {
                 color: root.hasEvent ? Theme.text : Theme.subtext
                 elide: Text.ElideRight
                 maximumLineCount: 1
+                m3Expressive: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
             }
 
-            Text {
+            M3AnimatedText {
                 Layout.fillWidth: true
                 text: root.whenText
                 font.family: Theme.mono
@@ -177,6 +192,9 @@ Rectangle {
                 color: root.hasEvent ? Theme.subtext : Theme.dim
                 elide: Text.ElideRight
                 maximumLineCount: 1
+                m3Expressive: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
             }
         }
 

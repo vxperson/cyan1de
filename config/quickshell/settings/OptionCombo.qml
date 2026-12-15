@@ -154,6 +154,7 @@ ComboBox {
             model: root.model
             clip: true
             spacing: 2
+            cacheBuffer: 240
             boundsBehavior: Flickable.StopAtBounds
 
             delegate: ItemDelegate {

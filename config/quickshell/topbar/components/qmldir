@@ -17,6 +17,7 @@ ActionPopupHost 1.0 ActionPopupHost.qml
 
 Bar 1.0 Bar.qml
 BarButton 1.0 BarButton.qml
+SectionBackplate 1.0 SectionBackplate.qml
 BatteryMonitor 1.0 BatteryMonitor.qml
 BatteryPopup 1.0 BatteryPopup.qml
 BluetoothPopup 1.0 BluetoothPopup.qml
@@ -48,3 +49,6 @@ UpcomingEventCard 1.0 UpcomingEventCard.qml
 CalendarMonthArrow 1.0 CalendarMonthArrow.qml
 UpcomingEventDropdown 1.0 UpcomingEventDropdown.qml
 CalendarEventEditor 1.0 CalendarEventEditor.qml
+TimetableSetup 1.0 TimetableSetup.qml
+TimetableHeaderPill 1.0 TimetableHeaderPill.qml
+BeatEdgeSpikes 1.0 BeatEdgeSpikes.qml

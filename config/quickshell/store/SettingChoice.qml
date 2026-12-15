@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Compact segmented control used for sort mode and small setting choices.
 Item {
@@ -66,18 +67,42 @@ Item {
                         return (row.width - (visible - 1) * row.spacing) / Math.max(1, visible);
                     }
                     height: row.height
-                    radius: Theme.m3Expressive ? 999 : 7
+                    radius: Theme.m3Expressive
+                        ? (active ? height / 2 : (segmentMouse.containsPress ? 6 : 9))
+                        : (active ? 7 : 7)
                     color: active
                         ? (Theme.m3Expressive ? Theme.secondaryContainer
                             : Theme.withAlpha(Theme.accent, 0.17)) : "transparent"
                     border.width: Theme.m3Expressive ? 0 : 1
                     border.color: active
                         ? Theme.withAlpha(Theme.accent, 0.42) : "transparent"
+                    scale: segmentMouse.containsPress
+                        ? Theme.m3ePressScale
+                        : (active && Theme.m3Expressive ? 1.03
+                            : (segmentMouse.containsMouse && Theme.m3Expressive
+                                ? 1.015 : 1))
 
+                    Behavior on radius {
+                        enabled: Theme.m3Expressive && !Theme.motionOff
+                        NumberAnimation {
+                            duration: Theme.m3eMorphDuration
+                            easing.type: Theme.springEasing
+                            easing.overshoot: Theme.m3eMorphOvershoot
+                        }
+                    }
+                    Behavior on scale {
+                        enabled: !Theme.motionOff
+                        SpringAnimation {
+                            spring: Theme.m3eSpring
+                            damping: Theme.m3eDamping
+                            mass: Theme.m3eMass
+                            epsilon: Theme.m3eEpsilon
+                        }
+                    }
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
-                    Text {
+                    M3AnimatedText {
                         anchors.centerIn: parent
                         width: parent.width - 8
                         text: modelData.label
@@ -89,11 +114,16 @@ Item {
                         color: active
                             ? (Theme.m3Expressive ? Theme.onSecondaryContainer
                                 : Theme.text) : Theme.subtext
+                        m3Expressive: Theme.m3Expressive
+                        reducedMotion: Theme.reducedMotion
+                        performanceMode: Theme.performanceMode
                     }
 
                     MouseArea {
+                        id: segmentMouse
                         anchors.fill: parent
                         enabled: root.enabled
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.selected(String(modelData.value))
                     }

@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 Item {
     id: root
@@ -18,7 +19,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.controlRadius
+        radius: Theme.m3Expressive
+            ? (hover.containsPress ? 12 : (hover.containsMouse ? height / 2 : 16))
+            : Theme.controlRadius
         color: {
             if (!root.enabled)
                 return Theme.withAlpha(Theme.surfaceAlt, 0.5);
@@ -37,14 +40,29 @@ Item {
         border.color: root.danger
             ? Theme.withAlpha(Theme.red, 0.38)
             : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
-        scale: hover.containsPress ? 0.96 : 1
-        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-        Behavior on scale {
+        scale: hover.containsPress
+            ? Theme.m3ePressScale
+            : (hover.containsMouse && Theme.m3Expressive ? Theme.m3eHoverScale : 1)
+        Behavior on radius {
+            enabled: Theme.m3Expressive && !Theme.motionOff
             NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionFast
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
+                duration: Theme.m3eMorphDuration
+                easing.type: Theme.springEasing
+                easing.overshoot: Theme.m3eMorphOvershoot
+            }
+        }
+        Behavior on color {
+            ColorAnimation {
+                duration: Theme.m3Expressive ? Theme.m3eMorphDuration : Theme.motionFast
+            }
+        }
+        Behavior on scale {
+            enabled: !Theme.motionOff
+            SpringAnimation {
+                spring: Theme.m3eSpring
+                damping: Theme.m3eDamping
+                mass: Theme.m3eMass
+                epsilon: Theme.m3eEpsilon
             }
         }
     }
@@ -77,7 +95,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
 
-        Text {
+        M3AnimatedText {
             text: root.label
             font.family: Theme.font
             font.pixelSize: 11
@@ -86,6 +104,9 @@ Item {
                 ? (Theme.m3Expressive ? Theme.onPrimary : Theme.accentInk)
                 : (root.danger ? Theme.red : (root.quiet ? Theme.subtext : Theme.text))
             anchors.verticalCenter: parent.verticalCenter
+            m3Expressive: Theme.m3Expressive
+            reducedMotion: Theme.reducedMotion
+            performanceMode: Theme.performanceMode
         }
     }
 

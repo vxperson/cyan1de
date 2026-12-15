@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "shared"
 
 // Anchored date popover for the calendar grid. Shows the date's marks and
 // events and opens the shared right-hand event editor for add/edit actions.
@@ -123,9 +124,9 @@ Rectangle {
     Behavior on opacity {
         enabled: !Theme.motionOff
         NumberAnimation {
-            duration: Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase
+            duration: Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase
             easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-            easing.overshoot: Theme.m3Expressive ? 1.02 : 1.0
+            easing.overshoot: Theme.m3eOvershootFast
         }
     }
 
@@ -188,7 +189,7 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 8
 
-                Text {
+                M3AnimatedText {
                     Layout.fillWidth: true
                     text: root.dateTitle
                     font.family: Theme.mono
@@ -196,6 +197,9 @@ Rectangle {
                     font.weight: Font.DemiBold
                     color: Theme.text
                     elide: Text.ElideRight
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
                 }
 
                 Item {
@@ -500,16 +504,31 @@ Rectangle {
 
                         Layout.preferredWidth: 19
                         Layout.preferredHeight: 19
-                        radius: 9.5
+                        radius: Theme.m3Expressive
+                            ? (selected ? 5.5 : (tagMouse.containsPress ? 4 : 9.5))
+                            : 9.5
                         color: swatch
                         border.width: selected || tagMouse.containsMouse ? 2 : 1
                         border.color: selected ? Theme.text : Theme.withAlpha(Theme.border, 0.8)
-                        scale: tagMouse.containsMouse ? 1.08 : 1
+                        scale: tagMouse.containsPress
+                            ? Theme.m3ePressScale
+                            : (tagMouse.containsMouse
+                                ? (Theme.m3Expressive ? 1.12 : 1.08) : 1)
 
-                        Behavior on scale {
+                        Behavior on radius {
+                            enabled: Theme.m3Expressive && !Theme.motionOff
                             NumberAnimation {
-                                duration: Theme.motionFast
-                                easing.type: Easing.OutCubic
+                                duration: Theme.m3eMorphDuration
+                                easing.type: Theme.springEasing
+                                easing.overshoot: Theme.m3eMorphOvershoot
+                            }
+                        }
+                        Behavior on scale {
+                            enabled: !Theme.motionOff
+                            NumberAnimation {
+                                duration: Theme.m3Expressive ? Theme.m3eSpringFast : Theme.motionFast
+                                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                                easing.overshoot: Theme.m3eOvershootBounce
                             }
                         }
 

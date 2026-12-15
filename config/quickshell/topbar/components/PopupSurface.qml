@@ -98,26 +98,30 @@ Rectangle {
         onTriggered: root.repaintGlassNow()
     }
 
+    function syncPopupOrigin() {
+        const w = root.window;
+        if (!w || !w.anchor || !w.anchor.rect)
+            return;
+        const bar = w.bar || (w.ownerWindow || null);
+        const ox = bar && bar.screenOriginX !== undefined
+            ? bar.screenOriginX : 0;
+        const oy = bar && bar.screenOriginY !== undefined
+            ? bar.screenOriginY : 0;
+        const nx = ox + w.anchor.rect.x;
+        const ny = oy + w.anchor.rect.y;
+        if (root.popupScreenX !== nx)
+            root.popupScreenX = nx;
+        if (root.popupScreenY !== ny)
+            root.popupScreenY = ny;
+    }
+
     Timer {
         interval: 50
         repeat: true
-        running: true
-        onTriggered: {
-            const w = root.window;
-            if (!w || !w.anchor || !w.anchor.rect)
-                return;
-            const bar = w.bar || (w.ownerWindow || null);
-            const ox = bar && bar.screenOriginX !== undefined
-                ? bar.screenOriginX : 0;
-            const oy = bar && bar.screenOriginY !== undefined
-                ? bar.screenOriginY : 0;
-            const nx = ox + w.anchor.rect.x;
-            const ny = oy + w.anchor.rect.y;
-            if (root.popupScreenX !== nx)
-                root.popupScreenX = nx;
-            if (root.popupScreenY !== ny)
-                root.popupScreenY = ny;
-        }
+        // Every action popup shares one host window and stays loaded; only
+        // track anchor geometry while this surface is actually revealed.
+        running: root.reveal > 0.001
+        onTriggered: root.syncPopupOrigin()
     }
 
     // Attached popups flare their fillets along the shared bar edge. Top and
@@ -144,7 +148,7 @@ Rectangle {
         ? -root.enterOffset
         : (root.attachEdge === "bottom" ? root.enterOffset : 0)
     readonly property real enterScale: Theme.m3Expressive
-        ? 0.94 : Theme.motionEnterScale
+        ? 0.90 : Theme.motionEnterScale
 
     radius: root.attached ? 0 : Theme.panelRadius
     color: root.attached ? "transparent" : Theme.popupFill(Theme.surface)
@@ -163,11 +167,20 @@ Rectangle {
         NumberAnimation {
             duration: root.closing
                 ? Theme.motionFast
-                : (Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase)
+                : (Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase)
             easing.type: root.closing
                 ? Easing.OutCubic
                 : (Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic)
-            easing.overshoot: Theme.m3Expressive ? 1.03 : 1.0
+            easing.overshoot: root.closing
+                ? 1.0 : Theme.m3eOvershootFast
+        }
+    }
+    Behavior on radius {
+        enabled: Theme.m3Expressive && !Theme.motionOff
+        NumberAnimation {
+            duration: Theme.m3eMorphDuration
+            easing.type: Theme.springEasing
+            easing.overshoot: Theme.m3eMorphOvershoot
         }
     }
 
@@ -476,6 +489,7 @@ Rectangle {
         root.z = 1;
         root.hideDelay = Theme.motionFast + 20;
         root.ensureVisible();
+        root.syncPopupOrigin();
         root.reveal = 1;
         root.refreshWallpaper();
         openFocusTimer.restart();

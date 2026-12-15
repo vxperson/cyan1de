@@ -125,11 +125,113 @@ ShellRoot {
         { "value": "popularity", "label": "Popularity" },
         { "value": "name", "label": "Name" }
     ]
+    readonly property var defaultSourcePriority: ["official", "aur", "flathub"]
+    readonly property var sourcePriorityMeta: ({
+        "official": {
+            "label": "Arch Repositories",
+            "description": "Official pacman repositories: core, extra and multilib."
+        },
+        "aur": {
+            "label": "AUR",
+            "description": "Arch User Repository community packages."
+        },
+        "flathub": {
+            "label": "Flathub",
+            "description": "Flatpak applications from the Flathub remote."
+        }
+    })
+
+    function normalizePriorityKey(value) {
+        const v = String(value || "").trim().toLowerCase();
+        if (v === "official" || v === "arch" || v === "arch_repos"
+                || v === "arch-repos" || v === "repos"
+                || v === "repositories" || v === "pacman"
+                || v === "core" || v === "extra" || v === "multilib")
+            return "official";
+        if (v === "aur")
+            return "aur";
+        if (v === "flathub" || v === "flatpak")
+            return "flathub";
+        return "";
+    }
+
+    readonly property var sourcePriority: {
+        const raw = root.settings && Array.isArray(root.settings.sourcePriority)
+            ? root.settings.sourcePriority : [];
+        const out = [];
+        for (let i = 0; i < raw.length; i++) {
+            const key = root.normalizePriorityKey(raw[i]);
+            if (key.length > 0 && out.indexOf(key) < 0)
+                out.push(key);
+        }
+        for (let j = 0; j < root.defaultSourcePriority.length; j++) {
+            const def = root.defaultSourcePriority[j];
+            if (out.indexOf(def) < 0)
+                out.push(def);
+        }
+        return out;
+    }
+
+    readonly property string sourcePrioritySummary: {
+        const parts = [];
+        for (let i = 0; i < root.sourcePriority.length; i++) {
+            const key = root.sourcePriority[i];
+            const meta = root.sourcePriorityMeta[key];
+            parts.push(meta ? meta.label : key);
+        }
+        return parts.join("  →  ");
+    }
+
+    function sourceGroup(source) {
+        const value = String(source || "").trim().toLowerCase();
+        if (value === "core" || value === "extra" || value === "multilib"
+                || value === "official" || value === "pacman")
+            return "official";
+        if (value === "aur")
+            return "aur";
+        if (value === "flathub" || value === "flatpak")
+            return "flathub";
+        return "";
+    }
+
+    function sourceRank(source) {
+        const group = root.sourceGroup(source);
+        const index = root.sourcePriority.indexOf(group);
+        return index >= 0 ? index : 99;
+    }
+
+    readonly property var orderedFilterOptions: {
+        const out = [];
+        if (root.filterOptions.length > 0)
+            out.push(root.filterOptions[0]);
+        const groups = ({ "official": [], "aur": [], "flathub": [] });
+        for (let i = 1; i < root.filterOptions.length; i++) {
+            const option = root.filterOptions[i];
+            const group = root.sourceGroup(option.value);
+            if (groups[group])
+                groups[group].push(option);
+            else
+                out.push(option);
+        }
+        for (let j = 0; j < root.sourcePriority.length; j++) {
+            const list = groups[root.sourcePriority[j]] || [];
+            for (let k = 0; k < list.length; k++)
+                out.push(list[k]);
+        }
+        return out;
+    }
 
     function sourceEnabled(key) {
         if (!root.settings || !root.settings.sources)
             return true;
         return root.settings.sources[key] !== false;
+    }
+
+    function sourceGroupEnabled(group) {
+        if (group === "official")
+            return root.sourceEnabled("core") || root.sourceEnabled("extra")
+                || root.sourceEnabled("multilib");
+        return root.sourceEnabled(group);
     }
 
     function toolLabel() {
@@ -213,20 +315,34 @@ ShellRoot {
         }
 
         const mode = root.sortMode;
+        const compareName = function (a, b) {
+            return String(a.name || a.id).localeCompare(String(b.name || b.id));
+        };
         if (mode === "name") {
-            list.sort(function (a, b) {
-                return String(a.name || a.id).localeCompare(String(b.name || b.id));
-            });
+            list.sort(compareName);
         } else if (mode === "popularity") {
             list.sort(function (a, b) {
                 return root.popularityScore(b) - root.popularityScore(a)
-                    || String(a.name || a.id).localeCompare(String(b.name || b.id));
+                    || root.sourceRank(a.source) - root.sourceRank(b.source)
+                    || compareName(a, b);
             });
-        } else if (q.length > 0) {
+        } else {
+            // Relevance/default: source priority groups first, then query
+            // relevance, then popularity within the same source group.
             list.sort(function (a, b) {
-                return root.localScore(a, q) - root.localScore(b, q)
-                    || root.popularityScore(b) - root.popularityScore(a)
-                    || String(a.name || a.id).localeCompare(String(b.name || b.id));
+                const rankDiff = root.sourceRank(a.source)
+                    - root.sourceRank(b.source);
+                if (rankDiff !== 0)
+                    return rankDiff;
+                if (q.length > 0) {
+                    const scoreDiff = root.localScore(a, q)
+                        - root.localScore(b, q);
+                    if (scoreDiff !== 0)
+                        return scoreDiff;
+                }
+                const popDiff = root.popularityScore(b)
+                    - root.popularityScore(a);
+                return popDiff !== 0 ? popDiff : compareName(a, b);
             });
         }
         return list;
@@ -655,6 +771,8 @@ ShellRoot {
         const next = JSON.parse(JSON.stringify(root.settings || {}));
         if (!next.sources)
             next.sources = {};
+        if (!Array.isArray(next.sourcePriority))
+            next.sourcePriority = root.sourcePriority.slice();
         mutator(next);
         root.settings = next;
         root.persistSettings();
@@ -668,6 +786,26 @@ ShellRoot {
             root.filter = "all";
         if (value && root.view === "browse")
             root.loadPopular(false);
+    }
+
+    function moveSourcePriority(index, delta) {
+        const list = root.sourcePriority.slice();
+        const target = index + delta;
+        if (index < 0 || index >= list.length
+                || target < 0 || target >= list.length
+                || index === target)
+            return;
+        const item = list.splice(index, 1)[0];
+        list.splice(target, 0, item);
+        root.patchSettings(function (next) {
+            next.sourcePriority = list;
+        });
+    }
+
+    function resetSourcePriority() {
+        root.patchSettings(function (next) {
+            next.sourcePriority = root.defaultSourcePriority.slice();
+        });
     }
 
     function setSort(value) {
@@ -819,13 +957,6 @@ ShellRoot {
     // -----------------------------------------------------------------------
     // Timers and dynamic calls
     // -----------------------------------------------------------------------
-    Timer {
-        interval: 250
-        repeat: true
-        running: true
-        onTriggered: Theme.reload()
-    }
-
     Timer {
         id: exitTimer
         interval: Theme.motionBase + 30
@@ -1813,43 +1944,47 @@ ShellRoot {
                                 visible: sortBar.sortHighlightVisible
 
                                 Behavior on x {
-                                    enabled: sortBar.sortHighlightAnimate
-                                    NumberAnimation {
-                                        duration: Theme.m3Expressive
-                                            ? Theme.motionSpringBase : Theme.motionBase
-                                        easing.type: Theme.m3Expressive
-                                            ? Theme.springEasing : Easing.OutCubic
-                                        easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                                    enabled: sortBar.sortHighlightAnimate && !Theme.motionOff
+                                    SpringAnimation {
+                                        spring: Theme.m3eSpring
+                                        damping: Theme.m3eDamping
+                                        mass: Theme.m3eMass
+                                        epsilon: Theme.m3eEpsilon
                                     }
                                 }
                                 Behavior on y {
-                                    enabled: sortBar.sortHighlightAnimate
-                                    NumberAnimation {
-                                        duration: Theme.m3Expressive
-                                            ? Theme.motionSpringBase : Theme.motionBase
-                                        easing.type: Theme.m3Expressive
-                                            ? Theme.springEasing : Easing.OutCubic
-                                        easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                                    enabled: sortBar.sortHighlightAnimate && !Theme.motionOff
+                                    SpringAnimation {
+                                        spring: Theme.m3eSpring
+                                        damping: Theme.m3eDamping
+                                        mass: Theme.m3eMass
+                                        epsilon: Theme.m3eEpsilon
                                     }
                                 }
                                 Behavior on width {
-                                    enabled: sortBar.sortHighlightAnimate
-                                    NumberAnimation {
-                                        duration: Theme.m3Expressive
-                                            ? Theme.motionSpringBase : Theme.motionBase
-                                        easing.type: Theme.m3Expressive
-                                            ? Theme.springEasing : Easing.OutCubic
-                                        easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                                    enabled: sortBar.sortHighlightAnimate && !Theme.motionOff
+                                    SpringAnimation {
+                                        spring: Theme.m3eSpring
+                                        damping: Theme.m3eDamping
+                                        mass: Theme.m3eMass
+                                        epsilon: Theme.m3eEpsilon
                                     }
                                 }
                                 Behavior on height {
-                                    enabled: sortBar.sortHighlightAnimate
+                                    enabled: sortBar.sortHighlightAnimate && !Theme.motionOff
+                                    SpringAnimation {
+                                        spring: Theme.m3eSpring
+                                        damping: Theme.m3eDamping
+                                        mass: Theme.m3eMass
+                                        epsilon: Theme.m3eEpsilon
+                                    }
+                                }
+                                Behavior on radius {
+                                    enabled: Theme.m3Expressive && !Theme.motionOff
                                     NumberAnimation {
-                                        duration: Theme.m3Expressive
-                                            ? Theme.motionSpringBase : Theme.motionBase
-                                        easing.type: Theme.m3Expressive
-                                            ? Theme.springEasing : Easing.OutCubic
-                                        easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                                        duration: Theme.m3eMorphDuration
+                                        easing.type: Theme.springEasing
+                                        easing.overshoot: Theme.m3eMorphOvershoot
                                     }
                                 }
                             }
@@ -1874,13 +2009,14 @@ ShellRoot {
                                         Behavior on width {
                                             NumberAnimation {
                                                 duration: Theme.m3Expressive
-                                                    ? Theme.motionSpringBase : Theme.motionBase
+                                                    ? Theme.m3eSpringBase : Theme.motionBase
                                                 easing.type: Theme.m3Expressive
                                                     ? Theme.springEasing : Easing.OutCubic
+                                                easing.overshoot: Theme.m3eOvershootSoft
                                             }
                                         }
 
-                                        Text {
+                                        M3AnimatedText {
                                             id: sortText
                                             anchors.centerIn: parent
                                             text: modelData.label
@@ -1893,8 +2029,9 @@ ShellRoot {
                                                     ? Theme.onSecondaryContainer
                                                     : Theme.text)
                                                 : Theme.dim
-
-                                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                                            m3Expressive: Theme.m3Expressive
+                                            reducedMotion: Theme.reducedMotion
+                                            performanceMode: Theme.performanceMode
                                         }
 
                                         MouseArea {
@@ -1934,7 +2071,7 @@ ShellRoot {
                                 spacing: 7
 
                                 Repeater {
-                                    model: root.filterOptions
+                                    model: root.orderedFilterOptions
 
                                     delegate: FilterChip {
                                         required property var modelData
@@ -2122,6 +2259,214 @@ ShellRoot {
                                 y: 8
                                 width: Math.min(720, settingsView.width - 44)
                                 spacing: 18
+
+                                // Source priority
+                                Column {
+                                    width: parent.width
+                                    spacing: 6
+
+                                    Text {
+                                        text: "SOURCE PRIORITY"
+                                        font.family: Theme.mono
+                                        font.pixelSize: 8
+                                        font.letterSpacing: 1.2
+                                        color: Theme.dim
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        wrapMode: Text.WordWrap
+                                        text: "Relevance ordering and default source selection. Use the arrows to move a source up or down; native Arch repositories win by default."
+                                        font.family: Theme.font
+                                        font.pixelSize: 9
+                                        color: Theme.dim
+                                    }
+
+                                    Repeater {
+                                        model: root.sourcePriority
+
+                                        delegate: Rectangle {
+                                            id: priorityCard
+
+                                            required property string modelData
+                                            required property int index
+
+                                            readonly property var meta:
+                                                root.sourcePriorityMeta[modelData]
+                                                || ({})
+                                            readonly property bool active:
+                                                root.sourceGroupEnabled(modelData)
+
+                                            width: parent.width
+                                            height: 52
+                                            radius: Theme.m3Expressive ? 14 : 10
+                                            color: Theme.withAlpha(Theme.surfaceAlt, 0.55)
+                                            border.width: 1
+                                            border.color: Theme.border
+
+                                            Rectangle {
+                                                id: rankBadge
+
+                                                x: 12
+                                                width: 26
+                                                height: 26
+                                                radius: Theme.m3Expressive ? 13 : 8
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: Theme.m3Expressive
+                                                    ? Theme.primaryContainer : Theme.active
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: String(priorityCard.index + 1)
+                                                    font.family: Theme.mono
+                                                    font.pixelSize: 10
+                                                    font.weight: Font.DemiBold
+                                                    color: Theme.m3Expressive
+                                                        ? Theme.onPrimaryContainer : Theme.text
+                                                }
+                                            }
+
+                                            Column {
+                                                anchors.left: rankBadge.right
+                                                anchors.leftMargin: 10
+                                                anchors.right: priorityControls.left
+                                                anchors.rightMargin: 8
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                spacing: 2
+
+                                                Row {
+                                                    width: parent.width
+                                                    spacing: 7
+
+                                                    Text {
+                                                        text: priorityCard.meta.label
+                                                            || priorityCard.modelData
+                                                        font.family: Theme.font
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.DemiBold
+                                                        color: Theme.text
+                                                    }
+
+                                                    Text {
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: priorityCard.active
+                                                            ? "enabled" : "disabled"
+                                                        font.family: Theme.mono
+                                                        font.pixelSize: 8
+                                                        color: priorityCard.active
+                                                            ? Theme.green : Theme.dim
+                                                    }
+                                                }
+
+                                                Text {
+                                                    width: parent.width
+                                                    text: priorityCard.meta.description || ""
+                                                    elide: Text.ElideRight
+                                                    maximumLineCount: 1
+                                                    font.family: Theme.font
+                                                    font.pixelSize: 9
+                                                    color: Theme.dim
+                                                }
+                                            }
+
+                                            Row {
+                                                id: priorityControls
+
+                                                anchors.right: parent.right
+                                                anchors.rightMargin: 9
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                spacing: 5
+
+                                                Rectangle {
+                                                    width: 30
+                                                    height: 30
+                                                    radius: Theme.m3Expressive ? 15 : 8
+                                                    color: upMouse.containsMouse && upMouse.enabled
+                                                        ? Theme.hover : Theme.surface
+                                                    border.width: 1
+                                                    border.color: Theme.border
+                                                    opacity: priorityCard.index > 0 ? 1 : 0.35
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "↑"
+                                                        font.family: Theme.mono
+                                                        font.pixelSize: 14
+                                                        color: Theme.text
+                                                    }
+
+                                                    MouseArea {
+                                                        id: upMouse
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        enabled: priorityCard.index > 0
+                                                        cursorShape: enabled
+                                                            ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                        onClicked: root.moveSourcePriority(
+                                                            priorityCard.index, -1)
+                                                    }
+                                                }
+
+                                                Rectangle {
+                                                    width: 30
+                                                    height: 30
+                                                    radius: Theme.m3Expressive ? 15 : 8
+                                                    color: downMouse.containsMouse && downMouse.enabled
+                                                        ? Theme.hover : Theme.surface
+                                                    border.width: 1
+                                                    border.color: Theme.border
+                                                    opacity: priorityCard.index
+                                                        < root.sourcePriority.length - 1
+                                                        ? 1 : 0.35
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "↓"
+                                                        font.family: Theme.mono
+                                                        font.pixelSize: 14
+                                                        color: Theme.text
+                                                    }
+
+                                                    MouseArea {
+                                                        id: downMouse
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        enabled: priorityCard.index
+                                                            < root.sourcePriority.length - 1
+                                                        cursorShape: enabled
+                                                            ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                        onClicked: root.moveSourcePriority(
+                                                            priorityCard.index, 1)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Row {
+                                        width: parent.width
+                                        spacing: 10
+
+                                        StoreButton {
+                                            label: "Reset priority"
+                                            icon: "󰑐"
+                                            quiet: true
+                                            onClicked: root.resetSourcePriority()
+                                        }
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: Math.max(0, parent.width - 120)
+                                            text: root.sourcePrioritySummary
+                                            elide: Text.ElideRight
+                                            font.family: Theme.mono
+                                            font.pixelSize: 8
+                                            color: Theme.subtext
+                                        }
+                                    }
+                                }
+
+                                Rectangle { width: parent.width; height: 1; color: Theme.border }
 
                                 // Sources
                                 Column {
@@ -2579,12 +2924,12 @@ ShellRoot {
                 visible: root.detailOpen || x < card.width
 
                 Behavior on x {
-                    NumberAnimation {
-                        duration: root.detailOpen
-                            ? (Theme.m3Expressive ? Theme.motionSpringBase : Theme.motionBase)
-                            : Theme.motionFast
-                        easing.type: Theme.m3Expressive
-                            ? Theme.springEasing : Easing.OutCubic
+                    enabled: !Theme.motionOff
+                    SpringAnimation {
+                        spring: Theme.m3eSpring
+                        damping: Theme.m3eDamping
+                        mass: Theme.m3eMass
+                        epsilon: Theme.m3eEpsilon
                     }
                 }
 
@@ -2664,9 +3009,16 @@ ShellRoot {
                     border.width: 1
                     border.color: Theme.border
                     visible: root.confirmOpen
-                    scale: root.confirmOpen ? 1 : 0.97
+                    scale: root.confirmOpen ? 1 : (Theme.m3Expressive ? 0.9 : 0.97)
                     Behavior on scale {
-                        NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
+                        enabled: !Theme.motionOff
+                        NumberAnimation {
+                            duration: Theme.m3Expressive
+                                ? Theme.m3eSpringFast : Theme.motionFast
+                            easing.type: Theme.m3Expressive
+                                ? Theme.springEasing : Easing.OutCubic
+                            easing.overshoot: Theme.m3eOvershootBounce
+                        }
                     }
 
                     Column {

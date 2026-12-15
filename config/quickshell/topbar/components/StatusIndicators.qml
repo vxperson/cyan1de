@@ -54,9 +54,9 @@ Flow {
         }
         Behavior on scale {
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+                duration: Theme.m3Expressive ? Theme.m3eSpringFast : Theme.motionFast
                 easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+                easing.overshoot: Theme.m3eOvershootBounce
             }
         }
 
@@ -93,9 +93,9 @@ Flow {
         }
         Behavior on scale {
             NumberAnimation {
-                duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+                duration: Theme.m3Expressive ? Theme.m3eSpringFast : Theme.motionFast
                 easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+                easing.overshoot: Theme.m3eOvershootBounce
             }
         }
 

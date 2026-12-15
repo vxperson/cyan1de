@@ -42,7 +42,6 @@ RowLayout {
 
         Layout.preferredWidth: 44
         Layout.preferredHeight: 24
-        radius: 999
         color: root.checked
             ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
             : (Theme.m3Expressive ? Theme.surfaceContainerHighest : Theme.bg)
@@ -50,16 +49,28 @@ RowLayout {
         border.color: root.checked
             ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
             : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
-        scale: 1 - 0.05 * (toggleMouse.containsPress ? 1 : 0)
+        scale: toggleMouse.containsPress
+            ? Theme.m3ePressScale
+            : (Theme.m3Expressive && root.checked ? Theme.m3eActiveScale : 1)
+        radius: Theme.m3Expressive && toggleMouse.containsPress ? 12 : 999
 
+        Behavior on radius {
+            enabled: Theme.m3Expressive && !Theme.motionOff
+            NumberAnimation {
+                duration: Theme.m3eMorphDuration
+                easing.type: Theme.springEasing
+                easing.overshoot: Theme.m3eMorphOvershoot
+            }
+        }
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on scale {
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionFast
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
+            enabled: !Theme.motionOff
+            SpringAnimation {
+                spring: Theme.m3eSpring
+                damping: Theme.m3eDamping
+                mass: Theme.m3eMass
+                epsilon: Theme.m3eEpsilon
             }
         }
 
@@ -75,14 +86,22 @@ RowLayout {
                 : (Theme.m3Expressive ? Theme.onSurfaceVariant : Theme.subtext)
 
             Behavior on x {
-                NumberAnimation {
-                    duration: Theme.m3Expressive
-                        ? Theme.motionSpringFast : Theme.motionFast
-                    easing.type: Theme.m3Expressive
-                        ? Theme.springEasing : Easing.OutCubic
+                enabled: !Theme.motionOff
+                SpringAnimation {
+                    spring: Theme.m3eSpring
+                    damping: Theme.m3eDamping
+                    mass: Theme.m3eMass
+                    epsilon: Theme.m3eEpsilon
                 }
             }
-            Behavior on width { NumberAnimation { duration: Theme.motionFast } }
+            Behavior on width {
+                NumberAnimation {
+                    duration: Theme.m3eMorphDuration
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                    easing.overshoot: Theme.m3eMorphOvershoot
+                }
+            }
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
             Text {
@@ -96,10 +115,12 @@ RowLayout {
 
                 Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
                 Behavior on scale {
-                    NumberAnimation {
-                        duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
-                        easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                        easing.overshoot: Theme.m3Expressive ? 1.35 : 1.0
+                    enabled: !Theme.motionOff
+                    SpringAnimation {
+                        spring: Theme.m3eSpring
+                        damping: Theme.m3eDamping
+                        mass: Theme.m3eMass
+                        epsilon: Theme.m3eEpsilon
                     }
                 }
             }
@@ -108,8 +129,10 @@ RowLayout {
         MouseArea {
             id: toggleMouse
             anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.toggled(!root.checked)
+            enabled: root.enabled
+            cursorShape: root.enabled
+                ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: if (root.enabled) root.toggled(!root.checked)
         }
     }
 

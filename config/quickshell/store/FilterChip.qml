@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 Item {
     id: root
@@ -20,7 +21,9 @@ Item {
 
         anchors.fill: parent
         implicitWidth: content.implicitWidth + 22
-        radius: height / 2
+        radius: Theme.m3Expressive
+            ? (root.active ? height / 2 : (hover.containsPress ? 10 : 13))
+            : height / 2
         color: root.active
             ? (Theme.m3Expressive ? Theme.secondaryContainer
                 : Theme.withAlpha(root.accent, 0.16))
@@ -30,16 +33,34 @@ Item {
         border.width: Theme.m3Expressive ? 0 : 1
         border.color: root.active
             ? Theme.withAlpha(root.accent, 0.62) : Theme.border
-        scale: hover.containsPress ? 0.96 : (root.active ? 1.02 : 1)
+        scale: hover.containsPress
+            ? Theme.m3ePressScale
+            : (root.active
+                ? (Theme.m3Expressive ? 1.045 : 1.02)
+                : (hover.containsMouse && Theme.m3Expressive
+                    ? Theme.m3eHoverScale : 1))
 
-        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+        Behavior on radius {
+            enabled: Theme.m3Expressive && !Theme.motionOff
+            NumberAnimation {
+                duration: Theme.m3eMorphDuration
+                easing.type: Theme.springEasing
+                easing.overshoot: Theme.m3eMorphOvershoot
+            }
+        }
+        Behavior on color {
+            ColorAnimation {
+                duration: Theme.m3Expressive ? Theme.m3eMorphDuration : Theme.motionFast
+            }
+        }
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on scale {
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionFast
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
+            enabled: !Theme.motionOff
+            SpringAnimation {
+                spring: Theme.m3eSpring
+                damping: Theme.m3eDamping
+                mass: Theme.m3eMass
+                epsilon: Theme.m3eEpsilon
             }
         }
 
@@ -58,17 +79,21 @@ Item {
                 visible: root.value !== "all"
             }
 
-            Text {
+            M3AnimatedText {
                 text: root.label
                 font.family: Theme.mono
                 font.pixelSize: 10
-                font.weight: root.active ? Font.DemiBold : Font.Normal
+                font.weight: root.active
+                    ? (Theme.m3Expressive ? Font.Bold : Font.DemiBold) : Font.Normal
                 color: root.active
                     ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.text)
                     : Theme.subtext
+                m3Expressive: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
             }
 
-            Text {
+            M3AnimatedText {
                 visible: root.count >= 0
                 text: root.count >= 1000
                     ? (root.count / 1000).toFixed(root.count >= 10000 ? 0 : 1) + "k"
@@ -77,6 +102,9 @@ Item {
                 font.pixelSize: 8
                 color: root.active
                     ? Theme.withAlpha(root.accent, 0.9) : Theme.dim
+                m3Expressive: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
             }
         }
     }

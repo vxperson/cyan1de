@@ -183,7 +183,7 @@ PanelWindow {
     function playEntrance(): void {
         if (!window.active)
             return;
-        entranceTimer.stop();
+        entranceFrame.stop();
         dockDelayTimer.stop();
         closeTimer.stop();
         window.closing = false;
@@ -194,7 +194,7 @@ PanelWindow {
         }
         window.overlayReveal = 0;
         window.dockReveal = 0;
-        entranceTimer.restart();
+        entranceFrame.restart();
     }
 
     function beginClose(callback): void {
@@ -262,7 +262,7 @@ PanelWindow {
     }
 
     function resetEditor(): void {
-        entranceTimer.stop();
+        entranceFrame.stop();
         dockDelayTimer.stop();
         closeTimer.stop();
         window.pendingCloseCallback = null;
@@ -287,7 +287,7 @@ PanelWindow {
             editorRoot.forceActiveFocus();
             window.playEntrance();
         } else {
-            entranceTimer.stop();
+            entranceFrame.stop();
             dockDelayTimer.stop();
             closeTimer.stop();
             window.overlayReveal = 0;
@@ -298,11 +298,12 @@ PanelWindow {
         }
     }
 
-    Timer {
-        id: entranceTimer
-        interval: 16
-        repeat: false
+    // Next-frame reveal kick (vsync-synced rather than a fixed 16ms timer).
+    FrameAnimation {
+        id: entranceFrame
+        running: false
         onTriggered: {
+            running = false;
             if (!window.active || window.closing)
                 return;
             window.overlayReveal = 1;

@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 Rectangle {
     id: root
@@ -7,6 +8,11 @@ Rectangle {
     property string label: ""
     property color accent: Theme.accent
     property bool danger: false
+    property bool selected: false
+    property int fontSize: 12
+    property int fontWeight: Font.Normal
+    property real letterSpacing: 0.0
+    property int horizontalPadding: 22
     property real press: 0
     property bool keyboardFocused: false
 
@@ -14,26 +20,57 @@ Rectangle {
 
     signal clicked()
 
-    implicitWidth: row.implicitWidth + 22
+    implicitWidth: row.implicitWidth + root.horizontalPadding
     implicitHeight: 30
-    radius: Theme.controlRadius
+    radius: Theme.m3Expressive
+        ? (root.selected || root.press > 0.5 ? height / 2 : 14)
+        : Theme.controlRadius
     color: mouse.containsMouse
-        ? (danger ? "#2a181b" : Theme.hover)
-        : (danger ? "#1e1416" : Theme.surfaceAlt)
+        ? (danger ? "#2a181b"
+            : (root.selected && Theme.m3Expressive
+                ? Theme.primaryContainer : Theme.hover))
+        : (danger ? "#1e1416"
+            : (root.selected
+                ? (Theme.m3Expressive
+                    ? Theme.primaryContainer : Theme.active)
+                : Theme.surfaceAlt))
     border.width: root.activeFocus || root.keyboardFocused ? 2 : 1
     border.color: root.activeFocus || root.keyboardFocused
         ? Theme.accentSoft
-        : (danger ? "#4a2a2e" : Theme.border)
-    scale: 1 - 0.025 * root.press
-    opacity: 1 - 0.06 * root.press
+        : (root.selected
+            ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
+            : (danger ? "#4a2a2e" : Theme.border))
+    scale: root.press > 0.5
+        ? Theme.m3ePressScale
+        : (mouse.containsMouse && Theme.m3Expressive ? Theme.m3eHoverScale : 1)
+    opacity: (1 - 0.06 * root.press) * (root.enabled ? 1 : 0.42)
 
-    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-    Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+    Behavior on radius {
+        enabled: Theme.m3Expressive && !Theme.motionOff
+        NumberAnimation {
+            duration: Theme.m3eMorphDuration
+            easing.type: Theme.springEasing
+            easing.overshoot: Theme.m3eMorphOvershoot
+        }
+    }
+    Behavior on color {
+        ColorAnimation {
+            duration: Theme.m3Expressive ? Theme.m3eMorphDuration : Theme.motionFast
+        }
+    }
+    Behavior on border.color {
+        ColorAnimation {
+            duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+        }
+    }
     Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
     Behavior on scale {
-        NumberAnimation {
-            duration: Theme.motionFast
-            easing.type: Easing.OutCubic
+        enabled: !Theme.motionOff
+        SpringAnimation {
+            spring: Theme.m3eSpring
+            damping: Theme.m3eDamping
+            mass: Theme.m3eMass
+            epsilon: Theme.m3eEpsilon
         }
     }
 
@@ -51,34 +88,46 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
         }
 
-        Text {
+        M3AnimatedText {
             visible: root.label !== ""
             text: root.label
             font.family: Theme.mono
-            font.pixelSize: 12
+            font.pixelSize: root.fontSize
+            font.weight: root.fontWeight
+            font.letterSpacing: root.letterSpacing
             color: root.danger ? Theme.red : Theme.text
             anchors.verticalCenter: parent.verticalCenter
+            m3Expressive: Theme.m3Expressive
+            reducedMotion: Theme.reducedMotion
+            performanceMode: Theme.performanceMode
         }
     }
 
     MouseArea {
         id: mouse
         anchors.fill: parent
+        enabled: root.enabled
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: root.enabled
+            ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPressedChanged: root.press = containsPress ? 1 : 0
-        onClicked: root.clicked()
+        onClicked: if (root.enabled) root.clicked()
     }
 
-    function keyboardActivate() { root.clicked(); }
+    function keyboardActivate() {
+        if (root.enabled)
+            root.clicked();
+    }
 
     Keys.onReturnPressed: {
         event.accepted = true;
-        root.clicked();
+        if (root.enabled)
+            root.clicked();
     }
 
     Keys.onSpacePressed: {
         event.accepted = true;
-        root.clicked();
+        if (root.enabled)
+            root.clicked();
     }
 }

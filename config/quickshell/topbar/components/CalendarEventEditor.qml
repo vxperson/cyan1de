@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "shared"
 
 // Event creator/editor shown in the calendar's right-hand slot in place of
 // NotificationHistory while adding or editing an event.
@@ -171,22 +172,31 @@ Rectangle {
                 Layout.minimumWidth: 0
                 spacing: 0
 
-                Text {
+                M3AnimatedText {
                     Layout.fillWidth: true
                     text: root.editing ? "Edit event" : "New event"
                     font.family: Theme.mono
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
+                    font.pixelSize: Theme.menuHeadingSize
+                    font.weight: Theme.menuHeadingWeight
+                    font.letterSpacing: Theme.menuHeadingSpacing
                     color: Theme.text
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
                 }
 
-                Text {
+                M3AnimatedText {
                     Layout.fillWidth: true
                     text: root.dateLabel
                     font.family: Theme.mono
-                    font.pixelSize: 9
+                    font.pixelSize: Theme.menuSubtitleSize
+                    font.weight: Theme.menuSubtitleWeight
+                    font.letterSpacing: Theme.menuSubtitleSpacing
                     color: Theme.subtext
                     elide: Text.ElideRight
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
                 }
             }
 
@@ -228,7 +238,9 @@ Rectangle {
             color: Theme.text
             placeholderTextColor: Theme.dim
             font.family: Theme.mono
-            font.pixelSize: 11
+            font.pixelSize: Theme.menuFieldSize
+            font.weight: Theme.menuFieldWeight
+            font.letterSpacing: Theme.menuFieldSpacing
             selectionColor: Theme.accent
             selectedTextColor: Theme.bg
             leftPadding: 12
@@ -240,6 +252,11 @@ Rectangle {
                 color: Theme.surface
                 border.width: 1
                 border.color: titleField.activeFocus ? Theme.accent : Theme.border
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+                    }
+                }
             }
 
             onTextChanged: {
@@ -278,7 +295,9 @@ Rectangle {
                 color: Theme.text
                 placeholderTextColor: Theme.dim
                 font.family: Theme.mono
-                font.pixelSize: 11
+                font.pixelSize: Theme.menuTimeSize
+                font.weight: Theme.menuTimeWeight
+                font.letterSpacing: Theme.menuTimeSpacing
                 horizontalAlignment: TextInput.AlignHCenter
                 selectionColor: Theme.accent
                 selectedTextColor: Theme.bg
@@ -291,6 +310,11 @@ Rectangle {
                     color: Theme.surface
                     border.width: 1
                     border.color: timeField.activeFocus ? Theme.accent : Theme.border
+                    Behavior on border.color {
+                        ColorAnimation {
+                            duration: Theme.m3Expressive ? Theme.motionBase : Theme.motionFast
+                        }
+                    }
                 }
 
                 onTextChanged: {
@@ -313,11 +337,16 @@ Rectangle {
                 }
             }
 
-            Text {
+            M3AnimatedText {
                 text: "All day"
                 font.family: Theme.mono
-                font.pixelSize: 10
+                font.pixelSize: Theme.menuLabelSize
+                font.weight: Theme.menuLabelWeight
+                font.letterSpacing: Theme.menuLabelSpacing
                 color: Theme.subtext
+                m3Expressive: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
             }
 
             ToggleSwitch {
@@ -337,11 +366,16 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 6
 
-            Text {
+            M3AnimatedText {
                 text: "Color"
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.menuSectionSize
+                font.weight: Theme.menuSectionWeight
+                font.letterSpacing: Theme.menuSectionSpacing
                 color: Theme.dim
+                m3Expressive: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
             }
 
             Repeater {
@@ -360,11 +394,42 @@ Rectangle {
 
                     Layout.preferredWidth: 19
                     Layout.preferredHeight: 19
-                    radius: 9.5
+                    radius: Theme.m3Expressive
+                        ? (selected ? 6.5 : (formTagMouse.containsPress ? 4 : 9.5))
+                        : 9.5
                     color: swatch
                     border.width: selected || formTagMouse.containsMouse ? 2 : 1
                     border.color: selected ? Theme.text : Theme.withAlpha(Theme.border, 0.8)
-                    scale: formTagMouse.containsMouse ? 1.08 : 1
+                    scale: formTagMouse.containsPress
+                        ? Theme.m3ePressScale
+                        : (selected
+                            ? (Theme.m3Expressive ? 1.18 : 1.08)
+                            : (formTagMouse.containsMouse
+                                ? (Theme.m3Expressive ? 1.10 : 1.06) : 1))
+
+                    Behavior on radius {
+                        enabled: Theme.m3Expressive && !Theme.motionOff
+                        NumberAnimation {
+                            duration: Theme.m3eMorphDuration
+                            easing.type: Theme.springEasing
+                            easing.overshoot: Theme.m3eMorphOvershoot
+                        }
+                    }
+                    Behavior on scale {
+                        enabled: !Theme.motionOff
+                        SpringAnimation {
+                            spring: Theme.m3eSpring
+                            damping: Theme.m3eDamping
+                            mass: Theme.m3eMass
+                            epsilon: Theme.m3eEpsilon
+                        }
+                    }
+                    Behavior on border.color {
+                        ColorAnimation {
+                            duration: Theme.m3Expressive
+                                ? Theme.motionBase : Theme.motionFast
+                        }
+                    }
 
                     MouseArea {
                         id: formTagMouse
@@ -388,14 +453,27 @@ Rectangle {
                 font.family: Theme.iconFont
                 font.pixelSize: 12
                 color: root.formNotify ? Theme.accent : Theme.dim
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.m3Expressive
+                            ? Theme.motionBase : Theme.motionFast
+                    }
+                }
             }
 
-            Text {
+            M3AnimatedText {
                 Layout.fillWidth: true
                 text: "Notify me"
                 font.family: Theme.mono
-                font.pixelSize: 10
-                color: Theme.text
+                font.pixelSize: Theme.menuLabelSize
+                font.weight: Theme.m3Expressive && root.formNotify
+                    ? Font.DemiBold : Theme.menuLabelWeight
+                font.letterSpacing: Theme.menuLabelSpacing
+                color: root.formNotify ? Theme.text : Theme.subtext
+                m3Expressive: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
             }
 
             ToggleSwitch {
@@ -410,11 +488,16 @@ Rectangle {
             spacing: 5
             visible: root.formNotify
 
-            Text {
+            M3AnimatedText {
                 text: "Remind"
                 font.family: Theme.mono
-                font.pixelSize: 9
+                font.pixelSize: Theme.menuSectionSize
+                font.weight: Theme.menuSectionWeight
+                font.letterSpacing: Theme.menuSectionSpacing
                 color: Theme.dim
+                m3Expressive: Theme.m3Expressive
+                reducedMotion: Theme.reducedMotion
+                performanceMode: Theme.performanceMode
             }
 
             Row {
@@ -435,25 +518,68 @@ Rectangle {
 
                         implicitWidth: label.implicitWidth + 12
                         implicitHeight: 22
-                        radius: height / 2
+                        radius: Theme.m3Expressive
+                            ? (selected ? height / 2 : 9) : height / 2
                         color: selected
                             ? (Theme.m3Expressive
                                 ? Theme.secondaryContainer : Theme.active)
                             : Theme.surface
                         border.width: 1
                         border.color: selected ? Theme.accent : Theme.border
+                        scale: optionMouse.containsPress
+                            ? Theme.m3ePressScale
+                            : (selected ? (Theme.m3Expressive ? 1.08 : 1.0) : 1.0)
 
-                        Text {
+                        Behavior on radius {
+                            enabled: Theme.m3Expressive && !Theme.motionOff
+                            NumberAnimation {
+                                duration: Theme.m3eMorphDuration
+                                easing.type: Theme.springEasing
+                                easing.overshoot: Theme.m3eMorphOvershoot
+                            }
+                        }
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.m3Expressive
+                                    ? Theme.motionBase : Theme.motionFast
+                            }
+                        }
+                        Behavior on border.color {
+                            ColorAnimation {
+                                duration: Theme.m3Expressive
+                                    ? Theme.motionBase : Theme.motionFast
+                            }
+                        }
+                        Behavior on scale {
+                            enabled: !Theme.motionOff
+                            SpringAnimation {
+                                spring: Theme.m3eSpring
+                                damping: Theme.m3eDamping
+                                mass: Theme.m3eMass
+                                epsilon: Theme.m3eEpsilon
+                            }
+                        }
+
+                        M3AnimatedText {
                             id: label
                             anchors.centerIn: parent
                             text: parent.modelData.label
                             font.family: Theme.mono
-                            font.pixelSize: 8
+                            font.pixelSize: Theme.menuOptionSize
+                            font.weight: selected
+                                ? (Theme.m3Expressive ? Font.Bold : Font.DemiBold)
+                                : Theme.menuOptionWeight
+                            font.letterSpacing: Theme.menuOptionSpacing
                             color: selected ? Theme.text : Theme.subtext
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
                         }
 
                         MouseArea {
+                            id: optionMouse
                             anchors.fill: parent
+                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.formNotifyBefore = parent.modelData.value
                         }
@@ -473,6 +599,13 @@ Rectangle {
                 font.family: Theme.iconFont
                 font.pixelSize: 12
                 color: root.formDeleteOnTrigger ? Theme.red : Theme.dim
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.m3Expressive
+                            ? Theme.motionBase : Theme.motionFast
+                    }
+                }
             }
 
             ColumnLayout {
@@ -480,22 +613,34 @@ Rectangle {
                 Layout.minimumWidth: 0
                 spacing: 0
 
-                Text {
+                M3AnimatedText {
                     Layout.fillWidth: true
-                    text: "Delete event upon trigger"
+                    text: root.formDeleteOnTrigger
+                        ? "Delete on trigger" : "Delete event upon trigger"
                     font.family: Theme.mono
-                    font.pixelSize: 10
-                    color: Theme.text
+                    font.pixelSize: Theme.menuLabelSize
+                    font.weight: Theme.m3Expressive && root.formDeleteOnTrigger
+                        ? Font.DemiBold : Theme.menuLabelWeight
+                    font.letterSpacing: Theme.menuLabelSpacing
+                    color: root.formDeleteOnTrigger ? Theme.red : Theme.text
                     elide: Text.ElideRight
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
                 }
 
-                Text {
+                M3AnimatedText {
                     Layout.fillWidth: true
                     text: "Remove automatically after its alert fires"
                     font.family: Theme.mono
-                    font.pixelSize: 8
+                    font.pixelSize: Theme.menuHintSize
+                    font.weight: Theme.menuHintWeight
+                    font.letterSpacing: Theme.menuHintSpacing
                     color: Theme.subtext
                     elide: Text.ElideRight
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
                 }
             }
 
@@ -508,14 +653,19 @@ Rectangle {
             }
         }
 
-        Text {
+        M3AnimatedText {
             Layout.fillWidth: true
             visible: root.formError.length > 0
             text: root.formError
             font.family: Theme.mono
-            font.pixelSize: 9
+            font.pixelSize: Theme.menuHintSize
+            font.weight: Theme.menuHintWeight
+            font.letterSpacing: Theme.menuHintSpacing
             color: Theme.red
             wrapMode: Text.WordWrap
+            m3Expressive: Theme.m3Expressive
+            reducedMotion: Theme.reducedMotion
+            performanceMode: Theme.performanceMode
         }
 
         RowLayout {
@@ -525,13 +675,19 @@ Rectangle {
             PillButton {
                 Layout.fillWidth: true
                 label: "Cancel"
+                fontSize: Theme.menuButtonSize
+                fontWeight: Theme.menuButtonWeight
+                letterSpacing: Theme.menuButtonSpacing
                 onClicked: root.cancelEditor()
             }
 
             PillButton {
                 Layout.fillWidth: true
                 icon: root.editing ? "󰄬" : "󰐕"
-                label: root.editing ? "Save" : "Add"
+                label: root.editing ? "Save event" : "Create event"
+                fontSize: Theme.menuButtonSize
+                fontWeight: Theme.menuButtonWeight
+                letterSpacing: Theme.menuButtonSpacing
                 accent: Theme.accent
                 onClicked: root.submitForm()
             }

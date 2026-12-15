@@ -89,8 +89,9 @@ PanelWindow {
 
     Behavior on islandReveal {
         NumberAnimation {
-            duration: Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase
+            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3eOvershootSoft
         }
     }
 
@@ -102,20 +103,23 @@ PanelWindow {
 
     Behavior on pillsFade {
         NumberAnimation {
-            duration: Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase
+            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3eOvershootSoft
         }
     }
     Behavior on unifiedFade {
         NumberAnimation {
-            duration: Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase
+            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3eOvershootSoft
         }
     }
     Behavior on islandFade {
         NumberAnimation {
-            duration: Theme.motionBase
-            easing.type: Easing.OutCubic
+            duration: Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase
+            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3eOvershootSoft
         }
     }
 
@@ -1150,19 +1154,6 @@ PanelWindow {
         opacity: Math.max(bar.pillsFade, bar.unifiedFade, bar.islandFade)
             * (bar.island ? bar.islandReveal : 1)
 
-        Behavior on x {
-            NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
-            }
-        }
-        Behavior on y {
-            NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
-            }
-        }
-
         x: {
             if (bar.island)
                 return bar.vertical
@@ -1199,19 +1190,6 @@ PanelWindow {
         opacity: Math.max(bar.pillsFade, bar.unifiedFade, bar.islandFade)
             * (bar.island ? bar.islandReveal : 1)
 
-        Behavior on x {
-            NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
-            }
-        }
-        Behavior on y {
-            NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
-            }
-        }
-
         x: {
             if (bar.island)
                 return bar.vertical
@@ -1247,19 +1225,6 @@ PanelWindow {
         spacing: 2
         opacity: Math.max(bar.pillsFade, bar.unifiedFade, bar.islandFade)
             * (bar.island ? bar.islandReveal : 1)
-
-        Behavior on x {
-            NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
-            }
-        }
-        Behavior on y {
-            NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
-            }
-        }
 
         x: {
             if (bar.island)
@@ -1374,7 +1339,7 @@ PanelWindow {
         interval: 800
         repeat: true
         triggeredOnStart: true
-        running: true
+        running: bar.visible && !bar.hiddenHere
         onTriggered: bar.syncNotificationHistoryCount()
     }
 
@@ -1698,6 +1663,25 @@ PanelWindow {
                 ? Math.round(volumePopup.sinkAudio.volume * 100) + "%"
                 : "--"
 
+            hoverExpand: !bar.vertical
+            progressValue: volumePopup.sinkAudio
+                ? Math.max(0, Math.min(1, volumePopup.sinkAudio.volume || 0))
+                : 0
+            progressColor: Theme.m3Expressive ? Theme.primary : Theme.accent
+            progressMuted: volumePopup.sinkAudio
+                ? volumePopup.sinkAudio.muted : true
+            wheelAdjustable: true
+            onExpansionGeometryChanged: bar.syncActionPill()
+            onWheelScrolled: function(direction) {
+                const audio = volumePopup.sinkAudio;
+                if (!audio)
+                    return;
+                const current = Math.round((audio.volume || 0) * 100);
+                const target = Math.max(0, Math.min(100,
+                    current + direction * 5));
+                audio.volume = target / 100;
+            }
+
             Component.onCompleted: bar.registerElement("volume", volumeBtn)
             Component.onDestruction: bar.unregisterElement("volume", volumeBtn)
 
@@ -1720,6 +1704,21 @@ PanelWindow {
 
             icon: "󰃠"
             label: brightnessPopup.percent + "%"
+
+            hoverExpand: !bar.vertical
+            progressValue: Math.max(0, Math.min(1,
+                brightnessPopup.percent / 100))
+            progressColor: Theme.yellow
+            wheelAdjustable: brightnessPopup.available
+            onExpansionGeometryChanged: bar.syncActionPill()
+            onWheelScrolled: function(direction) {
+                if (!brightnessPopup.available)
+                    return;
+                const current = Math.round(brightnessPopup.percent);
+                const target = Math.max(1, Math.min(100,
+                    current + direction * 5));
+                Brightness.applyAll(target);
+            }
 
             Component.onCompleted: bar.registerElement("brightness", brightnessBtn)
             Component.onDestruction: bar.unregisterElement("brightness", brightnessBtn)
@@ -1952,7 +1951,7 @@ PanelWindow {
     GlassSurface {
         id: leftGlass
         visible: Theme.glassEnabled && leftPillBg.visible
-        active: Theme.glassEnabled
+        active: Theme.glassEnabled && leftPillBg.visible
         opacity: leftPillBg.opacity
         x: leftPillBg.x
         y: leftPillBg.y
@@ -2008,7 +2007,7 @@ PanelWindow {
     GlassSurface {
         id: centerGlass
         visible: Theme.glassEnabled && centerPillBg.visible
-        active: Theme.glassEnabled
+        active: Theme.glassEnabled && centerPillBg.visible
         opacity: centerPillBg.opacity
         x: centerPillBg.x
         y: centerPillBg.y
@@ -2064,7 +2063,7 @@ PanelWindow {
     GlassSurface {
         id: rightGlass
         visible: Theme.glassEnabled && rightPillBg.visible
-        active: Theme.glassEnabled
+        active: Theme.glassEnabled && rightPillBg.visible
         opacity: rightPillBg.opacity
         x: rightPillBg.x
         y: rightPillBg.y
@@ -2120,7 +2119,7 @@ PanelWindow {
     GlassSurface {
         id: unifiedGlass
         visible: Theme.glassEnabled && unifiedBg.visible
-        active: Theme.glassEnabled
+        active: Theme.glassEnabled && unifiedBg.visible
         opacity: unifiedBg.opacity
         x: unifiedBg.x
         y: unifiedBg.y
@@ -2163,109 +2162,78 @@ PanelWindow {
         // Morph between the rounded detached panel and the flush attached one.
         Behavior on x {
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3eOvershootSoft
             }
         }
         Behavior on y {
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3eOvershootSoft
             }
         }
         Behavior on width {
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3eOvershootSoft
             }
         }
         Behavior on height {
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.m3eSpringBase : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3eOvershootSoft
             }
         }
         Behavior on radius {
             NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Easing.OutCubic
+                duration: Theme.m3Expressive ? Theme.m3eMorphDuration : Theme.motionBase
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3eMorphOvershoot
             }
         }
         Behavior on border.width {
             NumberAnimation {
-                duration: Theme.motionBase
+                duration: Theme.m3Expressive ? Theme.m3eMorphDuration : Theme.motionBase
                 easing.type: Easing.OutCubic
             }
         }
     }
 
-    // Unified layouts keep the outer panel but wrap each visible section in a
-    // pill made from the panel colour, slightly lighter. Pills follow the
-    // section along the bar axis but keep a fixed 26px cross-section, so they
-    // slide with their controls while staying the same thickness (26px).
+    // Unified section backplates. The Repeater is empty outside the three
+    // unified layouts, so floating pills and the floating island never render
+    // a section backplate. Each SectionBackplate follows its section's live
+    // Flow geometry with a continuous mode-aware spring (no timers/chains).
     Repeater {
-        model: ["left", "center", "right"]
+        id: sectionBackplates
+        model: Theme.unifiedSectionPills
+            ? ["left", "center", "right"] : []
 
-        Rectangle {
-            property string sectionName: modelData
-            readonly property Item section: bar.sectionContent(sectionName)
+        SectionBackplate {
+            required property string modelData
 
-            visible: (bar.unified || bar.unifiedFade > 0.001)
-                && bar.sectionVisible(sectionName)
-            opacity: bar.unifiedFade
-            x: bar.vertical
-                ? bar.unifiedX
-                    + (bar.unifiedWidth - Math.min(bar.sectionPillThickness,
-                                                    bar.unifiedWidth)) / 2
-                : section.x - bar.pillPad
-            y: bar.vertical
-                ? section.y - bar.pillPad
-                : bar.unifiedY
-                    + (bar.unifiedHeight - Math.min(bar.sectionPillThickness,
-                                                     bar.unifiedHeight)) / 2
-            width: bar.vertical
-                ? Math.min(bar.sectionPillThickness, bar.unifiedWidth)
-                : section.implicitWidth + bar.pillPad * 2
-            height: bar.vertical
-                ? section.implicitHeight + bar.pillPad * 2
-                : Math.min(bar.sectionPillThickness, bar.unifiedHeight)
-            radius: Theme.m3BarRadius
-            color: Theme.unifiedSectionPillFill
-            border.width: 0
-            z: -1
-
-            Behavior on x {
-                NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
-                }
-            }
-            Behavior on y {
-                NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
-                }
-            }
-            Behavior on width {
-                NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
-                }
-            }
-            Behavior on height {
-                NumberAnimation {
-                    duration: Theme.motionBase
-                    easing.type: Easing.OutCubic
-                }
-            }
-            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+            section: bar.sectionContent(modelData)
+            verticalBar: bar.vertical
+            outerX: bar.unifiedX
+            outerY: bar.unifiedY
+            outerWidth: bar.unifiedWidth
+            outerHeight: bar.unifiedHeight
+            pad: bar.pillPad
+            thickness: bar.sectionPillThickness
+            fade: bar.unifiedFade
+            active: Theme.unifiedSectionPills
+                && bar.unifiedFade > 0.001
+                && bar.sectionVisible(modelData)
         }
     }
 
     GlassSurface {
         id: islandGlass
         visible: Theme.glassEnabled && islandBg.visible
-        active: Theme.glassEnabled
+        active: Theme.glassEnabled && islandBg.visible
         opacity: islandBg.opacity
         x: islandBg.x
         y: islandBg.y
@@ -2427,50 +2395,60 @@ PanelWindow {
             }
         }
         Behavior on scale {
+            enabled: !Theme.motionOff
             NumberAnimation {
                 duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionFast
-                easing.type: Theme.m3Expressive ? Easing.OutCubic : Easing.OutCubic
+                    ? Theme.m3eSpringFast : Theme.motionFast
+                easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
+                easing.overshoot: Theme.m3eOvershootFast
+            }
+        }
+        Behavior on radius {
+            enabled: Theme.m3Expressive && !Theme.motionOff
+            NumberAnimation {
+                duration: Theme.m3eMorphDuration
+                easing.type: Theme.springEasing
+                easing.overshoot: Theme.m3eMorphOvershoot
             }
         }
         Behavior on x {
             enabled: bar.actionPillAnimate
             NumberAnimation {
                 duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
+                    ? Theme.m3eSpringFast : Theme.motionBase
                 easing.type: Theme.m3Expressive
                     ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
+                easing.overshoot: Theme.m3eOvershootFast
             }
         }
         Behavior on y {
             enabled: bar.actionPillAnimate
             NumberAnimation {
                 duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
+                    ? Theme.m3eSpringFast : Theme.motionBase
                 easing.type: Theme.m3Expressive
                     ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
+                easing.overshoot: Theme.m3eOvershootFast
             }
         }
         Behavior on width {
             enabled: bar.actionPillAnimate
             NumberAnimation {
                 duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
+                    ? Theme.m3eSpringFast : Theme.motionBase
                 easing.type: Theme.m3Expressive
                     ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
+                easing.overshoot: Theme.m3eOvershootFast
             }
         }
         Behavior on height {
             enabled: bar.actionPillAnimate
             NumberAnimation {
                 duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
+                    ? Theme.m3eSpringFast : Theme.motionBase
                 easing.type: Theme.m3Expressive
                     ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.04 : 1.0
+                easing.overshoot: Theme.m3eOvershootFast
             }
         }
     }

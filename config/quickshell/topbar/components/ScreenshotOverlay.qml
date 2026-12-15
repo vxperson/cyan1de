@@ -94,7 +94,7 @@ PanelWindow {
             return;
         }
         overlay.chromeReveal = 0;
-        chromeRevealTimer.restart();
+        chromeRevealFrame.restart();
     }
 
     function updateSelection(a: point, b: point): void {
@@ -273,11 +273,16 @@ PanelWindow {
         z: 2
     }
 
-    Timer {
-        id: chromeRevealTimer
-        interval: 16
-        repeat: false
-        onTriggered: if (overlay.active) overlay.chromeReveal = 1
+    // Next-frame reveal kick: FrameAnimation fires on the first rendered
+    // frame instead of waiting a hardcoded 16ms timer.
+    FrameAnimation {
+        id: chromeRevealFrame
+        running: false
+        onTriggered: {
+            running = false;
+            if (overlay.active)
+                overlay.chromeReveal = 1;
+        }
     }
 
     SequentialAnimation {

@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 Rectangle {
     id: root
@@ -45,12 +46,15 @@ Rectangle {
     signal holdEnded()
 
     implicitHeight: 64
-    radius: Theme.controlRadius
+    radius: Theme.m3Expressive
+        ? (root.press > 0.5 ? 26 : (mouse.containsMouse ? 23 : Theme.controlRadius))
+        : Theme.controlRadius
     clip: true
     color: mouse.containsMouse
         ? (danger ? "#2a181b" : Theme.hover)
         : (danger ? "#1e1416" : Theme.surfaceAlt)
-    scale: (1 - (Theme.m3Expressive ? 0.055 : 0.03) * root.press)
+    scale: (root.press > 0.5 ? Theme.m3ePressScale
+            : (mouse.containsMouse && Theme.m3Expressive ? Theme.m3eHoverScale : 1))
         * (0.94 + 0.06 * root.entrance)
     opacity: root.entrance
     transform: Translate {
@@ -58,11 +62,21 @@ Rectangle {
     }
 
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-    Behavior on scale {
+    Behavior on radius {
+        enabled: Theme.m3Expressive && !Theme.motionOff
         NumberAnimation {
-            duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
-            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-            easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+            duration: Theme.m3eMorphDuration
+            easing.type: Theme.springEasing
+            easing.overshoot: Theme.m3eMorphOvershoot
+        }
+    }
+    Behavior on scale {
+        enabled: !Theme.motionOff
+        SpringAnimation {
+            spring: Theme.m3eSpring
+            damping: Theme.m3eDamping
+            mass: Theme.m3eMass
+            epsilon: Theme.m3eEpsilon
         }
     }
 
@@ -153,10 +167,10 @@ Rectangle {
             from: 0
             to: 1
             duration: Theme.m3Expressive
-                ? Theme.motionSpringBase : Theme.motionBase
+                ? Theme.m3eSpringBase : Theme.motionBase
             easing.type: Theme.m3Expressive
                 ? Theme.springEasing : Easing.OutCubic
-            easing.overshoot: Theme.m3Expressive ? 1.18 : 1.0
+            easing.overshoot: Theme.m3Expressive ? 1.3 : 1.0
         }
     }
 
@@ -221,15 +235,17 @@ Rectangle {
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
 
-        Text {
+        M3AnimatedText {
             id: labelText
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.displayLabel
             font.family: Theme.mono
             font.pixelSize: 10
             color: root.danger ? Theme.red : Theme.text
-
-            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            horizontalAlignment: Text.AlignHCenter
+            m3Expressive: Theme.m3Expressive
+            reducedMotion: Theme.reducedMotion
+            performanceMode: Theme.performanceMode
         }
     }
 

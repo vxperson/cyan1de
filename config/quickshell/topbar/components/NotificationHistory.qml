@@ -60,9 +60,9 @@ Rectangle {
     Behavior on panelReveal {
         enabled: !root.motionOff
         NumberAnimation {
-            duration: root.m3 ? Theme.motionSpringFast : Theme.motionBase
+            duration: root.m3 ? Theme.m3eSpringBase : Theme.motionBase
             easing.type: root.m3 ? Theme.springEasing : Easing.OutCubic
-            easing.overshoot: root.m3 ? 1.025 : 1.0
+            easing.overshoot: Theme.m3eOvershootFast
         }
     }
 
@@ -298,6 +298,7 @@ Rectangle {
     onEntriesChanged: root.handleEntriesChanged()
     onActiveChanged: {
         if (root.active) {
+            root.reloadHistory();
             root.beginPanelReveal();
         } else {
             revealDelay.stop();
@@ -320,7 +321,7 @@ Rectangle {
     Timer {
         interval: 800
         repeat: true
-        running: true
+        running: root.active
         onTriggered: root.reloadHistory()
     }
 

@@ -8,7 +8,6 @@ Rectangle {
     property string label: ""
     property bool active: false
     property bool hovered: false
-    property bool swapping: false
     property real press: 0
 
     signal clicked()
@@ -16,34 +15,32 @@ Rectangle {
     activeFocusOnTab: true
 
     implicitHeight: 36
-    radius: Theme.controlRadius
-    // The sliding highlight is the only fill during a swap. Hover must not
-    // cover it on the row being left, or that row looks like it briefly goes
-    // transparent as the highlight slides away.
+    radius: Theme.m3Expressive ? (active ? height / 2 : 14) : Theme.controlRadius
+    // The sliding highlight is the only fill while active. Hover must not
+    // cover it on the active row.
     //
     // A transparent Rectangle with border properties hits QTBUG-137166 and
     // punches a hole through the window. When the focus ring is on, use the
     // opaque surface that is already behind the row so the fill stays solid.
     color: root.activeFocus
         ? (active ? Theme.active : (hovered ? Theme.hover : Theme.surface))
-        : (active || !hovered || swapping ? "transparent" : Theme.hover)
+        : (active || !hovered ? "transparent" : Theme.hover)
     // M3 Expressive uses a clean tonal active indicator without an outline;
     // Default keeps its focus border and inactive rows keep keyboard focus.
     border.width: root.activeFocus
         && !(Theme.m3Expressive && root.active) ? 1 : 0
     border.color: Theme.accent
-    scale: 1 - (Theme.m3Expressive ? 0.035 : 0.02) * root.press
+    scale: root.press > 0.5
+        ? Theme.m3ePressScale
+        : (root.hovered && Theme.m3Expressive ? Theme.m3eHoverScale : 1)
 
-    Behavior on color {
-        enabled: !root.activeFocus
-        ColorAnimation { duration: Theme.motionFast }
-    }
+    // Keep hover feedback light. Tab switching must not start long spring
+    // chains on all nav rows, so active-state changes snap instantly.
     Behavior on scale {
+        enabled: !Theme.motionOff
         NumberAnimation {
-            duration: Theme.m3Expressive
-                ? Theme.motionSpringFast : Theme.motionFast
-            easing.type: Theme.m3Expressive
-                ? Theme.springEasing : Easing.OutCubic
+            duration: Theme.motionFast
+            easing.type: Easing.OutCubic
         }
     }
 
@@ -62,22 +59,20 @@ Rectangle {
                 ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.accent)
                 : Theme.subtext
             anchors.verticalCenter: parent.verticalCenter
-
-            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
 
         Text {
             id: labelText
             text: root.label
             font.family: Theme.mono
-            font.pixelSize: 12
-            font.weight: root.active ? Font.DemiBold : Font.Normal
+            font.pixelSize: Theme.m3Expressive ? 12 : 11
+            font.weight: root.active ? (Theme.m3Expressive ? Font.Bold : Font.DemiBold)
+                : Font.Normal
+            font.letterSpacing: Theme.m3Expressive ? 0.18 : 0.0
             color: root.active
                 ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.accentSoft)
                 : Theme.text
             anchors.verticalCenter: parent.verticalCenter
-
-            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
     }
 

@@ -75,6 +75,9 @@ QtObject {
     // shared/GlassSurface.qml; the compositor's own window blur is not
     // involved, so these panes work with Hyprland blur disabled.
     readonly property bool glassEnabled: effectsData.glass === true
+    // Spotify edge ribbon: enabled by default in M3 Expressive, persisted via
+    // Settings > Effects, and inactive outside M3 Expressive.
+    readonly property bool spotifyEdgeWaves: effectsData.spotifyEdgeWaves !== false
     readonly property real glassStrength: {
         const n = Number(effectsData.glassStrength);
         return isFinite(n) ? Math.max(25, Math.min(200, n)) / 100 : 1.0;
@@ -279,12 +282,74 @@ QtObject {
     readonly property int motionFast: motionOff ? 1 : 90
     readonly property int motionBase: motionOff ? 1 : 150
     readonly property int motionSlow: motionOff ? 1 : 220
-    readonly property int motionSpringFast: motionOff ? 1 : 220
-    readonly property int motionSpringBase: motionOff ? 1 : 320
-    readonly property int motionSpringSlow: motionOff ? 1 : 430
+    // Pixel / M3 Expressive spatial spring tokens. Every token degrades to
+    // restrained fast motion with no overshoot in Default mode.
+    readonly property int motionSpringFast: motionOff ? 1 : (m3Expressive ? 280 : 180)
+    readonly property int motionSpringBase: motionOff ? 1 : (m3Expressive ? 380 : 220)
+    readonly property int motionSpringSlow: motionOff ? 1 : (m3Expressive ? 500 : 280)
     readonly property int springEasing: Easing.OutBack
+    readonly property int m3eSpringFast: motionOff ? 1 : (m3Expressive ? 300 : 90)
+    readonly property int m3eSpringBase: motionOff ? 1 : (m3Expressive ? 420 : 150)
+    readonly property int m3eSpringSlow: motionOff ? 1 : (m3Expressive ? 540 : 220)
+    readonly property real m3eOvershootSoft: m3Expressive ? 1.12 : 1.0
+    readonly property real m3eOvershootFast: m3Expressive ? 1.24 : 1.0
+    readonly property real m3eOvershootBounce: m3Expressive ? 1.46 : 1.0
+    readonly property real m3ePressScale: m3Expressive ? 0.90 : 0.97
+    readonly property real m3eActiveScale: m3Expressive ? 1.05 : 1.012
+    readonly property real m3eHoverScale: m3Expressive ? 1.035 : 1.015
+    readonly property int m3eMorphDuration: motionOff ? 1 : (m3Expressive ? 320 : 90)
+    readonly property real m3eMorphOvershoot: m3Expressive ? 1.22 : 1.0
+    readonly property int m3eStagger: motionOff ? 0 : (m3Expressive ? 34 : 18)
+    // Qt Quick SpringAnimation tokens: low damping on M3E gives visible
+    // Pixel overshoot; Default uses a stiff critical spring with no wobble.
+    readonly property real m3eSpring: m3Expressive ? 4.2 : 32.0
+    readonly property real m3eDamping: m3Expressive ? 0.30 : 1.0
+    readonly property real m3eMass: 1.0
+    readonly property real m3eEpsilon: 0.001
+    readonly property real m3eSpringScale: m3Expressive ? 0.92 : 0.97
     readonly property real motionEnterScale: motionOff ? 1.0 : 0.965
     readonly property int motionEnterOffset: motionOff ? 0 : 10
+
+    // Calendar menu typography: Event Creator and Timetable Setup bind to
+    // these tokens so M3 Expressive gets an expressive scale/weight/letter
+    // spacing treatment while Default returns to the restrained scale.
+    readonly property int menuHeadingSize: m3Expressive ? 15 : 11
+    readonly property int menuHeadingWeight: m3Expressive ? Font.Bold : Font.DemiBold
+    readonly property real menuHeadingSpacing: m3Expressive ? 0.15 : 0.0
+    readonly property int menuSubtitleSize: m3Expressive ? 10 : 9
+    readonly property int menuSubtitleWeight: m3Expressive ? Font.Medium : Font.Normal
+    readonly property real menuSubtitleSpacing: m3Expressive ? 0.15 : 0.0
+    readonly property int menuSectionSize: m3Expressive ? 10 : 9
+    readonly property int menuSectionWeight: m3Expressive ? Font.DemiBold : Font.Normal
+    readonly property real menuSectionSpacing: m3Expressive ? 0.5 : 0.0
+    readonly property int menuLabelSize: m3Expressive ? 11 : 10
+    readonly property int menuLabelWeight: m3Expressive ? Font.Medium : Font.Normal
+    readonly property real menuLabelSpacing: m3Expressive ? 0.1 : 0.0
+    readonly property int menuFieldSize: m3Expressive ? 11 : 10
+    readonly property int menuFieldWeight: m3Expressive ? Font.Medium : Font.Normal
+    readonly property real menuFieldSpacing: m3Expressive ? 0.12 : 0.0
+    readonly property int menuTimeSize: m3Expressive ? 12 : 11
+    readonly property int menuTimeWeight: m3Expressive ? Font.DemiBold : Font.Normal
+    readonly property real menuTimeSpacing: m3Expressive ? 0.3 : 0.0
+    readonly property int menuCounterSize: m3Expressive ? 8 : 7
+    readonly property int menuCounterWeight: m3Expressive ? Font.DemiBold : Font.Normal
+    readonly property real menuCounterSpacing: m3Expressive ? 0.25 : 0.0
+    readonly property int menuOptionSize: m3Expressive ? 9 : 8
+    readonly property int menuOptionWeight: m3Expressive ? Font.Medium : Font.Normal
+    readonly property real menuOptionSpacing: m3Expressive ? 0.2 : 0.0
+    readonly property int menuButtonSize: m3Expressive ? 12 : 11
+    readonly property int menuButtonWeight: m3Expressive ? Font.Bold : Font.Normal
+    readonly property real menuButtonSpacing: m3Expressive ? 0.25 : 0.0
+    readonly property int menuCompactButtonSize: m3Expressive ? 10 : 9
+    readonly property int menuCompactButtonWeight: m3Expressive ? Font.DemiBold : Font.Normal
+    readonly property real menuCompactButtonSpacing: m3Expressive ? 0.2 : 0.0
+    readonly property int menuHintSize: m3Expressive ? 9 : 8
+    readonly property int menuHintWeight: m3Expressive ? Font.Normal : Font.Normal
+    readonly property real menuHintSpacing: m3Expressive ? 0.05 : 0.0
+    readonly property int menuTabSize: m3Expressive ? 10 : 9
+    readonly property real menuTabSpacing: m3Expressive ? 0.3 : 0.0
+    readonly property int menuListTitleSize: m3Expressive ? 11 : 10
+    readonly property int menuListSubtitleSize: m3Expressive ? 9 : 8
 
     function withAlpha(color, alpha) {
         return Qt.rgba(color.r, color.g, color.b,
@@ -471,15 +536,9 @@ QtObject {
         path: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
         preload: true
         blockLoading: true
+        watchChanges: true
         printErrors: false
         onLoadedChanged: if (loaded) root.reload()
-    }
-
-    // sysfs-free, cheap: one tiny JSON read a few times per second.
-    property Timer poll: Timer {
-        interval: 150
-        repeat: true
-        running: true
-        onTriggered: root.reload()
+        onFileChanged: root.reload()
     }
 }

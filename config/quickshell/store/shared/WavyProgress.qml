@@ -29,6 +29,35 @@ Item {
     property real drawnValue: clamped
     readonly property real progress: Math.max(0, Math.min(1, root.drawnValue))
     readonly property real visualAmplitude: root.wave ? root.amplitude : 0
+
+    // Hidden popups/pages leave their controls loaded; avoid repainting them
+    // at beat rate until they are actually visible on screen.
+    // Hidden popup windows (calendar/action popups) leave their controls
+    // loaded; skip beat repaints while the containing window is invisible.
+    readonly property bool onScreen: {
+        const win = Window.window;
+        if (win && win.visible === false)
+            return false;
+        return !root.parent || root.parent.visible !== false;
+    }
+
+    // Beat reactivity applies only to M3E waves while Spotify or Apple Music
+    // is actually playing. The shared AudioBeat service already stops the
+    // capture process under reduced motion / performance mode; gate here too
+    // so the wave settles back to its normal idle amplitude.
+    readonly property bool beatReactive: root.wave && root.active
+        && root.onScreen && AudioBeat.isBeatSourcePlaying
+        && !AudioBeat.motionOff
+        && !root.reducedMotion && !root.performanceMode
+    // Shape the normalized envelope with extra contrast and a boosted visual
+    // multiplier so every kick/bass hit makes wavy bars surge dramatically
+    // while still dipping between beats on dense/heavy tracks.
+    readonly property real beatDrive: root.beatReactive
+        ? Math.max(0, Math.min(1,
+            (AudioBeat.beatLevel * 1.10 + AudioBeat.kick * 0.48 - 0.10)
+            / 0.82))
+        : 0
+
     Behavior on drawnValue {
         enabled: root.animateValue
         NumberAnimation {
@@ -39,8 +68,30 @@ Item {
     }
     onClampedChanged: root.drawnValue = root.clamped
     onDrawnValueChanged: canvas.requestPaint()
-    readonly property bool waveActive: root.wave && root.active
+    readonly property bool waveActive: root.wave && root.onScreen
+        && (root.active || root.beatReactive)
         && !root.reducedMotion && !root.performanceMode
+    readonly property bool wantsBeatObserver: root.wave && root.active
+        && root.onScreen && !root.reducedMotion && !root.performanceMode
+        && !AudioBeat.motionOff
+    property bool beatObserving: false
+
+    function syncBeatObserver() {
+        if (root.wantsBeatObserver && !root.beatObserving) {
+            root.beatObserving = true;
+            AudioBeat.addBeatObserver();
+        } else if (!root.wantsBeatObserver && root.beatObserving) {
+            root.beatObserving = false;
+            AudioBeat.removeBeatObserver();
+        }
+    }
+    onWantsBeatObserverChanged: root.syncBeatObserver()
+    Component.onDestruction: {
+        if (root.beatObserving) {
+            root.beatObserving = false;
+            AudioBeat.removeBeatObserver();
+        }
+    }
 
     property bool reducedMotion: false
     property bool performanceMode: false
@@ -51,38 +102,77 @@ Item {
 
     property real phase: 0
 
-    // The target amplitude follows active state so the wave flattens and
-    // re-expands with a calm damped transition instead of popping.
-    property real liveAmplitude: root.waveActive
-        ? Math.max(0, Math.min(root.amplitude,
-            (height - root.trackThickness) / 2 - 0.5))
-        : 0
+    // Clamp the wave envelope inside the control's own height, leaving room
+    // for the beat-driven thickness swell so the stroke never clips.
+    readonly property real maxAmplitude: Math.max(0,
+        (height - root.trackThickness - 2) / 2 - 0.35)
+    readonly property real targetAmplitude: {
+        if (!root.waveActive)
+            return 0;
+        const maxAmp = root.maxAmplitude;
+        if (maxAmp <= 0)
+            return 0;
+        const base = Math.min(maxAmp,
+            root.active ? root.amplitude : root.amplitude * 0.6);
+        if (!root.beatReactive)
+            return Math.max(0, base);
+        const floor = Math.min(base, Math.max(0.35, maxAmp * 0.20));
+        const peak = Math.min(maxAmp, Math.max(base, maxAmp * 0.99));
+        return floor + (peak - floor) * (0.07 + 0.93 * root.beatDrive);
+    }
+    // The target amplitude follows active + beat state so the wave flattens
+    // calmly when idle/paused and punches with a short attack during beats.
+    property real liveAmplitude: root.targetAmplitude
     Behavior on liveAmplitude {
         NumberAnimation {
-            duration: root.settleDuration
+            duration: root.beatReactive
+                ? Math.min(root.settleDuration, 55) : root.settleDuration
             easing.type: Easing.OutCubic
         }
     }
 
-    onValueChanged: canvas.requestPaint()
-    onActiveColorChanged: canvas.requestPaint()
-    onTrackColorChanged: canvas.requestPaint()
-    onEdgeColorChanged: canvas.requestPaint()
-    onShowEdgeChanged: canvas.requestPaint()
-    onLiveAmplitudeChanged: canvas.requestPaint()
-    onWidthChanged: canvas.requestPaint()
-    onHeightChanged: canvas.requestPaint()
-    onWaveChanged: canvas.requestPaint()
-    onTrackThicknessChanged: canvas.requestPaint()
-    onPhaseChanged: canvas.requestPaint()
+    function requestCanvasPaint() {
+        if (canvas.visible && root.onScreen)
+            canvas.requestPaint();
+    }
 
-    NumberAnimation on phase {
+    onValueChanged: root.requestCanvasPaint()
+    onActiveColorChanged: root.requestCanvasPaint()
+    onTrackColorChanged: root.requestCanvasPaint()
+    onEdgeColorChanged: root.requestCanvasPaint()
+    onShowEdgeChanged: root.requestCanvasPaint()
+    onLiveAmplitudeChanged: root.requestCanvasPaint()
+    onWidthChanged: root.requestCanvasPaint()
+    onHeightChanged: root.requestCanvasPaint()
+    onWaveChanged: root.requestCanvasPaint()
+    onTrackThicknessChanged: root.requestCanvasPaint()
+    onPhaseChanged: root.requestCanvasPaint()
+    onBeatReactiveChanged: root.requestCanvasPaint()
+    onOnScreenChanged: if (root.onScreen) canvas.requestPaint()
+
+    Connections {
+        target: AudioBeat
+        function onIsBeatSourcePlayingChanged() {
+            root.requestCanvasPaint();
+        }
+    }
+
+    // Vsync-locked wave phase. frameTime is the real delta in seconds, so the
+    // wave travels the same distance per second at 60Hz, 144Hz and 280Hz.
+    // Beat-reactive waves use the same delta-time integration instead of
+    // waiting for 30Hz cava frames, keeping Canvas repaints frame-smooth.
+    FrameAnimation {
         running: root.waveActive
-        loops: Animation.Infinite
-        from: 0
-        to: Math.PI * 2
-        duration: 1400
-        easing.type: Easing.Linear
+        onTriggered: {
+            const raw = Number(frameTime);
+            if (!(raw > 0))
+                return;
+            const dt = Math.min(0.08, raw);
+            const speed = root.beatReactive
+                ? 4.92 + AudioBeat.beatLevel * 6.4
+                : (Math.PI * 2 / 1.4);
+            root.phase = (root.phase + dt * speed) % (Math.PI * 2);
+        }
     }
 
     function roundedRect(ctx, x, y, w, h, r) {
@@ -115,7 +205,10 @@ Item {
                 return;
             ctx.clearRect(0, 0, w, h);
 
-            const th = Math.min(root.trackThickness, h);
+            const beatThickness = root.beatReactive
+                ? root.beatDrive * 1.30 + AudioBeat.kick * 0.40 : 0;
+            const th = Math.min(root.trackThickness + beatThickness,
+                Math.max(1, h - 3));
             const cy = h / 2;
             const radius = th / 2;
             const progress = root.progress;
@@ -184,14 +277,19 @@ Item {
 
             // Only the active span carries ink in wave mode: a smooth sine
             // stroke with rounded caps, tapered to the centreline at both ends.
-            const amp = root.liveAmplitude;
-            const wavelength = Math.max(6, root.wavelength);
+            // Clamp again to the live thickness so the beat swell can never
+            // draw outside the control's height.
+            const amp = Math.max(0, Math.min(root.liveAmplitude,
+                (h - th) / 2 - 0.5));
+            const wavelength = Math.max(6,
+                root.wavelength * (1.0 - 0.10 * root.beatDrive));
             const taper = Math.min(7, activeW / 3);
             const step = 1.25;
+            const wavePhase = root.phase;
             ctx.beginPath();
             for (let x = 0; x <= activeW + 0.001; x += step) {
                 const edge = Math.min(1, x / taper, (activeW - x) / taper);
-                const y = cy + Math.sin((x / wavelength) * Math.PI * 2 + root.phase)
+                const y = cy + Math.sin((x / wavelength) * Math.PI * 2 + wavePhase)
                     * amp * Math.max(0, edge);
                 if (x === 0)
                     ctx.moveTo(x, y);
@@ -206,5 +304,8 @@ Item {
         }
     }
 
-    Component.onCompleted: canvas.requestPaint()
+    Component.onCompleted: {
+        root.syncBeatObserver();
+        canvas.requestPaint();
+    }
 }

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import "shared"
 
 PopupWindow {
     id: popup
@@ -25,8 +26,10 @@ PopupWindow {
     property real monthSlide: 0
     property real monthOpacity: 1
 
-    // Right-hand slot swaps between NotificationHistory and the event editor.
+    // Right-hand slot swaps between NotificationHistory, the event editor and
+    // the recurring timetable setup (mutually exclusive secondary modes).
     property bool eventEditorOpen: false
+    property bool timetableOpen: false
 
     // Unified layouts connect the calendar to the bar. The extra window size
     // on the shared edge holds the concave corners that curve into the bar.
@@ -74,6 +77,8 @@ PopupWindow {
                 upcomingDropdown.closeMenu();
             if (popup.eventEditorOpen)
                 popup.closeEventEditor();
+            if (popup.timetableOpen)
+                popup.closeTimetableSetup();
             if (rightSlotViewport)
                 rightSlotViewport.resetImmediately();
             surface.reset();
@@ -96,6 +101,67 @@ PopupWindow {
         popup.eventEditorOpen = false;
     }
 
+    function closeTimetableSetup() {
+        if (timetableSetup)
+            timetableSetup.clearFocus();
+        popup.timetableOpen = false;
+    }
+
+    function toggleTimetableSetup() {
+        if (!popup.store)
+            return;
+        if (popup.timetableOpen) {
+            popup.closeTimetableSetup();
+            return;
+        }
+        if (popup.eventEditorOpen)
+            popup.closeEventEditor();
+        popup.closeDateMenu();
+        popup.closeUpcomingDropdown();
+        popup.timetableOpen = true;
+        if (timetableSetup)
+            timetableSetup.openSetup();
+    }
+
+    function openTimetableSetupForDate(dateKey, entryId) {
+        if (!popup.store)
+            return;
+        if (popup.eventEditorOpen)
+            popup.closeEventEditor();
+        popup.closeDateMenu();
+        popup.closeUpcomingDropdown();
+        const targetDate = popup.store.parseDateKey(dateKey);
+        const entry = entryId
+            ? popup.store.timetableEntryById(entryId) : null;
+        if (targetDate) {
+            const targetMonth = new Date(targetDate.getFullYear(),
+                targetDate.getMonth(), 1);
+            if (targetMonth.getFullYear() !== popup.viewYear
+                || targetMonth.getMonth() !== popup.viewMonthIndex) {
+                const direction = (targetMonth.getFullYear() * 12
+                    + targetMonth.getMonth())
+                    - (popup.viewYear * 12 + popup.viewMonthIndex);
+                popup.viewMonth = targetMonth;
+                popup.animateMonthSwitch(direction > 0 ? 1 : -1);
+            }
+        }
+        popup.timetableOpen = true;
+        if (!timetableSetup)
+            return;
+        if (entry) {
+            timetableSetup.openEditForWeekday(entry.weekday, entry.id);
+        } else if (targetDate) {
+            timetableSetup.selectWeekday(popup.store.weekdayIndexForDate(
+                targetDate));
+        } else {
+            timetableSetup.openSetup();
+        }
+    }
+
+    function activateUpcoming(dateKey, eventId) {
+        popup.openEventEditorForDate(dateKey, eventId);
+    }
+
     function openEventEditorForDate(dateKey, editId) {
         if (!popup.store)
             return;
@@ -103,6 +169,11 @@ PopupWindow {
             return;
         popup.closeDateMenu();
         popup.closeUpcomingDropdown();
+        if (popup.timetableOpen) {
+            if (timetableSetup)
+                timetableSetup.clearFocus();
+            popup.timetableOpen = false;
+        }
         const event = editId ? popup.store.eventById(editId) : null;
         const targetKey = event ? event.date : dateKey;
         const targetDate = popup.store.parseDateKey(targetKey);
@@ -192,6 +263,8 @@ PopupWindow {
         }
         if (popup.eventEditorOpen)
             popup.closeEventEditor();
+        if (popup.timetableOpen)
+            popup.closeTimetableSetup();
         const targetDate = popup.store.parseDateKey(dateKey);
         if (!targetDate)
             return;
@@ -234,10 +307,10 @@ PopupWindow {
             property: "monthSlide"
             to: 0
             duration: Theme.m3Expressive
-                ? Theme.motionSpringBase : Theme.motionBase
+                ? Theme.m3eSpringBase : Theme.motionBase
             easing.type: Theme.m3Expressive
                 ? Theme.springEasing : Easing.OutCubic
-            easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+            easing.overshoot: Theme.m3eOvershootSoft
         }
         NumberAnimation {
             target: popup
@@ -256,6 +329,7 @@ PopupWindow {
         anchors.fill: parent
         padding: 18
         keyboardPassthrough: eventEditor.textFocused
+            || timetableSetup.textFocused
 
         RowLayout {
             Layout.fillWidth: true
@@ -265,23 +339,47 @@ PopupWindow {
             ColumnLayout {
                 spacing: 0
 
-                Text {
+                M3AnimatedText {
                     text: Qt.formatDateTime(clock.date, "HH:mm")
                     font.family: Theme.mono
                     font.pixelSize: 40
-                    font.weight: Font.Light
+                    font.weight: Theme.m3Expressive ? Font.Normal : Font.Light
                     color: Theme.text
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
                 }
 
-                Text {
+                M3AnimatedText {
                     text: Qt.formatDateTime(clock.date, "dddd, d MMMM yyyy")
                     font.family: Theme.mono
                     font.pixelSize: 11
                     color: Theme.subtext
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
                 }
             }
 
-            Item { Layout.fillWidth: true }
+            TimetableHeaderPill {
+                id: timetableHeaderPill
+                Layout.fillWidth: true
+                Layout.minimumWidth: 140
+                Layout.alignment: Qt.AlignVCenter
+                Layout.leftMargin: 2
+                Layout.rightMargin: 2
+                store: popup.store
+                now: clock.date
+                active: popup.visible
+                onActivated: function (dateKey, entryId) {
+                    if (popup.timetableOpen) {
+                        popup.closeTimetableSetup();
+                        return;
+                    }
+                    popup.openTimetableSetupForDate(dateKey, entryId);
+                }
+                onSetupRequested: popup.toggleTimetableSetup()
+            }
 
             UpcomingEventCard {
                 id: upcomingCard
@@ -293,7 +391,7 @@ PopupWindow {
                 dropdownOpen: upcomingDropdown.opened
                 onDropdownToggleRequested: popup.toggleUpcomingDropdown()
                 onActivated: function (dateKey, eventId) {
-                    popup.openEventEditorForDate(dateKey, eventId);
+                    popup.activateUpcoming(dateKey, eventId);
                 }
             }
         }
@@ -338,12 +436,15 @@ PopupWindow {
                     RowLayout {
                         Layout.fillWidth: true
 
-                        Text {
+                        M3AnimatedText {
                             text: Qt.formatDate(popup.viewMonth, "MMMM yyyy")
                             font.family: Theme.mono
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.m3Expressive ? 14 : 13
                             font.weight: Font.DemiBold
                             color: Theme.text
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
                         }
 
                         Item { Layout.fillWidth: true }
@@ -454,7 +555,10 @@ PopupWindow {
                                 anchors.centerIn: parent
                                 width: 32
                                 height: 28
-                                radius: Theme.controlRadius
+                                radius: Theme.m3Expressive
+                                    ? (dayCell.isToday || dayMouse.containsPress
+                                        ? height / 2 : 10)
+                                    : Theme.controlRadius
                                 color: dayCell.isToday
                                     ? Theme.active
                                     : (dayMouse.containsMouse
@@ -469,9 +573,21 @@ PopupWindow {
                                         ? dayCell.markerColor : Theme.accent)
                                     : (dayCell.hasMark
                                         ? dayCell.markerColor : "transparent")
-                                scale: dayCell.isToday
-                                    ? 1.06 : (dayMouse.containsMouse ? 1.03 : 1)
+                                scale: dayMouse.containsPress
+                                    ? Theme.m3ePressScale
+                                    : (dayCell.isToday
+                                        ? (Theme.m3Expressive ? 1.09 : 1.06)
+                                        : (dayMouse.containsMouse
+                                            ? (Theme.m3Expressive ? 1.05 : 1.03) : 1))
 
+                                Behavior on radius {
+                                    enabled: Theme.m3Expressive && !Theme.motionOff
+                                    NumberAnimation {
+                                        duration: Theme.m3eMorphDuration
+                                        easing.type: Theme.springEasing
+                                        easing.overshoot: Theme.m3eMorphOvershoot
+                                    }
+                                }
                                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                                 Behavior on border.width {
                                     NumberAnimation { duration: Theme.motionFast }
@@ -480,9 +596,12 @@ PopupWindow {
                                     ColorAnimation { duration: Theme.motionFast }
                                 }
                                 Behavior on scale {
-                                    NumberAnimation {
-                                        duration: Theme.motionFast
-                                        easing.type: Easing.OutCubic
+                                    enabled: !Theme.motionOff
+                                    SpringAnimation {
+                                        spring: Theme.m3eSpring
+                                        damping: Theme.m3eDamping
+                                        mass: Theme.m3eMass
+                                        epsilon: Theme.m3eEpsilon
                                     }
                                 }
                             }
@@ -542,12 +661,14 @@ PopupWindow {
                 Layout.fillHeight: true
                 color: Theme.border
                 visible: Theme.calendarNotifications || popup.eventEditorOpen
+                    || popup.timetableOpen
             }
 
-            // Notifications and the event editor share one clipped viewport.
-            // Both panes rest at the exact horizontal/vertical center of the
-            // right-hand slot; the slide is a transient offset that resets to 0
-            // once the swap finishes.
+            // Notifications, the event editor and Timetable Setup share one
+            // clipped viewport. Every pane rests at the exact horizontal and
+            // vertical center of the right-hand slot; the slide is a transient
+            // offset that resets to 0 once the swap finishes. Event editor and
+            // timetable are mutually exclusive secondary modes.
             Item {
                 id: rightSlotViewport
 
@@ -555,27 +676,34 @@ PopupWindow {
                 Layout.fillHeight: true
                 Layout.alignment: Qt.AlignTop
                 Layout.preferredHeight: Math.max(history.implicitHeight,
-                    eventEditor.implicitHeight)
+                    Math.max(eventEditor.implicitHeight,
+                        timetableSetup.implicitHeight))
                 visible: Theme.calendarNotifications || popup.eventEditorOpen
+                    || popup.timetableOpen
                 clip: true
 
-                property bool showingEditor: popup.eventEditorOpen
+                property bool showingSecondary: popup.eventEditorOpen
+                    || popup.timetableOpen
                 property bool notificationVisible: Theme.calendarNotifications
-                property bool editorVisible: false
+                property bool secondaryVisible: false
                 property bool swapping: false
+                property bool secondaryUsesTimetable: false
                 property real notificationOffset: 0
-                property real editorOffset: 0
+                property real secondaryOffset: 0
                 property real notificationOpacity: 1
-                property real editorOpacity: 0
+                property real secondaryOpacity: 0
 
                 readonly property real paneWidth: Math.min(280, width)
                 readonly property real paneX: Math.max(0, (width - paneWidth) / 2)
                 readonly property real notificationHeight: history.implicitHeight
-                readonly property real editorHeight: Math.max(eventEditor.implicitHeight, 1)
+                readonly property real secondaryHeight:
+                    rightSlotViewport.secondaryUsesTimetable
+                        ? Math.max(timetableSetup.implicitHeight, 1)
+                        : Math.max(eventEditor.implicitHeight, 1)
                 readonly property real notificationY: Math.max(0,
                     (height - notificationHeight) / 2)
-                readonly property real editorY: Math.max(0,
-                    (height - editorHeight) / 2)
+                readonly property real secondaryY: Math.max(0,
+                    (height - secondaryHeight) / 2)
                 readonly property int swapDuration: Theme.motionOff ? 1
                     : (Theme.m3Expressive
                         ? Theme.motionSpringBase : Theme.motionBase)
@@ -591,59 +719,73 @@ PopupWindow {
                 function resetImmediately() {
                     rightSlotViewport.stopAnimations();
                     rightSlotViewport.swapping = false;
+                    rightSlotViewport.secondaryUsesTimetable =
+                        popup.timetableOpen;
                     rightSlotViewport.notificationOffset = 0;
-                    rightSlotViewport.editorOffset = 0;
-                    rightSlotViewport.notificationOpacity = rightSlotViewport.showingEditor ? 0 : 1;
-                    rightSlotViewport.editorOpacity = rightSlotViewport.showingEditor ? 1 : 0;
-                    rightSlotViewport.notificationVisible = Theme.calendarNotifications
-                        && !rightSlotViewport.showingEditor;
-                    rightSlotViewport.editorVisible = rightSlotViewport.showingEditor;
+                    rightSlotViewport.secondaryOffset = 0;
+                    rightSlotViewport.notificationOpacity =
+                        rightSlotViewport.showingSecondary ? 0 : 1;
+                    rightSlotViewport.secondaryOpacity =
+                        rightSlotViewport.showingSecondary ? 1 : 0;
+                    rightSlotViewport.notificationVisible =
+                        Theme.calendarNotifications
+                        && !rightSlotViewport.showingSecondary;
+                    rightSlotViewport.secondaryVisible =
+                        rightSlotViewport.showingSecondary;
                 }
 
                 function runSwap(animate) {
                     rightSlotViewport.stopAnimations();
+                    if (rightSlotViewport.showingSecondary)
+                        rightSlotViewport.secondaryUsesTimetable =
+                            popup.timetableOpen;
                     if (!animate || Theme.motionOff) {
                         rightSlotViewport.resetImmediately();
                         return;
                     }
                     rightSlotViewport.notificationVisible = true;
-                    rightSlotViewport.editorVisible = true;
+                    rightSlotViewport.secondaryVisible = true;
                     rightSlotViewport.swapping = true;
-                    if (rightSlotViewport.showingEditor) {
+                    if (rightSlotViewport.showingSecondary) {
                         rightSlotViewport.notificationOffset = 0;
-                        rightSlotViewport.editorOffset = rightSlotViewport.paneWidth;
+                        rightSlotViewport.secondaryOffset =
+                            rightSlotViewport.paneWidth;
                         rightSlotViewport.notificationOpacity = 1;
-                        rightSlotViewport.editorOpacity = 0;
+                        rightSlotViewport.secondaryOpacity = 0;
                         openSwapAnim.restart();
                     } else {
-                        rightSlotViewport.notificationOffset = -rightSlotViewport.paneWidth;
-                        rightSlotViewport.editorOffset = 0;
+                        rightSlotViewport.notificationOffset =
+                            -rightSlotViewport.paneWidth;
+                        rightSlotViewport.secondaryOffset = 0;
                         rightSlotViewport.notificationOpacity = 0;
-                        rightSlotViewport.editorOpacity = 1;
+                        rightSlotViewport.secondaryOpacity = 1;
                         closeSwapAnim.restart();
                     }
                 }
 
                 function finishSwap() {
                     rightSlotViewport.swapping = false;
-                    if (rightSlotViewport.showingEditor) {
+                    if (rightSlotViewport.showingSecondary) {
                         rightSlotViewport.notificationVisible = false;
                         rightSlotViewport.notificationOffset = 0;
                         rightSlotViewport.notificationOpacity = 0;
-                        rightSlotViewport.editorOffset = 0;
-                        rightSlotViewport.editorOpacity = 1;
+                        rightSlotViewport.secondaryOffset = 0;
+                        rightSlotViewport.secondaryOpacity = 1;
                     } else {
-                        rightSlotViewport.editorVisible = false;
-                        rightSlotViewport.editorOffset = 0;
-                        rightSlotViewport.editorOpacity = 0;
-                        rightSlotViewport.notificationVisible = Theme.calendarNotifications;
+                        rightSlotViewport.secondaryVisible = false;
+                        rightSlotViewport.secondaryOffset = 0;
+                        rightSlotViewport.secondaryOpacity = 0;
+                        rightSlotViewport.notificationVisible =
+                            Theme.calendarNotifications;
                         rightSlotViewport.notificationOffset = 0;
-                        rightSlotViewport.notificationOpacity = Theme.calendarNotifications ? 1 : 0;
+                        rightSlotViewport.notificationOpacity =
+                            Theme.calendarNotifications ? 1 : 0;
                     }
                 }
 
-                onShowingEditorChanged: rightSlotViewport.runSwap(true)
-                onWidthChanged: if (!rightSlotViewport.swapping) rightSlotViewport.resetImmediately()
+                onShowingSecondaryChanged: rightSlotViewport.runSwap(true)
+                onWidthChanged: if (!rightSlotViewport.swapping)
+                    rightSlotViewport.resetImmediately()
                 Component.onCompleted: rightSlotViewport.resetImmediately()
 
                 ParallelAnimation {
@@ -660,7 +802,7 @@ PopupWindow {
                     }
                     NumberAnimation {
                         target: rightSlotViewport
-                        property: "editorOffset"
+                        property: "secondaryOffset"
                         to: 0
                         duration: rightSlotViewport.swapDuration
                         easing.type: Theme.m3Expressive
@@ -676,7 +818,7 @@ PopupWindow {
                     }
                     NumberAnimation {
                         target: rightSlotViewport
-                        property: "editorOpacity"
+                        property: "secondaryOpacity"
                         to: 1
                         duration: rightSlotViewport.fadeDuration
                         easing.type: Easing.OutCubic
@@ -698,7 +840,7 @@ PopupWindow {
                     }
                     NumberAnimation {
                         target: rightSlotViewport
-                        property: "editorOffset"
+                        property: "secondaryOffset"
                         to: rightSlotViewport.paneWidth
                         duration: rightSlotViewport.swapDuration
                         easing.type: Theme.m3Expressive
@@ -714,7 +856,7 @@ PopupWindow {
                     }
                     NumberAnimation {
                         target: rightSlotViewport
-                        property: "editorOpacity"
+                        property: "secondaryOpacity"
                         to: 0
                         duration: rightSlotViewport.fadeDuration
                         easing.type: Easing.OutCubic
@@ -734,7 +876,7 @@ PopupWindow {
                     enabled: Theme.calendarNotifications
                         && rightSlotViewport.notificationVisible
                         && !rightSlotViewport.swapping
-                        && !popup.eventEditorOpen
+                        && !rightSlotViewport.showingSecondary
                         && rightSlotViewport.notificationOffset === 0
                     opacity: rightSlotViewport.notificationOpacity
 
@@ -750,25 +892,38 @@ PopupWindow {
                 }
 
                 Item {
-                    id: eventEditorPane
+                    id: secondaryPane
 
-                    x: rightSlotViewport.paneX + rightSlotViewport.editorOffset
-                    y: rightSlotViewport.editorY
+                    x: rightSlotViewport.paneX + rightSlotViewport.secondaryOffset
+                    y: rightSlotViewport.secondaryY
                     width: rightSlotViewport.paneWidth
-                    height: rightSlotViewport.editorHeight
-                    visible: rightSlotViewport.editorVisible
-                    enabled: rightSlotViewport.editorVisible
+                    height: rightSlotViewport.secondaryHeight
+                    visible: rightSlotViewport.secondaryVisible
+                    enabled: rightSlotViewport.secondaryVisible
                         && !rightSlotViewport.swapping
-                        && popup.eventEditorOpen
-                        && rightSlotViewport.editorOffset === 0
-                    opacity: rightSlotViewport.editorOpacity
+                        && rightSlotViewport.showingSecondary
+                        && rightSlotViewport.secondaryOffset === 0
+                    opacity: rightSlotViewport.secondaryOpacity
 
                     CalendarEventEditor {
                         id: eventEditor
                         width: parent.width
+                        height: implicitHeight
+                        visible: popup.eventEditorOpen
+                        enabled: popup.eventEditorOpen
                         store: popup.store
                         onCancelRequested: popup.closeEventEditor()
                         onSaved: popup.closeEventEditor()
+                    }
+
+                    TimetableSetup {
+                        id: timetableSetup
+                        width: parent.width
+                        height: implicitHeight
+                        visible: popup.timetableOpen
+                        enabled: popup.timetableOpen
+                        store: popup.store
+                        onCloseRequested: popup.closeTimetableSetup()
                     }
                 }
             }
@@ -829,7 +984,7 @@ PopupWindow {
             now: clock.date
             onActivated: function (dateKey, eventId) {
                 upcomingDropdown.closeMenu();
-                popup.openEventEditorForDate(dateKey, eventId);
+                popup.activateUpcoming(dateKey, eventId);
             }
         }
     }
@@ -839,5 +994,6 @@ PopupWindow {
         parent: Theme.calendarMediaPosition === "top"
             ? mediaTopSlot : mediaBottomSlot
         anchors.fill: parent
+        active: popup.visible
     }
 }

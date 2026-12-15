@@ -13,6 +13,10 @@ Item {
     property int progress: -1
     property var logs: []
     property real reveal: 0
+    // Follow new output at the bottom until the user manually scrolls up.
+    property bool followTail: true
+
+    readonly property int horizontalPadding: 16
 
     signal close()
 
@@ -20,16 +24,34 @@ Item {
     opacity: reveal
     visible: opacity > 0.01
     y: (1 - reveal) * 18
+    clip: true
 
     Behavior on reveal {
         NumberAnimation { duration: Theme.motionBase; easing.type: Easing.OutCubic }
     }
 
     function jumpToEnd() {
-        logView.positionViewAtEnd();
+        if (!logView)
+            return;
+        logView.contentY = Math.max(0,
+            logView.contentHeight - logView.height);
     }
 
-    onLogsChanged: if (logView.atYEnd) logView.positionViewAtEnd()
+    function scheduleFollow() {
+        if (!root.followTail)
+            return;
+        Qt.callLater(root.jumpToEnd);
+    }
+
+    onLogsChanged: {
+        if (root.logs.length <= 1)
+            root.followTail = true;
+        if (root.followTail)
+            Qt.callLater(root.jumpToEnd);
+    }
+    onHeightChanged: scheduleFollow()
+    onRevealChanged: if (root.reveal > 0.01) scheduleFollow()
+    Component.onCompleted: scheduleFollow()
 
     Rectangle {
         anchors.fill: parent
@@ -43,196 +65,229 @@ Item {
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
     }
 
-    Column {
-        anchors.fill: parent
+    // Header
+    Item {
+        id: header
 
-        // Header
-        Item {
-            width: parent.width
-            height: 42
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 42
 
-            Row {
-                anchors.left: parent.left
-                anchors.leftMargin: 14
+        Row {
+            anchors.left: parent.left
+            anchors.leftMargin: root.horizontalPadding
+            anchors.right: closeControls.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 9
+
+            Spinner {
+                width: 14
+                height: 14
+                size: 14
+                running: root.running
+                color: Theme.accent
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 9
-
-                Spinner {
-                    width: 14
-                    height: 14
-                    size: 14
-                    running: root.running
-                    color: Theme.accent
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                Rectangle {
-                    visible: !root.running
-                    width: 7
-                    height: 7
-                    radius: 3.5
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: root.ok ? Theme.green : Theme.red
-                }
-
-                Text {
-                    width: Math.min(280, implicitWidth)
-                    text: root.title
-                    elide: Text.ElideRight
-                    font.family: Theme.font
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                    color: Theme.text
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                Text {
-                    visible: root.status.length > 0
-                    text: root.status
-                    font.family: Theme.mono
-                    font.pixelSize: 8
-                    color: root.running ? Theme.accent
-                        : (root.ok ? Theme.green : Theme.red)
-                    anchors.verticalCenter: parent.verticalCenter
-                }
             }
-
-            Row {
-                anchors.right: parent.right
-                anchors.rightMargin: 9
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
-
-                Rectangle {
-                    width: 26
-                    height: 26
-                    radius: 7
-                    color: hideArea.containsMouse ? Theme.hover : "transparent"
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰅀"
-                        font.family: Theme.font
-                        font.pixelSize: 11
-                        color: hideArea.containsMouse ? Theme.text : Theme.subtext
-                    }
-
-                    MouseArea {
-                        id: hideArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.close()
-                    }
-                }
-            }
-        }
-
-        // Progress
-        Item {
-            width: parent.width
-            height: Theme.m3Expressive ? 16 : 2
 
             Rectangle {
-                visible: !Theme.m3Expressive
+                visible: !root.running
+                width: 7
+                height: 7
+                radius: 3.5
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                height: 2
-                color: Theme.withAlpha(Theme.surfaceAlt, 0.7)
-
-                Rectangle {
-                    width: root.progress >= 0
-                        ? parent.width * Math.max(0, Math.min(100, root.progress)) / 100
-                        : (root.running ? parent.width * 0.35 : 0)
-                    height: parent.height
-                    color: root.running ? Theme.accent : (root.ok ? Theme.green : Theme.red)
-                    radius: 1
-
-                    Behavior on width {
-                        NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
-                    }
-
-                    SequentialAnimation on x {
-                        running: root.running && root.progress < 0 && !Theme.reducedMotion
-                        loops: Animation.Infinite
-                        NumberAnimation {
-                            from: -parent.width * 0.35
-                            to: parent.width
-                            duration: 1200
-                            easing.type: Easing.InOutQuad
-                        }
-                    }
-                }
+                color: root.ok ? Theme.green : Theme.red
             }
 
-            WavyProgress {
-                visible: Theme.m3Expressive
-                anchors.fill: parent
-                height: parent.height
-                value: root.progress >= 0
-                    ? Math.max(0, Math.min(100, root.progress)) / 100
-                    : (root.running ? 0.35 : (root.ok ? 1 : 0))
-                active: root.running && !Theme.reducedMotion
-                wave: Theme.m3Expressive
-                reducedMotion: Theme.reducedMotion
-                performanceMode: Theme.performanceMode
-                settleDuration: Theme.motionBase
-                animateValue: Theme.m3Expressive
-                valueDuration: Theme.motionBase
-                valueEasing: Easing.OutCubic
-                valueOvershoot: 1.0
-                trackThickness: 4
-                amplitude: 3
-                wavelength: 18
-                activeColor: root.running
-                    ? Theme.primary : (root.ok ? Theme.green : Theme.red)
-                trackColor: Theme.surfaceContainerHighest
-                showEdge: true
-                edgeColor: Theme.outlineVariant
+            Text {
+                width: Math.min(280, implicitWidth)
+                text: root.title
+                elide: Text.ElideRight
+                font.family: Theme.font
+                font.pixelSize: 11
+                font.weight: Font.DemiBold
+                color: Theme.text
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+                visible: root.status.length > 0
+                text: root.status
+                font.family: Theme.mono
+                font.pixelSize: 8
+                color: root.running ? Theme.accent
+                    : (root.ok ? Theme.green : Theme.red)
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
 
-        // Log
-        Flickable {
-            id: logView
+        Row {
+            id: closeControls
 
-            width: parent.width
-            height: parent.height - 44
-            contentWidth: width
-            contentHeight: logColumn.height + 16
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            flickableDirection: Flickable.VerticalFlick
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
 
-            Column {
-                id: logColumn
+            Rectangle {
+                width: 26
+                height: 26
+                radius: 7
+                color: hideArea.containsMouse ? Theme.hover : "transparent"
 
-                x: 14
-                y: 8
-                width: logView.width - 28
-                spacing: 2
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰅀"
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                    color: hideArea.containsMouse ? Theme.text : Theme.subtext
+                }
 
-                Repeater {
-                    model: root.logs
+                MouseArea {
+                    id: hideArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.close()
+                }
+            }
+        }
+    }
 
-                    delegate: Text {
-                        required property var modelData
+    // Progress: padded horizontally from the drawer edges and vertically from
+    // the header above and the log viewport below so the M3E wave never clips.
+    Item {
+        id: progressSection
 
-                        width: logColumn.width
-                        text: String(modelData || "")
-                        wrapMode: Text.WrapAnywhere
-                        textFormat: Text.PlainText
-                        font.family: Theme.mono
-                        font.pixelSize: 9
-                        lineHeight: 1.2
-                        color: text.indexOf("error") >= 0
-                                || text.indexOf("warning") >= 0
-                                || text.indexOf("failed") >= 0
-                            ? Theme.red : Theme.subtext
+        anchors.top: header.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: Theme.m3Expressive ? 22 : 10
+
+        Rectangle {
+            visible: !Theme.m3Expressive
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: root.horizontalPadding
+            anchors.rightMargin: root.horizontalPadding
+            height: 2
+            radius: 1
+            color: Theme.withAlpha(Theme.surfaceAlt, 0.7)
+
+            Rectangle {
+                width: root.progress >= 0
+                    ? parent.width * Math.max(0, Math.min(100, root.progress)) / 100
+                    : (root.running ? parent.width * 0.35 : 0)
+                height: parent.height
+                color: root.running ? Theme.accent : (root.ok ? Theme.green : Theme.red)
+                radius: 1
+
+                Behavior on width {
+                    NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
+                }
+
+                SequentialAnimation on x {
+                    running: root.running && root.progress < 0 && !Theme.reducedMotion
+                    loops: Animation.Infinite
+                    NumberAnimation {
+                        from: -parent.width * 0.35
+                        to: parent.width
+                        duration: 1200
+                        easing.type: Easing.InOutQuad
                     }
                 }
             }
+        }
 
+        WavyProgress {
+            visible: Theme.m3Expressive
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: root.horizontalPadding
+            anchors.rightMargin: root.horizontalPadding
+            height: 16
+            value: root.progress >= 0
+                ? Math.max(0, Math.min(100, root.progress)) / 100
+                : (root.running ? 0.35 : (root.ok ? 1 : 0))
+            active: root.running && !Theme.reducedMotion
+            wave: Theme.m3Expressive
+            reducedMotion: Theme.reducedMotion
+            performanceMode: Theme.performanceMode
+            settleDuration: Theme.motionBase
+            animateValue: Theme.m3Expressive
+            valueDuration: Theme.motionBase
+            valueEasing: Easing.OutCubic
+            valueOvershoot: 1.0
+            trackThickness: 4
+            amplitude: 3
+            wavelength: 18
+            activeColor: root.running
+                ? Theme.primary : (root.ok ? Theme.green : Theme.red)
+            trackColor: Theme.surfaceContainerHighest
+            showEdge: true
+            edgeColor: Theme.outlineVariant
+        }
+    }
+
+    // Log viewport: stays strictly between the drawer's inner horizontal and
+    // bottom bounds; long lines wrap and the newest output follows until the
+    // user scrolls up.
+    Flickable {
+        id: logView
+
+        anchors.top: progressSection.bottom
+        anchors.topMargin: 2
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: root.horizontalPadding
+        anchors.rightMargin: root.horizontalPadding
+        anchors.bottomMargin: 8
+        clip: true
+        contentWidth: width
+        contentHeight: logColumn.height + 24
+        boundsBehavior: Flickable.StopAtBounds
+        flickableDirection: Flickable.VerticalFlick
+        interactive: contentHeight > height
+        pressDelay: 0
+
+        onContentHeightChanged: if (root.followTail) Qt.callLater(root.jumpToEnd)
+        onMovementStarted: {
+            if (!logView.atYEnd)
+                root.followTail = false;
+        }
+        onMovementEnded: root.followTail = logView.atYEnd
+
+        Column {
+            id: logColumn
+
+            x: 0
+            y: 8
+            width: logView.width
+            spacing: 2
+
+            Repeater {
+                model: root.logs
+
+                delegate: Text {
+                    required property var modelData
+
+                    width: logColumn.width
+                    text: String(modelData || "")
+                    wrapMode: Text.WrapAnywhere
+                    textFormat: Text.PlainText
+                    font.family: Theme.mono
+                    font.pixelSize: 9
+                    lineHeight: 1.2
+                    color: text.indexOf("error") >= 0
+                            || text.indexOf("warning") >= 0
+                            || text.indexOf("failed") >= 0
+                        ? Theme.red : Theme.subtext
+                }
+            }
         }
     }
 }

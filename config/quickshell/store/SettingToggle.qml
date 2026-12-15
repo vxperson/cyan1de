@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Settings row with a compact animated switch.
 Item {
@@ -49,7 +50,6 @@ Item {
 
         width: Theme.m3Expressive ? 50 : 40
         height: Theme.m3Expressive ? 28 : 22
-        radius: 999
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         color: root.checked
@@ -62,16 +62,30 @@ Item {
             ? (Theme.m3Expressive ? Theme.primary
                 : Theme.withAlpha(Theme.accent, 0.95))
             : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
-        scale: root.enabled ? (mouseArea.containsPress ? 0.94 : 1) : 1
+        scale: root.enabled
+            ? (mouseArea.containsPress
+                ? Theme.m3ePressScale
+                : (Theme.m3Expressive && root.checked ? Theme.m3eActiveScale : 1))
+            : 1
+        radius: Theme.m3Expressive && mouseArea.containsPress ? 13 : 999
 
+        Behavior on radius {
+            enabled: Theme.m3Expressive && !Theme.motionOff
+            NumberAnimation {
+                duration: Theme.m3eMorphDuration
+                easing.type: Theme.springEasing
+                easing.overshoot: Theme.m3eMorphOvershoot
+            }
+        }
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on scale {
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionFast
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
+            enabled: !Theme.motionOff
+            SpringAnimation {
+                spring: Theme.m3eSpring
+                damping: Theme.m3eDamping
+                mass: Theme.m3eMass
+                epsilon: Theme.m3eEpsilon
             }
         }
 
@@ -88,14 +102,22 @@ Item {
                 : (Theme.m3Expressive ? Theme.onSurfaceVariant : Theme.subtext)
 
             Behavior on x {
-                NumberAnimation {
-                    duration: Theme.m3Expressive
-                        ? Theme.motionSpringFast : Theme.motionFast
-                    easing.type: Theme.m3Expressive
-                        ? Theme.springEasing : Easing.OutCubic
+                enabled: !Theme.motionOff
+                SpringAnimation {
+                    spring: Theme.m3eSpring
+                    damping: Theme.m3eDamping
+                    mass: Theme.m3eMass
+                    epsilon: Theme.m3eEpsilon
                 }
             }
-            Behavior on width { NumberAnimation { duration: Theme.motionFast } }
+            Behavior on width {
+                NumberAnimation {
+                    duration: Theme.m3eMorphDuration
+                    easing.type: Theme.m3Expressive
+                        ? Theme.springEasing : Easing.OutCubic
+                    easing.overshoot: Theme.m3eMorphOvershoot
+                }
+            }
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
             Text {
@@ -109,10 +131,12 @@ Item {
 
                 Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
                 Behavior on scale {
-                    NumberAnimation {
-                        duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
-                        easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-                        easing.overshoot: Theme.m3Expressive ? 1.35 : 1.0
+                    enabled: !Theme.motionOff
+                    SpringAnimation {
+                        spring: Theme.m3eSpring
+                        damping: Theme.m3eDamping
+                        mass: Theme.m3eMass
+                        epsilon: Theme.m3eEpsilon
                     }
                 }
             }

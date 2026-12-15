@@ -140,89 +140,87 @@ ColumnLayout {
                 }
             }
 
-            ScrollView {
+            // Virtualized library strip: only visible wallpaper cards are
+            // instantiated, so large ~/Pictures libraries never build a giant
+            // Row of Image + Text items.
+            ListView {
+                id: wallpaperList
+
                 Layout.fillWidth: true
                 Layout.preferredHeight: 104
                 clip: true
-                contentWidth: wallpaperRow.implicitWidth
-                contentHeight: wallpaperRow.height
-                ScrollBar.horizontal.policy: ScrollBar.AlwaysOn
-                ScrollBar.vertical.policy: ScrollBar.AlwaysOff
+                orientation: ListView.Horizontal
+                spacing: 10
+                cacheBuffer: 400
+                boundsBehavior: Flickable.StopAtBounds
+                model: root.app.wallpapers
+                ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOff }
 
-                Row {
-                    id: wallpaperRow
-                    height: 94
-                    spacing: 10
+                delegate: Rectangle {
+                    required property string modelData
 
-                    Repeater {
-                        model: root.app.wallpapers
+                    width: 150
+                    height: 84
+                    radius: 9
+                    color: Theme.bg
+                    border.width: root.app.wallpaperPath === modelData ? 2 : 1
+                    border.color: root.app.wallpaperPath === modelData ? Theme.accent : Theme.border
+                    clip: true
 
-                        delegate: Rectangle {
-                            required property string modelData
+                    Image {
+                        anchors.fill: parent
+                        source: "file://" + root.app.resolveWallpaperPath(modelData)
+                        sourceSize.width: 300
+                        sourceSize.height: 168
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: true
+                        smooth: true
+                    }
 
-                            width: 150
-                            height: 84
-                            radius: 9
-                            color: Theme.bg
-                            border.width: root.app.wallpaperPath === modelData ? 2 : 1
-                            border.color: root.app.wallpaperPath === modelData ? Theme.accent : Theme.border
-                            clip: true
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: 20
+                        color: "#bb05070a"
 
-                            Image {
-                                anchors.fill: parent
-                                source: "file://" + root.app.resolveWallpaperPath(modelData)
-                                sourceSize.width: 300
-                                sourceSize.height: 168
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                                cache: true
-                                smooth: true
-                            }
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                height: 20
-                                color: "#bb05070a"
-
-                                Text {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 6
-                                    anchors.rightMargin: 6
-                                    verticalAlignment: Text.AlignVCenter
-                                    text: modelData.split("/").pop()
-                                    font.family: Theme.mono
-                                    font.pixelSize: 9
-                                    color: Theme.subtext
-                                    elide: Text.ElideMiddle
-                                }
-                            }
-
-                            Rectangle {
-                                visible: root.app.wallpaperPath === modelData
-                                anchors.top: parent.top
-                                anchors.right: parent.right
-                                anchors.margins: 5
-                                width: 18
-                                height: 18
-                                radius: 9
-                                color: Theme.accent
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "✓"
-                                    font.pixelSize: 10
-                                    color: Theme.bg
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.app.selectWallpaper(modelData)
-                            }
+                        Text {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 6
+                            verticalAlignment: Text.AlignVCenter
+                            text: modelData.split("/").pop()
+                            font.family: Theme.mono
+                            font.pixelSize: 9
+                            color: Theme.subtext
+                            elide: Text.ElideMiddle
                         }
+                    }
+
+                    Rectangle {
+                        visible: root.app.wallpaperPath === modelData
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: 5
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: Theme.accent
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✓"
+                            font.pixelSize: 10
+                            color: Theme.bg
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.app.selectWallpaper(modelData)
                     }
                 }
             }

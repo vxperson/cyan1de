@@ -49,7 +49,9 @@ USER_AGENT = "cyan1de-store/2.0 (+https://github.com/lnxperson/cyan1de)"
 
 OFFICIAL_REPOS = ("core", "extra", "multilib")
 ALL_SOURCES = OFFICIAL_REPOS + ("aur", "flathub")
-SETTINGS_VERSION = 2
+PRIORITY_GROUPS = ("official", "aur", "flathub")
+DEFAULT_PRIORITY = ["official", "aur", "flathub"]
+SETTINGS_VERSION = 3
 
 DEFAULT_SETTINGS = {
     "version": SETTINGS_VERSION,
@@ -60,6 +62,7 @@ DEFAULT_SETTINGS = {
         "aur": True,
         "flathub": True,
     },
+    "sourcePriority": list(DEFAULT_PRIORITY),
     "aurHelper": "auto",
     "flatpakScope": "user",
     "flatpakRemote": "flathub",
@@ -271,6 +274,52 @@ def _copy_defaults():
     return json.loads(json.dumps(DEFAULT_SETTINGS))
 
 
+PRIORITY_ALIASES = {
+    "official": "official",
+    "arch": "official",
+    "arch_repos": "official",
+    "arch-repos": "official",
+    "repos": "official",
+    "repositories": "official",
+    "pacman": "official",
+    "core": "official",
+    "extra": "official",
+    "multilib": "official",
+    "aur": "aur",
+    "flatpak": "flathub",
+    "flathub": "flathub",
+}
+
+
+def normalize_source_priority(value):
+    out = []
+    if isinstance(value, (list, tuple)):
+        for item in value:
+            key = PRIORITY_ALIASES.get(str(item or "").strip().lower())
+            if key and key not in out:
+                out.append(key)
+    for key in DEFAULT_PRIORITY:
+        if key not in out:
+            out.append(key)
+    return out
+
+
+def priority_order(settings=None):
+    data = settings if isinstance(settings, dict) else load_settings()
+    return normalize_source_priority(data.get("sourcePriority"))
+
+
+def source_group(source):
+    value = str(source or "").strip().lower()
+    if value in OFFICIAL_REPOS or value in ("official", "pacman", "repo", "repos"):
+        return "official"
+    if value == "aur":
+        return "aur"
+    if value in ("flathub", "flatpak"):
+        return "flathub"
+    return ""
+
+
 def load_settings():
     data = {}
     try:
@@ -300,6 +349,11 @@ def load_settings():
         elif "flatpak" in sources:
             merged["sources"]["flathub"] = bool(sources["flatpak"])
 
+    raw_priority = data.get("sourcePriority")
+    if raw_priority is None:
+        raw_priority = data.get("source_priority")
+    merged["sourcePriority"] = normalize_source_priority(raw_priority)
+
     if data.get("aurHelper") in ("auto", "yay", "paru"):
         merged["aurHelper"] = data["aurHelper"]
     if data.get("flatpakScope") in ("user", "system"):
@@ -323,6 +377,11 @@ def save_settings(payload):
         for key in ALL_SOURCES:
             if key in sources:
                 current["sources"][key] = bool(sources[key])
+    if "sourcePriority" in payload or "source_priority" in payload:
+        raw_priority = payload.get("sourcePriority")
+        if raw_priority is None:
+            raw_priority = payload.get("source_priority")
+        current["sourcePriority"] = normalize_source_priority(raw_priority)
     if payload.get("aurHelper") in ("auto", "yay", "paru"):
         current["aurHelper"] = payload["aurHelper"]
     if payload.get("flatpakScope") in ("user", "system"):
@@ -1393,10 +1452,35 @@ def interleave(groups):
     return result
 
 
+def ordered_priority_apps(results, settings=None):
+    """Flatten source result groups in the configured priority order.
+
+    Official repositories are treated as one source group (with core/extra/
+    multilib interleaved inside it), followed by AUR and Flathub according to
+    the user's sourcePriority list.
+    """
+    data = results if isinstance(results, dict) else {}
+    ordered = []
+    for key in priority_order(settings):
+        if key == "official":
+            official = data.get("official") or []
+            repo_groups = []
+            for repo in OFFICIAL_REPOS:
+                repo_apps = [app for app in official
+                             if app.get("source") == repo]
+                if repo_apps:
+                    repo_groups.append(repo_apps)
+            if repo_groups:
+                ordered.extend(interleave(repo_groups))
+        else:
+            ordered.extend(data.get(key) or [])
+    return ordered
+
+
 def popular():
     settings = load_settings()
     enabled = settings["sources"]
-    groups = []
+    results = {}
     errors = []
 
     tasks = {}
@@ -1411,24 +1495,18 @@ def popular():
         futures = {key: pool.submit(function) for key, function in tasks.items()}
         for key, future in futures.items():
             try:
-                apps = future.result()
-                if key == "official":
-                    groups.extend([
-                        [app for app in apps if app["source"] == repo]
-                        for repo in OFFICIAL_REPOS
-                    ])
-                else:
-                    groups.append(apps)
+                results[key] = future.result()
             except Exception as exc:
                 errors.append(key + ": " + str(exc))
-    return {"apps": interleave(groups), "errors": errors}
+                results[key] = []
+    return {"apps": ordered_priority_apps(results, settings), "errors": errors}
 
 
 def search(query):
     text = str(query or "").strip()
     settings = load_settings()
     enabled = settings["sources"]
-    groups = []
+    results = {}
     errors = []
 
     def official():
@@ -1454,17 +1532,11 @@ def search(query):
         }
         for key in ("official", "aur", "flathub"):
             try:
-                apps = futures[key].result()
-                if key == "official":
-                    groups.extend([
-                        [app for app in apps if app["source"] == repo]
-                        for repo in OFFICIAL_REPOS
-                    ])
-                else:
-                    groups.append(apps)
+                results[key] = futures[key].result()
             except Exception as exc:
                 errors.append(key + " search failed: " + str(exc))
-    return {"apps": interleave(groups), "errors": errors, "query": text}
+                results[key] = []
+    return {"apps": ordered_priority_apps(results, settings), "errors": errors, "query": text}
 
 
 def pacman_qi_all():
@@ -1772,8 +1844,41 @@ def install_makepkg(package):
     return code
 
 
+def resolve_best_source(package, settings=None):
+    """Pick the first enabled source in priority order that serves package."""
+    data = settings if isinstance(settings, dict) else load_settings()
+    enabled = data.get("sources") or {}
+    repo_map = sync_repo_map()
+    for group in priority_order(data):
+        if group == "official":
+            if not any(enabled.get(repo, True) for repo in OFFICIAL_REPOS):
+                continue
+            repo = repo_map.get(package)
+            if repo in OFFICIAL_REPOS and enabled.get(repo, True):
+                return repo
+        elif group == "aur":
+            if not enabled.get("aur"):
+                continue
+            if aur_rpc_info([package]):
+                return "aur"
+        elif group == "flathub":
+            if not enabled.get("flathub") or not shutil.which("flatpak"):
+                continue
+            hit = flathub_lookup(package)
+            if hit and str(hit.get("app_id", "")) == package:
+                return "flathub"
+    return ""
+
+
 def action_install(source, package):
     settings = load_settings()
+    if source in ("", "auto", "best"):
+        source = resolve_best_source(package, settings)
+        if not source:
+            emit({"type": "log", "text":
+                  "Could not resolve an enabled source for " + package + "."})
+            emit({"type": "done", "ok": False, "code": 2})
+            return 2
     action_env = prepare_askpass(PASSWORD)
     try:
         if source in OFFICIAL_REPOS:

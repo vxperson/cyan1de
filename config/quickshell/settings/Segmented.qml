@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Small segmented control with a single sliding highlight.
 Item {
@@ -20,6 +21,7 @@ Item {
     property bool segmentHighlightAnimate: false
     property bool syncQueued: false
     property bool syncSnapPending: false
+    property real highlightPop: 1
 
     function segmentHighlightGeometry() {
         for (let i = 0; i < segmentRepeater.count; i++) {
@@ -71,7 +73,33 @@ Item {
         });
     }
 
-    onValueChanged: root.queueSync(false)
+    onValueChanged: {
+        root.queueSync(false);
+        if (Theme.m3Expressive && !Theme.motionOff
+                && root.segmentHighlightVisible)
+            highlightPopAnim.restart();
+    }
+
+    SequentialAnimation {
+        id: highlightPopAnim
+        NumberAnimation {
+            target: root
+            property: "highlightPop"
+            from: 1
+            to: 1.045
+            duration: 85
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "highlightPop"
+            from: 1.045
+            to: 1
+            duration: Theme.m3eSpringFast
+            easing.type: Theme.springEasing
+            easing.overshoot: Theme.m3eOvershootBounce
+        }
+    }
     onOptionsChanged: root.queueSync(true)
     onVisibleChanged: if (visible) root.queueSync(true)
     Component.onCompleted: Qt.callLater(function () { root.syncSegmentHighlight(true) })
@@ -113,7 +141,6 @@ Item {
                     height: root.segmentHeight
                     width: Math.max(root.segmentMinWidth,
                         Math.ceil(measure.implicitWidth) + root.segmentHorizontalPadding + 2)
-                    radius: Theme.controlRadius
                     color: root.value === modelData.value
                         ? (mouse.containsMouse ? Theme.active : "transparent")
                         : (mouse.containsMouse ? Theme.hover : root.baseColor)
@@ -123,16 +150,30 @@ Item {
                     border.width: root.value === modelData.value
                         || Theme.m3Expressive ? 0 : 1
                     border.color: Theme.m3Expressive ? "transparent" : Theme.border
-                    scale: 1 - (Theme.m3Expressive ? 0.04 : 0.025)
-                        * (mouse.containsPress ? 1 : 0)
+                    radius: Theme.m3Expressive
+                        ? (mouse.containsPress ? 12 : height / 2)
+                        : Theme.controlRadius
+                    scale: mouse.containsPress
+                        ? Theme.m3ePressScale
+                        : (mouse.containsMouse && Theme.m3Expressive
+                            ? Theme.m3eHoverScale : 1)
 
+                    Behavior on radius {
+                        enabled: Theme.m3Expressive && !Theme.motionOff
+                        NumberAnimation {
+                            duration: Theme.m3eMorphDuration
+                            easing.type: Theme.springEasing
+                            easing.overshoot: Theme.m3eMorphOvershoot
+                        }
+                    }
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     Behavior on scale {
-                        NumberAnimation {
-                            duration: Theme.m3Expressive
-                                ? Theme.motionSpringFast : Theme.motionFast
-                            easing.type: Theme.m3Expressive
-                                ? Theme.springEasing : Easing.OutCubic
+                        enabled: !Theme.motionOff
+                        SpringAnimation {
+                            spring: Theme.m3eSpring
+                            damping: Theme.m3eDamping
+                            mass: Theme.m3eMass
+                            epsilon: Theme.m3eEpsilon
                         }
                     }
 
@@ -174,45 +215,51 @@ Item {
             border.width: Theme.m3Expressive ? 0 : 1
             border.color: Theme.m3Expressive ? "transparent" : Theme.accent
             visible: root.segmentHighlightVisible
+            scale: root.highlightPop
+            transformOrigin: Item.Center
 
             Behavior on x {
-                enabled: root.segmentHighlightAnimate
-                NumberAnimation {
-                    duration: Theme.m3Expressive
-                        ? Theme.motionSpringBase : Theme.motionBase
-                    easing.type: Theme.m3Expressive
-                        ? Theme.springEasing : Easing.OutCubic
-                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                enabled: root.segmentHighlightAnimate && !Theme.motionOff
+                SpringAnimation {
+                    spring: Theme.m3eSpring
+                    damping: Theme.m3eDamping
+                    mass: Theme.m3eMass
+                    epsilon: Theme.m3eEpsilon
                 }
             }
             Behavior on y {
-                enabled: root.segmentHighlightAnimate
-                NumberAnimation {
-                    duration: Theme.m3Expressive
-                        ? Theme.motionSpringBase : Theme.motionBase
-                    easing.type: Theme.m3Expressive
-                        ? Theme.springEasing : Easing.OutCubic
-                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                enabled: root.segmentHighlightAnimate && !Theme.motionOff
+                SpringAnimation {
+                    spring: Theme.m3eSpring
+                    damping: Theme.m3eDamping
+                    mass: Theme.m3eMass
+                    epsilon: Theme.m3eEpsilon
                 }
             }
             Behavior on width {
-                enabled: root.segmentHighlightAnimate
-                NumberAnimation {
-                    duration: Theme.m3Expressive
-                        ? Theme.motionSpringBase : Theme.motionBase
-                    easing.type: Theme.m3Expressive
-                        ? Theme.springEasing : Easing.OutCubic
-                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                enabled: root.segmentHighlightAnimate && !Theme.motionOff
+                SpringAnimation {
+                    spring: Theme.m3eSpring
+                    damping: Theme.m3eDamping
+                    mass: Theme.m3eMass
+                    epsilon: Theme.m3eEpsilon
                 }
             }
             Behavior on height {
-                enabled: root.segmentHighlightAnimate
+                enabled: root.segmentHighlightAnimate && !Theme.motionOff
+                SpringAnimation {
+                    spring: Theme.m3eSpring
+                    damping: Theme.m3eDamping
+                    mass: Theme.m3eMass
+                    epsilon: Theme.m3eEpsilon
+                }
+            }
+            Behavior on radius {
+                enabled: Theme.m3Expressive && !Theme.motionOff
                 NumberAnimation {
-                    duration: Theme.m3Expressive
-                        ? Theme.motionSpringBase : Theme.motionBase
-                    easing.type: Theme.m3Expressive
-                        ? Theme.springEasing : Easing.OutCubic
-                    easing.overshoot: Theme.m3Expressive ? 1.12 : 1.0
+                    duration: Theme.m3eMorphDuration
+                    easing.type: Theme.springEasing
+                    easing.overshoot: Theme.m3eMorphOvershoot
                 }
             }
         }
@@ -248,7 +295,7 @@ Item {
                         anchors.centerIn: parent
                         text: modelData.label
                         font.family: Theme.mono
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.m3Expressive ? 12 : 11
                         font.weight: root.value === modelData.value
                             ? Font.DemiBold : Font.Normal
                         color: root.value === modelData.value
@@ -258,8 +305,6 @@ Item {
                         wrapMode: Text.NoWrap
                         clip: false
                         elide: Text.ElideNone
-
-                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     }
                 }
             }

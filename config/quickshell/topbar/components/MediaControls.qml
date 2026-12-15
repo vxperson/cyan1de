@@ -1,5 +1,8 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import "shared"
 
@@ -9,10 +12,24 @@ import "shared"
 ColumnLayout {
     id: root
 
+    property bool active: true
     property var player: null
     property string title: ""
     property string subtitle: ""
+    readonly property string artworkHelper: (Quickshell.env("HOME") || "")
+        + "/.config/quickshell/topbar/artwork-cache.sh"
     property string artUrl: ""
+    property string artSource: ""
+    property string artResolvedKey: ""
+    property string artTrackKey: ""
+    property string artTrackTitle: ""
+    property string artTrackArtist: ""
+    property string artStaleDirectUrl: ""
+    property string artLastDirectUrl: ""
+    property int artRevision: 0
+    property string artDownloadUrl: ""
+    property int artDownloadRevision: -1
+    property int artSearchRevision: -1
     property bool playing: false
     property real position: 0
     property real length: 0
@@ -37,7 +54,261 @@ ColumnLayout {
     spacing: 9
     visible: Theme.calendarMedia
 
+    function normalizeArtUrl(value) {
+        const raw = String(value || "").trim();
+        if (!raw)
+            return "";
+        if (/^(https?:|file:|qrc:|data:|image:)/i.test(raw))
+            return raw;
+        if (raw.charAt(0) === "/")
+            return "file://" + raw;
+        return raw;
+    }
+
+    function artUrlForPlayer(p) {
+        if (!p)
+            return "";
+        let url = "";
+        try {
+            url = p.trackArtUrl || "";
+        } catch (e) {
+            url = "";
+        }
+        if (!url) {
+            try {
+                const meta = p.metadata || ({});
+                url = meta["mpris:artUrl"] || meta["artUrl"]
+                    || meta["xesam:artUrl"] || "";
+            } catch (e) {
+                url = "";
+            }
+        }
+        return root.normalizeArtUrl(url);
+    }
+
+    function derivedThumbnailFor(p) {
+        if (!p)
+            return "";
+        try {
+            const meta = p.metadata || ({});
+            const page = String(meta["xesam:url"] || "");
+            const match = page.match(
+                /(?:youtube\.com\/watch\?[^#]*?[?&]v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/i);
+            if (match)
+                return "https://i.ytimg.com/vi/" + match[1] + "/hqdefault.jpg";
+        } catch (e) {
+            return "";
+        }
+        return "";
+    }
+
+    function findArtworkFor(chosen) {
+        if (!chosen)
+            return "";
+        const direct = root.artUrlForPlayer(chosen);
+        if (direct)
+            return direct;
+
+        const derived = root.derivedThumbnailFor(chosen);
+        if (derived)
+            return derived;
+
+        // Only borrow artwork from another MPRIS player when it is actively
+        // playing the exact same track. Never pull in a paused player's
+        // leftover cover during a track transition.
+        const players = Mpris.players.values || [];
+        const title = String(chosen.trackTitle || "").trim().toLowerCase();
+        const artist = String(chosen.trackArtist || "").trim().toLowerCase();
+        if (title.length === 0)
+            return "";
+        for (let i = 0; i < players.length; i++) {
+            const p = players[i];
+            if (!p || p === chosen || p.isPlaying !== true)
+                continue;
+            const pTitle = String(p.trackTitle || "").trim().toLowerCase();
+            if (pTitle !== title)
+                continue;
+            const pArtist = String(p.trackArtist || "").trim().toLowerCase();
+            if (artist.length > 0 && pArtist.length > 0 && pArtist !== artist)
+                continue;
+            const url = root.artUrlForPlayer(p);
+            if (url)
+                return url;
+        }
+        return "";
+    }
+
+    function searchQueryFor(chosen) {
+        if (!chosen)
+            return { title: "", artist: "" };
+        let title = String(chosen.trackTitle || "").trim();
+        let artist = String(chosen.trackArtist || "").trim();
+        if (!artist && chosen.trackArtists
+            && chosen.trackArtists.length > 0)
+            artist = String(chosen.trackArtists[0] || "").trim();
+        // Firefox Spotify Web packs "Track • Artist, Artist" into xesam:title.
+        const separator = title.indexOf(" • ");
+        if (separator > 0) {
+            const left = title.slice(0, separator).trim();
+            const right = title.slice(separator + 3).trim();
+            title = left;
+            if (!artist)
+                artist = right;
+        }
+        return { title: title, artist: artist };
+    }
+
+    function stopArtProcesses() {
+        if (artDownloadProcess.running)
+            artDownloadProcess.running = false;
+        if (artSearchProcess.running)
+            artSearchProcess.running = false;
+        root.artDownloadRevision = -1;
+        root.artSearchRevision = -1;
+        root.artDownloadUrl = "";
+    }
+
+    function startArtworkFetch(url, revision) {
+        if (/^https?:\/\//i.test(url)) {
+            Qt.callLater(function () {
+                if (!root.active || revision !== root.artRevision
+                        || root.artUrl !== url)
+                    return;
+                root.artDownloadUrl = url;
+                root.artDownloadRevision = revision;
+                artDownloadProcess.command = ["sh", root.artworkHelper,
+                    "url", url, root.artTrackTitle, root.artTrackArtist];
+                artDownloadProcess.running = false;
+                artDownloadProcess.running = true;
+            });
+        } else {
+            Qt.callLater(function () {
+                if (root.active && revision === root.artRevision)
+                    root.artSource = url;
+            });
+        }
+    }
+
+    function startArtworkSearch(title, artist, revision) {
+        Qt.callLater(function () {
+            if (!root.active || revision !== root.artRevision)
+                return;
+            root.artSearchRevision = revision;
+            artSearchProcess.command = ["sh", root.artworkHelper,
+                "search", title, artist || "", root.artUrl || ""];
+            artSearchProcess.running = false;
+            artSearchProcess.running = true;
+        });
+    }
+
+    function clearArtworkNow() {
+        if (artRecheck250)
+            artRecheck250.stop();
+        if (artRecheck800)
+            artRecheck800.stop();
+        root.stopArtProcesses();
+        root.artRevision++;
+        root.artResolvedKey = "";
+        root.artUrl = "";
+        root.artSource = "";
+    }
+
+    function considerCurrentArtwork(acceptStaleUrl) {
+        if (!root.player)
+            return;
+        const trackKey = root.artTrackKey;
+        const direct = root.findArtworkFor(root.player);
+        if (direct.length > 0) {
+            root.artLastDirectUrl = direct;
+            const stale = !acceptStaleUrl
+                && root.artStaleDirectUrl.length > 0
+                && direct === root.artStaleDirectUrl;
+            if (!stale) {
+                const resolved = trackKey + "|direct|" + direct;
+                if (resolved !== root.artResolvedKey) {
+                    root.stopArtProcesses();
+                    root.artRevision++;
+                    root.artResolvedKey = resolved;
+                    root.artUrl = direct;
+                    root.artSource = "";
+                    root.startArtworkFetch(direct, root.artRevision);
+                }
+                if (acceptStaleUrl)
+                    root.artStaleDirectUrl = "";
+                return;
+            }
+        }
+
+        if (root.artResolvedKey === trackKey + "|search")
+            return;
+        const query = root.searchQueryFor(root.player);
+        if (query.title.length > 0) {
+            root.stopArtProcesses();
+            root.artRevision++;
+            root.artResolvedKey = trackKey + "|search";
+            root.startArtworkSearch(query.title, query.artist,
+                root.artRevision);
+        }
+    }
+
+    function recheckArtwork(acceptStaleUrl) {
+        if (!root.player)
+            return;
+        const title = String(root.player.trackTitle
+            || root.player.identity || "Media");
+        const artist = String(root.player.trackArtist
+            || (root.player.trackArtists
+                && root.player.trackArtists[0]) || "");
+        if (title !== root.artTrackTitle || artist !== root.artTrackArtist) {
+            root.refresh();
+            return;
+        }
+        root.considerCurrentArtwork(acceptStaleUrl);
+    }
+
+    property Process artDownloadProcess: Process {
+        id: artDownloadProcess
+        command: []
+        running: false
+
+        stdout: SplitParser {
+            onRead: function (line) {
+                const path = String(line || "").trim();
+                if (!path || root.artDownloadRevision !== root.artRevision)
+                    return;
+                root.artSource = path.charAt(0) === "/"
+                    ? "file://" + path : path;
+            }
+        }
+
+        onExited: function (exitCode, exitStatus) {
+            if (root.artDownloadRevision !== root.artRevision)
+                return;
+            if (exitCode !== 0 && root.artSource.length === 0
+                && root.artDownloadUrl.length > 0)
+                root.artSource = root.artDownloadUrl;
+        }
+    }
+
+    property Process artSearchProcess: Process {
+        id: artSearchProcess
+        command: []
+        running: false
+
+        stdout: SplitParser {
+            onRead: function (line) {
+                const path = String(line || "").trim();
+                if (!path || root.artSearchRevision !== root.artRevision)
+                    return;
+                root.artSource = path.charAt(0) === "/"
+                    ? "file://" + path : path;
+            }
+        }
+    }
+
     function refresh() {
+        if (!root.active)
+            return;
         const players = Mpris.players.values || [];
         let chosen = null;
 
@@ -78,7 +349,34 @@ ColumnLayout {
         const parts = [artist, album].filter(s => s && s !== root.title);
         root.subtitle = chosen ? parts.join(" — ") : "";
 
-        root.artUrl = chosen ? (chosen.trackArtUrl || "") : "";
+        let sourceUrl = "";
+        try {
+            const meta = chosen ? (chosen.metadata || ({})) : ({});
+            sourceUrl = String(meta["xesam:url"] || "");
+        } catch (e) {
+            sourceUrl = "";
+        }
+        const trackIdentity = chosen
+            ? [String(chosen.dbusName || chosen.identity || ""),
+                root.title, String(artist), sourceUrl].join("\u001f")
+            : "";
+        if (trackIdentity !== root.artTrackKey) {
+            const previousDirect = root.artLastDirectUrl;
+            root.clearArtworkNow();
+            root.artTrackKey = trackIdentity;
+            root.artTrackTitle = chosen ? root.title : "";
+            root.artTrackArtist = String(artist);
+            root.artLastDirectUrl = "";
+            root.artStaleDirectUrl = previousDirect;
+            if (artRecheck250)
+                artRecheck250.restart();
+            if (artRecheck800)
+                artRecheck800.restart();
+            root.considerCurrentArtwork(false);
+        } else if (chosen) {
+            root.considerCurrentArtwork(false);
+        }
+
         root.playing = chosen ? chosen.isPlaying : false;
         root.position = chosen ? (chosen.position || 0) : 0;
         root.length = chosen ? (chosen.length || 0) : 0;
@@ -157,11 +455,55 @@ ColumnLayout {
     Timer {
         interval: 500
         repeat: true
-        running: true
+        running: root.active && root.visible
         onTriggered: root.refresh()
     }
 
-    Component.onCompleted: root.refresh()
+    // Re-poll artwork shortly after a track change so an MPRIS player that
+    // updates mpris:artUrl slightly after the title/artist is picked up.
+    Timer {
+        id: artRecheck250
+        interval: 250
+        repeat: false
+        onTriggered: root.recheckArtwork(false)
+    }
+
+    Timer {
+        id: artRecheck800
+        interval: 800
+        repeat: false
+        onTriggered: root.recheckArtwork(true)
+    }
+
+    Connections {
+        target: root.player
+
+        function onTrackTitleChanged() { root.refresh(); }
+        function onTrackArtistChanged() { root.refresh(); }
+        function onTrackAlbumChanged() { root.refresh(); }
+        function onTrackArtUrlChanged() { root.refresh(); }
+        function onMetadataChanged() { root.refresh(); }
+        function onUniqueIdChanged() { root.refresh(); }
+        function onIsPlayingChanged() { root.refresh(); }
+    }
+
+    onActiveChanged: {
+        if (root.active) {
+            root.refresh();
+        } else {
+            root.stopArtProcesses();
+            if (artRecheck250)
+                artRecheck250.stop();
+            if (artRecheck800)
+                artRecheck800.stop();
+            if (seekHoldTimer)
+                seekHoldTimer.stop();
+            root.seekHold = false;
+            root.dragging = false;
+        }
+    }
+
+    Component.onCompleted: if (root.active) root.refresh()
 
     Rectangle {
         Layout.fillWidth: true
@@ -184,20 +526,64 @@ ColumnLayout {
             spacing: 10
 
             Rectangle {
+                id: artFrame
+
                 Layout.preferredWidth: 42
                 Layout.preferredHeight: 42
-                radius: Theme.controlRadius
+                radius: Theme.m3Expressive
+                    ? (root.playing ? height / 2 : 14) : Theme.controlRadius
                 color: Theme.surface
                 border.width: 1
                 border.color: Theme.border
                 clip: true
 
+                Behavior on radius {
+                    enabled: Theme.m3Expressive && !Theme.motionOff
+                    NumberAnimation {
+                        duration: Theme.m3eMorphDuration
+                        easing.type: Theme.springEasing
+                        easing.overshoot: Theme.m3eMorphOvershoot
+                    }
+                }
+
                 Image {
-                    id: art
+                    id: coverImage
+
                     anchors.fill: parent
-                    source: root.artUrl
+                    width: artFrame.width
+                    height: artFrame.height
+                    source: root.artSource
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
+                    cache: false
+                    sourceSize.width: 84
+                    sourceSize.height: 84
+                    visible: false
+                }
+
+                Item {
+                    id: artMask
+
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: root.active && root.artSource.length > 0
+                        && coverImage.status === Image.Ready
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: artFrame.radius
+                        color: "black"
+                    }
+                }
+
+                MultiEffect {
+                    anchors.fill: parent
+                    source: coverImage
+                    visible: root.artSource.length > 0
+                        && coverImage.status === Image.Ready
+                    autoPaddingEnabled: false
+                    maskEnabled: true
+                    maskSource: artMask
                 }
 
                 Text {
@@ -206,7 +592,7 @@ ColumnLayout {
                     font.family: Theme.font
                     font.pixelSize: 18
                     color: Theme.subtext
-                    visible: !(root.artUrl !== "" && art.status === Image.Ready)
+                    visible: coverImage.status !== Image.Ready
                 }
             }
 
@@ -214,27 +600,33 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
 
-                Text {
+                M3AnimatedText {
                     Layout.fillWidth: true
                     text: root.player ? root.title : "No media playing"
-                    font.family: Theme.font
+                    font.family: Theme.mono
                     font.pixelSize: 12
-                    font.bold: true
+                    font.weight: Font.Bold
                     color: root.player ? Theme.text : Theme.subtext
                     elide: Text.ElideRight
                     maximumLineCount: 1
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
                 }
 
-                Text {
+                M3AnimatedText {
                     Layout.fillWidth: true
                     text: root.player
                         ? (root.subtitle || root.title || "Media")
                         : "Local files, YouTube or Spotify"
-                    font.family: Theme.font
+                    font.family: Theme.mono
                     font.pixelSize: 10
                     color: Theme.dim
                     elide: Text.ElideRight
                     maximumLineCount: 1
+                    m3Expressive: Theme.m3Expressive
+                    reducedMotion: Theme.reducedMotion
+                    performanceMode: Theme.performanceMode
                 }
 
                 Item {
@@ -358,50 +750,194 @@ ColumnLayout {
             }
 
             RowLayout {
-                spacing: 4
+                spacing: Theme.m3Expressive ? 7 : 4
 
-                ListModel {
-                    id: mediaButtons
-                    ListElement { action: "previous"; icon: "󰒮" }
-                    ListElement { action: "toggle"; icon: "󰐊" }
-                    ListElement { action: "next"; icon: "󰒭" }
+                // Previous
+                Rectangle {
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Theme.m3Expressive
+                        ? (prevMouse.containsPress ? 10 : 15) : Theme.controlRadius
+                    color: prevMouse.containsMouse ? Theme.active : Theme.surface
+                    border.width: 1
+                    border.color: Theme.border
+                    opacity: prevButtonEnabled ? 1 : 0.4
+                    scale: prevMouse.containsPress
+                        ? Theme.m3ePressScale
+                        : (prevMouse.containsMouse && Theme.m3Expressive
+                            ? Theme.m3eHoverScale : 1)
+
+                    property bool prevButtonEnabled: root.player
+                        && root.player.canGoPrevious
+
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    Behavior on radius {
+                        enabled: Theme.m3Expressive && !Theme.motionOff
+                        NumberAnimation {
+                            duration: Theme.m3eMorphDuration
+                            easing.type: Theme.springEasing
+                            easing.overshoot: Theme.m3eMorphOvershoot
+                        }
+                    }
+                    Behavior on scale {
+                        enabled: !Theme.motionOff
+                        SpringAnimation {
+                            spring: Theme.m3eSpring
+                            damping: Theme.m3eDamping
+                            mass: Theme.m3eMass
+                            epsilon: Theme.m3eEpsilon
+                        }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰒮"
+                        font.family: Theme.font
+                        font.pixelSize: 15
+                        color: Theme.text
+                    }
+
+                    MouseArea {
+                        id: prevMouse
+                        anchors.fill: parent
+                        enabled: parent.prevButtonEnabled
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.DefaultCursor
+                        onClicked: root.activate("previous")
+                    }
                 }
 
-                Repeater {
-                    model: mediaButtons
+                // Center play/pause: Pixel/M3 Expressive filled morphing
+                // control in m3_expressive, restrained classic button in default.
+                Rectangle {
+                    id: toggleButton
 
-                    Rectangle {
-                        Layout.preferredWidth: 30
-                        Layout.preferredHeight: 30
-                        radius: Theme.controlRadius
-                        color: mouse.containsMouse ? Theme.active : Theme.surface
-                        border.width: 1
-                        border.color: Theme.border
-                        opacity: buttonEnabled ? 1 : 0.4
+                    readonly property bool toggleEnabled: root.player && (
+                        root.player.canTogglePlaying || root.player.canPlay
+                        || root.player.canPause)
+                    readonly property real m3Radius: root.playing ? 13 : 21
 
-                        property bool buttonEnabled: root.player && (
-                            model.action === "toggle"
-                                ? (root.player.canTogglePlaying || root.player.canPlay || root.player.canPause)
-                                : (model.action === "previous" ? root.player.canGoPrevious : root.player.canGoNext)
-                        )
+                    Layout.preferredWidth: Theme.m3Expressive ? 42 : 30
+                    Layout.preferredHeight: Theme.m3Expressive ? 42 : 30
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Theme.m3Expressive ? m3Radius : Theme.controlRadius
+                    color: Theme.m3Expressive
+                        ? (toggleEnabled
+                            ? (toggleMouse.containsMouse
+                                ? Theme.primary : Theme.primaryContainer)
+                            : Theme.withAlpha(Theme.surfaceContainerHighest, 0.6))
+                        : (toggleMouse.containsMouse ? Theme.active : Theme.surface)
+                    border.width: Theme.m3Expressive ? 0 : 1
+                    border.color: Theme.border
+                    opacity: toggleEnabled ? 1 : 0.4
+                    scale: toggleMouse.containsPress
+                        ? Theme.m3ePressScale
+                        : (toggleMouse.containsMouse
+                            ? (Theme.m3Expressive ? 1.08 : 1.02) : 1)
 
-                        Text {
-                            anchors.centerIn: parent
-                            text: model.action === "toggle"
-                                ? (root.playing ? "󰏤" : "󰐊")
-                                : model.icon
-                            font.family: Theme.font
-                            font.pixelSize: 15
-                            color: Theme.text
+                    Behavior on radius {
+                        enabled: Theme.m3Expressive && !Theme.motionOff
+                        NumberAnimation {
+                            duration: Theme.m3eMorphDuration
+                            easing.type: Theme.springEasing
+                            easing.overshoot: Theme.m3eMorphOvershoot
                         }
-
-                        MouseArea {
-                            id: mouse
-                            anchors.fill: parent
-                            enabled: parent.buttonEnabled
-                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.DefaultCursor
-                            onClicked: root.activate(model.action)
+                    }
+                    Behavior on scale {
+                        enabled: !Theme.motionOff
+                        SpringAnimation {
+                            spring: Theme.m3eSpring
+                            damping: Theme.m3eDamping
+                            mass: Theme.m3eMass
+                            epsilon: Theme.m3eEpsilon
                         }
+                    }
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.m3Expressive
+                                ? Theme.m3eMorphDuration : Theme.motionFast
+                        }
+                    }
+
+                    M3AnimatedText {
+                        anchors.centerIn: parent
+                        text: root.playing ? "󰏤" : "󰐊"
+                        font.family: Theme.font
+                        font.pixelSize: Theme.m3Expressive ? 21 : 15
+                        color: Theme.m3Expressive
+                            ? (toggleButton.toggleEnabled
+                                ? (toggleMouse.containsMouse
+                                    ? Theme.onPrimary : Theme.onPrimaryContainer)
+                                : Theme.dim)
+                            : Theme.text
+                        m3Expressive: Theme.m3Expressive
+                        reducedMotion: Theme.reducedMotion
+                        performanceMode: Theme.performanceMode
+                    }
+
+                    MouseArea {
+                        id: toggleMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: toggleButton.toggleEnabled
+                        cursorShape: enabled
+                            ? Qt.PointingHandCursor : Qt.DefaultCursor
+                        onClicked: root.activate("toggle")
+                    }
+                }
+
+                // Next
+                Rectangle {
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: Theme.m3Expressive
+                        ? (nextMouse.containsPress ? 10 : 15) : Theme.controlRadius
+                    color: nextMouse.containsMouse ? Theme.active : Theme.surface
+                    border.width: 1
+                    border.color: Theme.border
+                    opacity: nextButtonEnabled ? 1 : 0.4
+                    scale: nextMouse.containsPress
+                        ? Theme.m3ePressScale
+                        : (nextMouse.containsMouse && Theme.m3Expressive
+                            ? Theme.m3eHoverScale : 1)
+
+                    property bool nextButtonEnabled: root.player
+                        && root.player.canGoNext
+
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    Behavior on radius {
+                        enabled: Theme.m3Expressive && !Theme.motionOff
+                        NumberAnimation {
+                            duration: Theme.m3eMorphDuration
+                            easing.type: Theme.springEasing
+                            easing.overshoot: Theme.m3eMorphOvershoot
+                        }
+                    }
+                    Behavior on scale {
+                        enabled: !Theme.motionOff
+                        SpringAnimation {
+                            spring: Theme.m3eSpring
+                            damping: Theme.m3eDamping
+                            mass: Theme.m3eMass
+                            epsilon: Theme.m3eEpsilon
+                        }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰒭"
+                        font.family: Theme.font
+                        font.pixelSize: 15
+                        color: Theme.text
+                    }
+
+                    MouseArea {
+                        id: nextMouse
+                        anchors.fill: parent
+                        enabled: parent.nextButtonEnabled
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.DefaultCursor
+                        onClicked: root.activate("next")
                     }
                 }
             }

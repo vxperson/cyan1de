@@ -64,7 +64,8 @@ Item {
         id: surface
 
         anchors.fill: parent
-        radius: Theme.cardRadius
+        radius: Theme.m3Expressive
+            ? Theme.cardRadius + (root.selected ? 5 : 0) : Theme.cardRadius
         color: root.selected
             ? Theme.mixColor(Theme.innerFillStrong, root.repoColor, 0.12)
             : (root.hovered ? Theme.mixColor(Theme.innerFillStrong, root.repoColor, 0.06)
@@ -74,15 +75,27 @@ Item {
             ? Theme.withAlpha(root.repoColor, 0.78)
             : (root.hovered ? Theme.withAlpha(root.repoColor, 0.42) : Theme.border)
 
-        scale: root.hovered ? 1.016 : 1
+        scale: hover.containsPress
+            ? Theme.m3ePressScale
+            : (root.hovered
+                ? (Theme.m3Expressive ? 1.03 : 1.016) : 1)
+        Behavior on radius {
+            enabled: Theme.m3Expressive && !Theme.motionOff
+            NumberAnimation {
+                duration: Theme.m3eMorphDuration
+                easing.type: Theme.springEasing
+                easing.overshoot: Theme.m3eMorphOvershoot
+            }
+        }
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on scale {
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionFast
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
+            enabled: !Theme.motionOff
+            SpringAnimation {
+                spring: Theme.m3eSpring
+                damping: Theme.m3eDamping
+                mass: Theme.m3eMass
+                epsilon: Theme.m3eEpsilon
             }
         }
 

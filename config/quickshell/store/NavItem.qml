@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 Item {
     id: root
@@ -10,19 +11,23 @@ Item {
     signal clicked()
 
     implicitHeight: 44
-    scale: hover.containsPress ? 0.975 : (hover.containsMouse ? 1.01 : 1)
+    scale: hover.containsPress
+        ? Theme.m3ePressScale
+        : (hover.containsMouse && Theme.m3Expressive ? Theme.m3eHoverScale : 1)
 
     Behavior on scale {
-        NumberAnimation {
-            duration: Theme.m3Expressive ? Theme.motionSpringFast : Theme.motionFast
-            easing.type: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
-            easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+        enabled: !Theme.motionOff
+        SpringAnimation {
+            spring: Theme.m3eSpring
+            damping: Theme.m3eDamping
+            mass: Theme.m3eMass
+            epsilon: Theme.m3eEpsilon
         }
     }
 
     Rectangle {
         anchors.fill: parent
-        radius: Theme.controlRadius
+        radius: Theme.m3Expressive ? (root.active ? height / 2 : 14) : Theme.controlRadius
         color: root.active
             ? (Theme.m3Expressive ? Theme.secondaryContainer
                 : Theme.withAlpha(Theme.accent, 0.12))
@@ -31,7 +36,19 @@ Item {
                 : (hover.containsMouse ? Theme.hover : "transparent"))
         border.width: Theme.m3Expressive && root.active ? 0 : (root.active ? 1 : 0)
         border.color: Theme.withAlpha(Theme.accent, 0.35)
-        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+        Behavior on radius {
+            enabled: Theme.m3Expressive && !Theme.motionOff
+            NumberAnimation {
+                duration: Theme.m3eMorphDuration
+                easing.type: Theme.springEasing
+                easing.overshoot: Theme.m3eMorphOvershoot
+            }
+        }
+        Behavior on color {
+            ColorAnimation {
+                duration: Theme.m3Expressive ? Theme.m3eMorphDuration : Theme.motionFast
+            }
+        }
     }
 
     Row {
@@ -54,7 +71,7 @@ Item {
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
 
-        Text {
+        M3AnimatedText {
             text: root.label
             font.family: Theme.font
             font.pixelSize: 12
@@ -62,7 +79,9 @@ Item {
             color: root.active
                 ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.text)
                 : Theme.subtext
-            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            m3Expressive: Theme.m3Expressive
+            reducedMotion: Theme.reducedMotion
+            performanceMode: Theme.performanceMode
         }
 
         Item { width: 1; height: 1 }

@@ -245,7 +245,7 @@ ColumnLayout {
                 SettingsButton {
                     icon: "󰓅"
                     text: "Re-detect"
-                    onClicked: app.detectMonitors()
+                    onClicked: app.detectMonitors(true)
                 }
             }
         }

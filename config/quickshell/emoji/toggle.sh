@@ -5,6 +5,6 @@ if qs ipc -c emoji call emoji toggle >/dev/null 2>&1; then
     exit 0
 fi
 
-qs -c emoji -d >/dev/null 2>&1
+env QSG_RENDER_LOOP=threaded qs -c emoji -d >/dev/null 2>&1
 sleep 0.4
 qs ipc -c emoji call emoji toggle >/dev/null 2>&1

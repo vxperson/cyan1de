@@ -104,43 +104,39 @@ Item {
             }
         }
         Behavior on x {
-            enabled: root.workspaceHighlightAnimate
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+            enabled: root.workspaceHighlightAnimate && !Theme.motionOff
+            SpringAnimation {
+                spring: Theme.m3eSpring
+                damping: Theme.m3eDamping
+                mass: Theme.m3eMass
+                epsilon: Theme.m3eEpsilon
             }
         }
         Behavior on y {
-            enabled: root.workspaceHighlightAnimate
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+            enabled: root.workspaceHighlightAnimate && !Theme.motionOff
+            SpringAnimation {
+                spring: Theme.m3eSpring
+                damping: Theme.m3eDamping
+                mass: Theme.m3eMass
+                epsilon: Theme.m3eEpsilon
             }
         }
         Behavior on width {
-            enabled: root.workspaceHighlightAnimate
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+            enabled: root.workspaceHighlightAnimate && !Theme.motionOff
+            SpringAnimation {
+                spring: Theme.m3eSpring
+                damping: Theme.m3eDamping
+                mass: Theme.m3eMass
+                epsilon: Theme.m3eEpsilon
             }
         }
         Behavior on height {
-            enabled: root.workspaceHighlightAnimate
-            NumberAnimation {
-                duration: Theme.m3Expressive
-                    ? Theme.motionSpringFast : Theme.motionBase
-                easing.type: Theme.m3Expressive
-                    ? Theme.springEasing : Easing.OutCubic
-                easing.overshoot: Theme.m3Expressive ? 1.05 : 1.0
+            enabled: root.workspaceHighlightAnimate && !Theme.motionOff
+            SpringAnimation {
+                spring: Theme.m3eSpring
+                damping: Theme.m3eDamping
+                mass: Theme.m3eMass
+                epsilon: Theme.m3eEpsilon
             }
         }
     }
@@ -174,13 +170,16 @@ Item {
                     anchors.centerIn: parent
                     width: 24
                     height: 22
-                    radius: Theme.controlRadiusFor(width, height)
                     color: !button.focused && mouse.containsMouse
                         ? Theme.barHover : "transparent"
                     border.width: 0
-                    scale: mouse.containsPress ? 0.92 : (
-                        !button.focused && mouse.containsMouse
-                            ? (Theme.m3Expressive ? 1.025 : 1.015) : 1)
+                    radius: Theme.m3Expressive
+                        ? (button.focused || mouse.containsPress ? height / 2 : 10)
+                        : Theme.controlRadiusFor(width, height)
+                    scale: mouse.containsPress
+                        ? Theme.m3ePressScale
+                        : (!button.focused && mouse.containsMouse
+                            ? (Theme.m3Expressive ? Theme.m3eHoverScale : 1.015) : 1)
 
                     Behavior on color {
                         ColorAnimation {
@@ -188,12 +187,21 @@ Item {
                             easing.type: Easing.OutCubic
                         }
                     }
-                    Behavior on scale {
+                    Behavior on radius {
+                        enabled: Theme.m3Expressive && !Theme.motionOff
                         NumberAnimation {
-                            duration: Theme.m3Expressive
-                                ? Theme.motionBase : Theme.motionFast
-                            easing.type: Theme.m3Expressive
-                                ? Easing.OutCubic : Easing.OutCubic
+                            duration: Theme.m3eMorphDuration
+                            easing.type: Theme.springEasing
+                            easing.overshoot: Theme.m3eMorphOvershoot
+                        }
+                    }
+                    Behavior on scale {
+                        enabled: !Theme.motionOff
+                        SpringAnimation {
+                            spring: Theme.m3eSpring
+                            damping: Theme.m3eDamping
+                            mass: Theme.m3eMass
+                            epsilon: Theme.m3eEpsilon
                         }
                     }
                 }
@@ -204,7 +212,7 @@ Item {
                     font.family: Theme.mono
                     font.pixelSize: Theme.barFontSize
                     font.weight: button.focused ? Font.DemiBold : Font.Normal
-                    scale: button.focused && Theme.m3Expressive ? 1.04 : 1
+                    scale: button.focused && Theme.m3Expressive ? 1.06 : 1
                     color: button.urgent
                         ? Theme.red
                         : (button.focused
@@ -213,10 +221,12 @@ Item {
 
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     Behavior on scale {
-                        NumberAnimation {
-                            duration: Theme.m3Expressive
-                                ? Theme.motionBase : Theme.motionFast
-                            easing.type: Easing.OutCubic
+                        enabled: !Theme.motionOff
+                        SpringAnimation {
+                            spring: Theme.m3eSpring
+                            damping: Theme.m3eDamping
+                            mass: Theme.m3eMass
+                            epsilon: Theme.m3eEpsilon
                         }
                     }
                 }

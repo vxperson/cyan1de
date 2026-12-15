@@ -11,15 +11,6 @@ import "shared"
 ShellRoot {
     id: root
 
-    // Theme singletons cannot run their own Timer on Quickshell 0.3.2, so
-    // reload settings.json from the shell root. This also applies the liquid
-    // glass toggle to panels that are already running.
-    Timer {
-        interval: 250
-        repeat: true
-        running: true
-        onTriggered: Theme.reload()
-    }
 
     readonly property bool atTop: Theme.notifyPosition.startsWith("top")
     readonly property bool atBottom: Theme.notifyPosition.startsWith("bottom")

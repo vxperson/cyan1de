@@ -90,15 +90,17 @@ RowLayout {
             border.color: !root.enabled
                 ? Theme.withAlpha(Theme.bg, 0.45)
                 : (Theme.m3Expressive ? Theme.onPrimary : Theme.bg)
-            scale: root.enabled && slider.pressed && Theme.m3Expressive ? 1.15 : 1
+            scale: root.enabled && slider.pressed
+                ? (Theme.m3Expressive ? 1.22 : 1.05) : 1
             opacity: root.enabled ? 1 : 0.8
 
             Behavior on scale {
-                NumberAnimation {
-                    duration: Theme.m3Expressive
-                        ? Theme.motionSpringFast : Theme.motionFast
-                    easing.type: Theme.m3Expressive
-                        ? Theme.springEasing : Easing.OutCubic
+                enabled: !Theme.motionOff
+                SpringAnimation {
+                    spring: Theme.m3eSpring
+                    damping: Theme.m3eDamping
+                    mass: Theme.m3eMass
+                    epsilon: Theme.m3eEpsilon
                 }
             }
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }

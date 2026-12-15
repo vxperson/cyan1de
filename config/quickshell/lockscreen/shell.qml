@@ -7,13 +7,6 @@ import "components"
 ShellRoot {
     id: root
 
-    Timer {
-        interval: 400
-        repeat: true
-        running: true
-        onTriggered: Theme.reload()
-    }
-
     Component.onCompleted: Quickshell.watchFiles = false
 
     readonly property string home: Quickshell.env("HOME") || ""
@@ -36,8 +29,10 @@ ShellRoot {
         path: root.home + "/.config/quickshell/settings.json"
         preload: true
         blockLoading: true
+        watchChanges: true
         printErrors: false
         onLoadedChanged: if (loaded) root.loadWallpaper()
+        onFileChanged: root.loadWallpaper()
     }
 
     // Lives outside the lock surfaces so it survives their destruction.

@@ -9,7 +9,7 @@ if pgrep -f "qs -c lockscreen" >/dev/null 2>&1; then
     exit 0
 fi
 
-qs -c lockscreen -n
+env QSG_RENDER_LOOP=threaded qs -c lockscreen -n
 status=$?
 
 if [ "$status" -ne 0 ]; then

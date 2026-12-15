@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 // Dims a topbar PopupWindow from inside its own surface. Topbar popups are
@@ -9,7 +10,8 @@ import Quickshell.Io
 Rectangle {
     id: root
 
-    property string monitorName: ""
+    readonly property string monitorName: Hyprland.focusedMonitor
+        ? Hyprland.focusedMonitor.name : ""
     property int level: 100
     property real reveal: 1
     // Attached popups have a concave shape, so the dimmer follows the same
@@ -53,43 +55,18 @@ Rectangle {
         onLoadedChanged: if (loaded && root.active) root.reload()
     }
 
-    // PanelWindow.screen is not reliable for Hyprland popups, so ask the
-    // compositor which monitor is focused and dim only that output.
-    Process {
-        id: focusProbe
-        command: ["hyprctl", "-j", "activeworkspace"]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const parsed = JSON.parse(text);
-                    if (parsed && parsed.monitor)
-                        root.monitorName = parsed.monitor;
-                } catch (e) {
-                    // Keep the last known monitor if the reply is malformed.
-                }
-            }
-        }
-    }
-
     Timer {
         interval: 500
         repeat: true
         running: root.active
-        onTriggered: {
-            root.reload();
-            if (!focusProbe.running)
-                focusProbe.running = true;
-        }
+        onTriggered: root.reload()
     }
 
     onActiveChanged: {
-        if (!root.active)
-            return;
-        root.reload();
-        // The repeating timer already probes the focused monitor. Starting one
-        // here meant a hyprctl process on every action-popup switch.
+        if (root.active)
+            root.reload();
     }
+    onMonitorNameChanged: if (root.active) root.reload()
 
     function reload() {
         try {
@@ -104,10 +81,5 @@ Rectangle {
         }
     }
 
-    Component.onCompleted: {
-        if (root.active) {
-            focusProbe.running = true;
-            root.reload();
-        }
-    }
+    Component.onCompleted: if (root.active) root.reload()
 }

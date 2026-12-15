@@ -394,15 +394,9 @@ QtObject {
         path: Quickshell.env("HOME") + "/.config/quickshell/settings.json"
         preload: true
         blockLoading: true
+        watchChanges: true
         printErrors: false
         onLoadedChanged: if (loaded) root.reload()
-    }
-
-    // sysfs-free, cheap: one tiny JSON read a few times per second.
-    property Timer poll: Timer {
-        interval: 150
-        repeat: true
-        running: true
-        onTriggered: root.reload()
+        onFileChanged: root.reload()
     }
 }

@@ -5,13 +5,6 @@ import Quickshell.Wayland
 // Draws the desktop wallpaper directly on the Wayland background layer.
 // Replaces hyprpaper; updates live when settings.json changes.
 ShellRoot {
-    Timer {
-        interval: 250
-        repeat: true
-        running: true
-        onTriggered: Theme.reload()
-    }
-
     Variants {
         model: Quickshell.screens
 

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import "components"
+import "components/shared"
 
 ShellRoot {
     id: root
@@ -52,15 +53,6 @@ ShellRoot {
             if (!cursorProbe.running)
                 cursorProbe.running = true;
         }
-    }
-
-    // Theme's singleton-internal Timer does not tick on Quickshell 0.3.2, so
-    // drive its settings.json reload from the shell root where timers work.
-    Timer {
-        interval: 150
-        repeat: true
-        running: true
-        onTriggered: Theme.reload()
     }
 
     // Singleton Timers do not tick on 0.3.2, so refresh PPD availability here.
@@ -176,6 +168,7 @@ ShellRoot {
     }
 
     Component.onCompleted: {
+        AudioBeat.owner = true;
         cursorDimProcess.running = true;
         discordPresenceProcess.running = true;
         Quickshell.execDetached([root.replayScript, "ensure"]);
@@ -184,6 +177,8 @@ ShellRoot {
         ControllerState.refresh();
         controllerMonitor.running = true;
     }
+
+    Component.onDestruction: AudioBeat.owner = false
 
     readonly property var panelScreens: {
         const screens = Quickshell.screens;
@@ -276,6 +271,17 @@ ShellRoot {
                 bar.closePopup();
         }
 
+    }
+
+    // Spotify-only beat spikes hug the left/right edges on a click-through
+    // overlay below the bar and popups so controls stay readable and usable.
+    Variants {
+        model: Quickshell.screens
+
+        BeatEdgeSpikes {
+            property var modelData
+            screen: modelData
+        }
     }
 
     // The wrap lives on its own full-screen surface so it can hug the display

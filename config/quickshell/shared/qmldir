@@ -2,4 +2,6 @@ GlassSurface 1.0 GlassSurface.qml
 ScreenCapture 1.0 ScreenCapture.qml
 DesktopBackdrop 1.0 DesktopBackdrop.qml
 WavyProgress 1.0 WavyProgress.qml
+singleton AudioBeat 1.0 AudioBeat.qml
 TypingFeedback 1.0 TypingFeedback.qml
+M3AnimatedText 1.0 M3AnimatedText.qml
