@@ -720,6 +720,7 @@ Item {
 
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-notifications"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         Loader {
             anchors.fill: parent

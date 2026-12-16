@@ -1,5 +1,6 @@
 import QtQuick
 import "."
+import "shared"
 
 Item {
     id: root
@@ -11,6 +12,8 @@ Item {
 
     implicitWidth: 24
     implicitHeight: 24
+    activeFocusOnTab: true
+    property bool keyboardFocused: false
     scale: mouse.containsPress
         ? Theme.m3ePressScale
         : (mouse.containsMouse ? (Theme.m3Expressive ? 1.08 : 1.04) : 1)
@@ -36,7 +39,8 @@ Item {
         anchors.fill: parent
         radius: Theme.m3Expressive && mouse.containsPress
             ? 9 : Theme.controlRadiusFor(width, height)
-        color: mouse.containsMouse ? Theme.barHover : "transparent"
+        color: mouse.containsMouse || root.activeFocus || root.keyboardFocused
+            ? Theme.barHover : "transparent"
 
         Behavior on radius {
             enabled: Theme.m3Expressive && !Theme.motionOff
@@ -57,6 +61,54 @@ Item {
         cache: false
         smooth: true
         asynchronous: true
+    }
+
+    FocusRing {
+        focused: root.activeFocus || root.keyboardFocused
+        baseRadius: Theme.controlRadiusFor(root.width, root.height)
+        ringColor: Theme.accent
+        m3Expressive: Theme.m3Expressive
+        ringInset: 0
+    }
+
+    Keys.onPressed: function (event) {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                || event.key === Qt.Key_Space) {
+            event.accepted = true;
+            if (!root.item)
+                return;
+            if (root.item.onlyMenu && root.item.hasMenu)
+                root.showMenu();
+            else
+                root.item.activate();
+        } else if (event.key === Qt.Key_Menu
+                || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+            event.accepted = true;
+            root.showMenu();
+        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
+            const p = root.parent;
+            if (!p)
+                return;
+            const items = [];
+            for (let i = 0; i < p.children.length; i++) {
+                const c = p.children[i];
+                if (c && c.activeFocusOnTab && c.visible !== false)
+                    items.push(c);
+            }
+            const idx = items.indexOf(root);
+            if (idx >= 0 && items.length > 0) {
+                const next = items[(idx + (event.key === Qt.Key_Left ? -1 : 1)
+                    + items.length) % items.length];
+                if (next && next.forceActiveFocus)
+                    next.forceActiveFocus(Qt.TabFocusReason);
+            }
+            event.accepted = true;
+        }
+    }
+
+    function keyboardActivate() {
+        if (root.item)
+            root.item.activate();
     }
 
     MouseArea {

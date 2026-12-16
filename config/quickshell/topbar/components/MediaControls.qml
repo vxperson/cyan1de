@@ -631,9 +631,57 @@ ColumnLayout {
                 }
 
                 Item {
+                    id: seekControl
                     Layout.fillWidth: true
                     Layout.preferredHeight: Theme.m3Expressive ? 14 : 3
                     visible: root.player !== null
+                    activeFocusOnTab: root.seekEnabled
+                    property bool keyboardFocused: false
+
+                    function keyboardKey(event) {
+                        if (!root.seekEnabled)
+                            return false;
+                        const fine = event.modifiers & Qt.ShiftModifier ? 1 : 5;
+                        if (event.key === Qt.Key_Left) {
+                            root.seekBy(-fine);
+                            return true;
+                        }
+                        if (event.key === Qt.Key_Right) {
+                            root.seekBy(fine);
+                            return true;
+                        }
+                        if (event.key === Qt.Key_PageDown) {
+                            root.seekBy(-30);
+                            return true;
+                        }
+                        if (event.key === Qt.Key_PageUp) {
+                            root.seekBy(30);
+                            return true;
+                        }
+                        if (event.key === Qt.Key_Home) {
+                            root.seekTo(0);
+                            return true;
+                        }
+                        if (event.key === Qt.Key_End) {
+                            root.seekTo(Math.max(0, root.length - 0.1));
+                            return true;
+                        }
+                        return false;
+                    }
+
+                    Keys.onPressed: function (event) {
+                        if (keyboardKey(event))
+                            event.accepted = true;
+                    }
+
+                    FocusRing {
+                        focused: seekControl.activeFocus || seekControl.keyboardFocused
+                        baseRadius: 8
+                        ringColor: Theme.accent
+                        m3Expressive: Theme.m3Expressive
+                        ringInset: 0
+                        pill: false
+                    }
 
                     WavyProgress {
                         anchors.fill: parent
@@ -755,15 +803,34 @@ ColumnLayout {
 
                 // Previous
                 Rectangle {
+                    id: prevButton
                     Layout.preferredWidth: 30
                     Layout.preferredHeight: 30
                     Layout.alignment: Qt.AlignVCenter
                     radius: Theme.m3Expressive
                         ? (prevMouse.containsPress ? 10 : 15) : Theme.controlRadius
-                    color: prevMouse.containsMouse ? Theme.active : Theme.surface
-                    border.width: 1
-                    border.color: Theme.border
+                    activeFocusOnTab: prevButtonEnabled
+                    property bool keyboardFocused: false
+                    color: prevMouse.containsMouse || prevButton.activeFocus
+                        || prevButton.keyboardFocused ? Theme.active : Theme.surface
+                    border.width: prevButton.activeFocus || prevButton.keyboardFocused ? 2 : 1
+                    border.color: prevButton.activeFocus || prevButton.keyboardFocused
+                        ? Theme.accent : Theme.border
                     opacity: prevButtonEnabled ? 1 : 0.4
+
+                    function keyboardActivate() {
+                        if (prevButton.prevButtonEnabled)
+                            root.activate("previous");
+                    }
+
+                    FocusRing {
+                        focused: prevButton.activeFocus || prevButton.keyboardFocused
+                        baseRadius: prevButton.radius
+                        ringColor: Theme.accent
+                        m3Expressive: Theme.m3Expressive
+                        ringInset: 0
+                    }
+
                     scale: prevMouse.containsPress
                         ? Theme.m3ePressScale
                         : (prevMouse.containsMouse && Theme.m3Expressive
@@ -822,14 +889,35 @@ ColumnLayout {
                     Layout.preferredHeight: Theme.m3Expressive ? 42 : 30
                     Layout.alignment: Qt.AlignVCenter
                     radius: Theme.m3Expressive ? m3Radius : Theme.controlRadius
+                    activeFocusOnTab: toggleEnabled
+                    property bool keyboardFocused: false
                     color: Theme.m3Expressive
                         ? (toggleEnabled
-                            ? (toggleMouse.containsMouse
+                            ? (toggleMouse.containsMouse || toggleButton.activeFocus
+                                    || toggleButton.keyboardFocused
                                 ? Theme.primary : Theme.primaryContainer)
                             : Theme.withAlpha(Theme.surfaceContainerHighest, 0.6))
-                        : (toggleMouse.containsMouse ? Theme.active : Theme.surface)
-                    border.width: Theme.m3Expressive ? 0 : 1
-                    border.color: Theme.border
+                        : ((toggleMouse.containsMouse || toggleButton.activeFocus
+                                || toggleButton.keyboardFocused)
+                            ? Theme.active : Theme.surface)
+                    border.width: toggleButton.activeFocus || toggleButton.keyboardFocused
+                        ? 2 : (Theme.m3Expressive ? 0 : 1)
+                    border.color: toggleButton.activeFocus || toggleButton.keyboardFocused
+                        ? Theme.accent : Theme.border
+
+                    function keyboardActivate() {
+                        if (toggleButton.toggleEnabled)
+                            root.activate("toggle");
+                    }
+
+                    FocusRing {
+                        focused: toggleButton.activeFocus || toggleButton.keyboardFocused
+                        baseRadius: toggleButton.radius
+                        ringColor: Theme.accent
+                        m3Expressive: Theme.m3Expressive
+                        ringInset: 0
+                    }
+
                     opacity: toggleEnabled ? 1 : 0.4
                     scale: toggleMouse.containsPress
                         ? Theme.m3ePressScale
@@ -889,15 +977,34 @@ ColumnLayout {
 
                 // Next
                 Rectangle {
+                    id: nextButton
                     Layout.preferredWidth: 30
                     Layout.preferredHeight: 30
                     Layout.alignment: Qt.AlignVCenter
                     radius: Theme.m3Expressive
                         ? (nextMouse.containsPress ? 10 : 15) : Theme.controlRadius
-                    color: nextMouse.containsMouse ? Theme.active : Theme.surface
-                    border.width: 1
-                    border.color: Theme.border
+                    activeFocusOnTab: nextButtonEnabled
+                    property bool keyboardFocused: false
+                    color: nextMouse.containsMouse || nextButton.activeFocus
+                        || nextButton.keyboardFocused ? Theme.active : Theme.surface
+                    border.width: nextButton.activeFocus || nextButton.keyboardFocused ? 2 : 1
+                    border.color: nextButton.activeFocus || nextButton.keyboardFocused
+                        ? Theme.accent : Theme.border
                     opacity: nextButtonEnabled ? 1 : 0.4
+
+                    function keyboardActivate() {
+                        if (nextButton.nextButtonEnabled)
+                            root.activate("next");
+                    }
+
+                    FocusRing {
+                        focused: nextButton.activeFocus || nextButton.keyboardFocused
+                        baseRadius: nextButton.radius
+                        ringColor: Theme.accent
+                        m3Expressive: Theme.m3Expressive
+                        ringInset: 0
+                    }
+
                     scale: nextMouse.containsPress
                         ? Theme.m3ePressScale
                         : (nextMouse.containsMouse && Theme.m3Expressive

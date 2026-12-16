@@ -57,6 +57,7 @@ Item {
 
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "quickshell-background"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
             Image {
                 anchors.fill: parent

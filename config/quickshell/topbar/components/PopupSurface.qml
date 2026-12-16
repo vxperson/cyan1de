@@ -33,6 +33,8 @@ Rectangle {
     // behaviour without each popup owning its own key handling.
     property bool keyboardNavigation: true
     property bool keyboardPassthrough: false
+    property var keyboardScope: null
+    property var lastCandidates: []
     property int keyboardIndex: -1
     // Focus rings are a keyboard-navigation affordance. Opening a popup preps
     // the first target for Enter, but must not paint an outline until the user
@@ -227,8 +229,17 @@ Rectangle {
 
     function focusCandidates() {
         const out = [];
-        root.collectFocusable(root, out);
+        root.collectFocusable(root.keyboardScope || root, out);
         return out;
+    }
+
+    function setKeyboardScope(scope) {
+        root.keyboardScope = scope;
+        root.keyboardIndex = -1;
+        root.showFocusOutline = false;
+        root.applyKeyboardFocus();
+        if (scope)
+            Qt.callLater(root.focusFirst);
     }
 
     function rectOf(item) {
@@ -254,7 +265,13 @@ Rectangle {
     }
 
     function applyKeyboardFocus() {
+        for (let j = 0; j < root.lastCandidates.length; j++) {
+            const old = root.lastCandidates[j];
+            if (old && typeof old.keyboardFocused !== "undefined")
+                old.keyboardFocused = false;
+        }
         const list = root.sortedCandidates();
+        root.lastCandidates = list;
         for (let i = 0; i < list.length; i++) {
             const item = list[i];
             if (typeof item.keyboardFocused !== "undefined")
@@ -280,6 +297,8 @@ Rectangle {
         root.keyboardIndex = index;
         if (root.isTextEntry(item))
             item.forceActiveFocus(Qt.TabFocusReason);
+        if (typeof item.keyboardEnsureVisible === "function")
+            item.keyboardEnsureVisible();
         root.applyKeyboardFocus();
         return true;
     }
@@ -372,8 +391,15 @@ Rectangle {
     }
 
     function handleKey(event) {
-        if (!root.keyboardNavigation || root.keyboardPassthrough
-            || event.accepted)
+        if (!root.keyboardNavigation || event.accepted)
+            return;
+        if (!root.keyboardPassthrough && root.owner
+                && typeof root.owner.handlePopupKey === "function"
+                && root.owner.handlePopupKey(event)) {
+            event.accepted = true;
+            return;
+        }
+        if (root.keyboardPassthrough)
             return;
 
         // Text fields keep their own cursor keys and Escape behaviour.
@@ -381,7 +407,19 @@ Rectangle {
             return;
 
         if (event.key === Qt.Key_Escape) {
+            if (root.owner && typeof root.owner.handleEscape === "function"
+                    && root.owner.handleEscape()) {
+                event.accepted = true;
+                return;
+            }
             root.closeOwner();
+            event.accepted = true;
+            return;
+        }
+
+        const active = root.focusedItem();
+        if (active && typeof active.keyboardKey === "function"
+                && active.keyboardKey(event)) {
             event.accepted = true;
             return;
         }
@@ -407,10 +445,39 @@ Rectangle {
             return;
         }
 
-        if (event.key === Qt.Key_Left || event.key === Qt.Key_Right
-            || event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+        const plain = !(event.modifiers & (Qt.ControlModifier
+            | Qt.AltModifier | Qt.MetaModifier));
+        let directional = event.key;
+        if (plain && event.key === Qt.Key_J) directional = Qt.Key_Down;
+        else if (plain && event.key === Qt.Key_K) directional = Qt.Key_Up;
+        else if (plain && event.key === Qt.Key_H) directional = Qt.Key_Left;
+        else if (plain && event.key === Qt.Key_L) directional = Qt.Key_Right;
+
+        if (directional === Qt.Key_Left || directional === Qt.Key_Right
+                || directional === Qt.Key_Up || directional === Qt.Key_Down) {
             root.showFocusOutline = true;
-            root.moveFocusDirection(event.key);
+            root.moveFocusDirection(directional);
+            event.accepted = true;
+            return;
+        }
+
+        if (event.key === Qt.Key_Home || event.key === Qt.Key_End) {
+            const list = root.sortedCandidates();
+            if (list.length) {
+                root.showFocusOutline = true;
+                root.focusItem(event.key === Qt.Key_Home
+                    ? list[0] : list[list.length - 1]);
+            }
+            event.accepted = true;
+            return;
+        }
+
+        if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown) {
+            const list = root.sortedCandidates();
+            if (list.length) {
+                root.showFocusOutline = true;
+                root.moveFocus(event.key === Qt.Key_PageDown ? 5 : -5);
+            }
             event.accepted = true;
         }
     }
@@ -517,6 +584,7 @@ Rectangle {
         root.z = 1;
         root.reveal = 0;
         root.instantReveal = false;
+        root.keyboardScope = null;
         root.clearKeyboardFocus();
     }
 

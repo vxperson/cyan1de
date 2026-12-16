@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Navigation entry in the settings sidebar.
 Rectangle {
@@ -88,6 +89,44 @@ Rectangle {
         }
     }
 
-    Keys.onReturnPressed: root.clicked()
-    Keys.onSpacePressed: root.clicked()
+    function focusSibling(delta) {
+        const p = root.parent;
+        if (!p)
+            return;
+        const items = [];
+        for (let i = 0; i < p.children.length; i++) {
+            const c = p.children[i];
+            if (c && c.activeFocusOnTab && c.visible !== false
+                    && c.enabled !== false)
+                items.push(c);
+        }
+        const idx = items.indexOf(root);
+        if (idx < 0 || items.length === 0)
+            return;
+        const next = items[(idx + delta + items.length) % items.length];
+        if (next && next.forceActiveFocus)
+            next.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    Keys.onPressed: function (event) {
+        if (event.key === Qt.Key_Up) {
+            focusSibling(-1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Down) {
+            focusSibling(1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                || event.key === Qt.Key_Space) {
+            root.clicked();
+            event.accepted = true;
+        }
+    }
+
+    FocusRing {
+        focused: root.activeFocus
+        baseRadius: root.radius
+        ringColor: Theme.accent
+        m3Expressive: Theme.m3Expressive
+        ringInset: 0
+    }
 }

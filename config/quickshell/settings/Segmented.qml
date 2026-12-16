@@ -73,6 +73,18 @@ Item {
         });
     }
 
+    function focusSegment(currentIndex, delta) {
+        if (!root.enabled || root.options.length === 0)
+            return;
+        const nextIndex = (currentIndex + delta + root.options.length)
+            % root.options.length;
+        const item = labelRepeater.itemAt(nextIndex);
+        if (item) {
+            root.selected(String(root.options[nextIndex].value));
+            item.forceActiveFocus(Qt.TabFocusReason);
+        }
+    }
+
     onValueChanged: {
         root.queueSync(false);
         if (Theme.m3Expressive && !Theme.motionOff
@@ -272,10 +284,41 @@ Item {
             spacing: root.spacing
 
             Repeater {
+                id: labelRepeater
                 model: root.options
 
                 delegate: Item {
+                    id: segmentLabelItem
                     required property var modelData
+                    required property int index
+
+                    activeFocusOnTab: root.enabled
+                    enabled: root.enabled
+
+                    Keys.onPressed: function (event) {
+                        if (event.key === Qt.Key_Left) {
+                            root.focusSegment(index, -1);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Right) {
+                            root.focusSegment(index, 1);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Return
+                                || event.key === Qt.Key_Enter
+                                || event.key === Qt.Key_Space) {
+                            root.selected(String(modelData.value));
+                            event.accepted = true;
+                        }
+                    }
+
+                    FocusRing {
+                        anchors.fill: parent
+                        anchors.margins: 0
+                        focused: segmentLabelItem.activeFocus
+                        baseRadius: Theme.controlRadius
+                        ringColor: Theme.accent
+                        m3Expressive: Theme.m3Expressive
+                        ringInset: 0
+                    }
 
                     height: root.segmentHeight
                     width: Math.max(root.segmentMinWidth,

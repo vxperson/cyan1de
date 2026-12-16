@@ -11,6 +11,37 @@ Item {
     signal clicked()
 
     implicitHeight: 44
+    activeFocusOnTab: true
+
+    function focusSibling(delta) {
+        const p = root.parent;
+        if (!p)
+            return;
+        const list = [];
+        for (let i = 0; i < p.children.length; i++) {
+            const c = p.children[i];
+            if (c && c.activeFocusOnTab && c.visible !== false)
+                list.push(c);
+        }
+        const idx = list.indexOf(root);
+        if (idx < 0 || list.length === 0)
+            return;
+        const next = list[(idx + delta + list.length) % list.length];
+        if (next && next.forceActiveFocus)
+            next.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    Keys.onPressed: function (event) {
+        if (event.key === Qt.Key_Up) {
+            focusSibling(-1); event.accepted = true;
+        } else if (event.key === Qt.Key_Down) {
+            focusSibling(1); event.accepted = true;
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                || event.key === Qt.Key_Space) {
+            root.clicked(); event.accepted = true;
+        }
+    }
+
     scale: hover.containsPress
         ? Theme.m3ePressScale
         : (hover.containsMouse && Theme.m3Expressive ? Theme.m3eHoverScale : 1)
@@ -108,6 +139,14 @@ Item {
                     : Theme.yellow
             }
         }
+    }
+
+    FocusRing {
+        focused: root.activeFocus
+        baseRadius: Theme.m3Expressive ? height / 2 : Theme.controlRadius
+        ringColor: Theme.accent
+        m3Expressive: Theme.m3Expressive
+        ringInset: -2
     }
 
     MouseArea {

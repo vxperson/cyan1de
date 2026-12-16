@@ -88,11 +88,60 @@ PopupWindow {
     function closeDateMenu() {
         if (dateMenu && dateMenu.opened)
             dateMenu.closeMenu();
+        if (surface && surface.keyboardScope === dateMenu)
+            surface.setKeyboardScope(null);
     }
 
     function closeUpcomingDropdown() {
         if (upcomingDropdown && upcomingDropdown.opened)
             upcomingDropdown.closeMenu();
+        if (surface && surface.keyboardScope === upcomingDropdown)
+            surface.setKeyboardScope(null);
+    }
+
+    function focusDayIndex(index) {
+        if (index < 0 || index >= dayRepeater.count)
+            return;
+        const cell = dayRepeater.itemAt(index);
+        if (cell && cell.hasDay) {
+            surface.showFocusOutline = true;
+            surface.focusItem(cell);
+        }
+    }
+
+    function focusDate(date) {
+        if (!date || isNaN(date.getTime()))
+            return;
+        const targetMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+        const direction = (targetMonth.getFullYear() * 12 + targetMonth.getMonth())
+            - (popup.viewYear * 12 + popup.viewMonthIndex);
+        if (direction !== 0) {
+            popup.viewMonth = targetMonth;
+            popup.animateMonthSwitch(direction > 0 ? 1 : -1);
+        }
+        const offset = (new Date(date.getFullYear(), date.getMonth(), 1).getDay() + 6) % 7;
+        const cellIndex = offset + date.getDate() - 1;
+        Qt.callLater(function () { popup.focusDayIndex(cellIndex); });
+    }
+
+    function handleEscape() {
+        if (dateMenu && dateMenu.opened) {
+            closeDateMenu();
+            return true;
+        }
+        if (upcomingDropdown && upcomingDropdown.opened) {
+            closeUpcomingDropdown();
+            return true;
+        }
+        if (popup.eventEditorOpen) {
+            closeEventEditor();
+            return true;
+        }
+        if (popup.timetableOpen) {
+            closeTimetableSetup();
+            return true;
+        }
+        return false;
     }
 
     function closeEventEditor() {
@@ -240,6 +289,7 @@ PopupWindow {
         upcomingDropdown.openFor(p.x, p.y, upcomingCard.width,
             upcomingCard.height, upcomingDropdownOverlay.width,
             upcomingDropdownOverlay.height);
+        surface.setKeyboardScope(upcomingDropdown);
     }
 
     function formatDateKey(value) {
@@ -290,6 +340,7 @@ PopupWindow {
             popup.animateMonthSwitch(direction > 0 ? 1 : -1);
         dateMenu.openForKey(dateKey, ax, ay, 42, 34,
             dateMenuOverlay.width, dateMenuOverlay.height);
+        surface.setKeyboardScope(dateMenu);
     }
 
     Component.onCompleted: resetMonth()
@@ -549,6 +600,77 @@ PopupWindow {
 
                             width: 42
                             height: 34
+                            activeFocusOnTab: dayCell.hasDay
+                            property bool keyboardFocused: false
+
+                            function keyboardActivate() {
+                                if (dayCell.hasDay)
+                                    popup.openDateMenuForDate(dayCell.dateKey, "");
+                            }
+
+                            function keyboardKey(event) {
+                                if (!dayCell.hasDay)
+                                    return false;
+                                const plain = !(event.modifiers & (Qt.ControlModifier
+                                    | Qt.AltModifier | Qt.MetaModifier));
+                                let key = event.key;
+                                if (plain && key === Qt.Key_J) key = Qt.Key_Down;
+                                else if (plain && key === Qt.Key_K) key = Qt.Key_Up;
+                                else if (plain && key === Qt.Key_H) key = Qt.Key_Left;
+                                else if (plain && key === Qt.Key_L) key = Qt.Key_Right;
+
+                                if (key === Qt.Key_Left || key === Qt.Key_Right
+                                        || key === Qt.Key_Up || key === Qt.Key_Down) {
+                                    const delta = key === Qt.Key_Left ? -1
+                                        : (key === Qt.Key_Right ? 1
+                                            : (key === Qt.Key_Up ? -7 : 7));
+                                    popup.focusDate(new Date(popup.viewYear,
+                                        popup.viewMonthIndex, dayCell.day + delta));
+                                    return true;
+                                }
+                                if (event.key === Qt.Key_PageUp
+                                        || event.key === Qt.Key_PageDown) {
+                                    const monthDelta = event.key === Qt.Key_PageUp ? -1 : 1;
+                                    const targetMonth = new Date(popup.viewYear,
+                                        popup.viewMonthIndex + monthDelta, 1);
+                                    const lastDay = new Date(targetMonth.getFullYear(),
+                                        targetMonth.getMonth() + 1, 0).getDate();
+                                    popup.focusDate(new Date(targetMonth.getFullYear(),
+                                        targetMonth.getMonth(),
+                                        Math.min(dayCell.day, lastDay)));
+                                    return true;
+                                }
+                                if (event.key === Qt.Key_Home) {
+                                    popup.focusDate(new Date(popup.viewYear,
+                                        popup.viewMonthIndex, 1));
+                                    return true;
+                                }
+                                if (event.key === Qt.Key_End) {
+                                    popup.focusDate(new Date(popup.viewYear,
+                                        popup.viewMonthIndex, popup.daysInMonth));
+                                    return true;
+                                }
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                        || event.key === Qt.Key_Space) {
+                                    dayCell.keyboardActivate();
+                                    return true;
+                                }
+                                return false;
+                            }
+
+                            Keys.onPressed: function (event) {
+                                if (keyboardKey(event))
+                                    event.accepted = true;
+                            }
+
+                            FocusRing {
+                                focused: dayCell.activeFocus || dayCell.keyboardFocused
+                                baseRadius: Theme.m3Expressive ? 10 : 8
+                                ringColor: Theme.accent
+                                m3Expressive: Theme.m3Expressive
+                                ringInset: 0
+                                pill: false
+                            }
 
                             Rectangle {
                                 visible: dayCell.hasDay
@@ -561,7 +683,8 @@ PopupWindow {
                                     : Theme.controlRadius
                                 color: dayCell.isToday
                                     ? Theme.active
-                                    : (dayMouse.containsMouse
+                                    : ((dayMouse.containsMouse || dayCell.activeFocus
+                                            || dayCell.keyboardFocused)
                                         ? Theme.hover
                                         : (dayCell.hasMark
                                             ? Theme.withAlpha(dayCell.markerColor, 0.14)
@@ -955,6 +1078,10 @@ PopupWindow {
         CalendarDateMenu {
             id: dateMenu
             store: popup.store
+            onOpenedChanged: {
+                if (!dateMenu.opened && surface.keyboardScope === dateMenu)
+                    surface.setKeyboardScope(null);
+            }
             onNewEventRequested: function (dateKey) {
                 popup.openEventEditorForDate(dateKey, "");
             }
@@ -982,6 +1109,11 @@ PopupWindow {
             id: upcomingDropdown
             store: popup.store
             now: clock.date
+            onOpenedChanged: {
+                if (!upcomingDropdown.opened
+                        && surface.keyboardScope === upcomingDropdown)
+                    surface.setKeyboardScope(null);
+            }
             onActivated: function (dateKey, eventId) {
                 upcomingDropdown.closeMenu();
                 popup.activateUpcoming(dateKey, eventId);

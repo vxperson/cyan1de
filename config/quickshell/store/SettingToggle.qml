@@ -52,6 +52,17 @@ Item {
         height: Theme.m3Expressive ? 28 : 22
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
+        activeFocusOnTab: root.enabled
+
+        Keys.onPressed: function (event) {
+            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return
+                    || event.key === Qt.Key_Enter) {
+                if (root.enabled)
+                    root.toggled(!root.checked);
+                event.accepted = true;
+            }
+        }
+
         color: root.checked
             ? (Theme.m3Expressive ? Theme.primary
                 : Theme.withAlpha(Theme.accent, 0.82))
@@ -140,6 +151,14 @@ Item {
                     }
                 }
             }
+        }
+
+        FocusRing {
+            focused: parent.activeFocus
+            baseRadius: parent.radius
+            ringColor: Theme.accent
+            m3Expressive: Theme.m3Expressive
+            ringInset: -3
         }
 
         MouseArea {

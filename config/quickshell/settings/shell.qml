@@ -3983,6 +3983,7 @@ ShellRoot {
         shown = true;
         // The live backdrop is available as soon as the window maps.
         reveal = 1;
+        Qt.callLater(root.focusInitial);
     }
 
     // Keep the daemon warm so the next open is instant. open() always calls
@@ -4139,6 +4140,49 @@ ShellRoot {
         searchField.input.selectAll();
     }
 
+    function focusKeybindingsFilter() {
+        if (root.page !== 4)
+            return false;
+        const loader = root.currentPageLoader;
+        const item = loader && loader.item ? loader.item : null;
+        if (item && typeof item.focusFilter === "function") {
+            item.focusFilter();
+            return true;
+        }
+        return false;
+    }
+
+    function firstFocusable(item, depth) {
+        if (!item || (depth || 0) > 12 || item.visible === false
+                || item.enabled === false)
+            return null;
+        let ok = false;
+        try { ok = item.activeFocusOnTab === true; } catch (e) { ok = false; }
+        if (ok && item.forceActiveFocus)
+            return item;
+        const kids = item.children || [];
+        for (let i = 0; i < kids.length; i++) {
+            const found = root.firstFocusable(kids[i], (depth || 0) + 1);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    function focusInitial() {
+        if (!root.shown)
+            return;
+        if (root.page === 4 && root.focusKeybindingsFilter())
+            return;
+        const loader = root.currentPageLoader;
+        const page = loader && loader.item ? root.firstFocusable(loader.item, 0) : null;
+        if (page) {
+            page.forceActiveFocus(Qt.TabFocusReason);
+            return;
+        }
+        root.focusSearch();
+    }
+
     function setPage(index) {
         if (root.searchActive)
             root.clearSearch();
@@ -4149,6 +4193,10 @@ ShellRoot {
         root.markPageLoaded(next);
         page = next;
         confirmReset = false;
+        Qt.callLater(function () {
+            if (root.shown && root.page === next && !root.searchActive)
+                root.focusInitial();
+        });
     }
 
     function setAppearanceSection(value) {
@@ -4621,7 +4669,7 @@ ShellRoot {
         }
 
         WlrLayershell.keyboardFocus: root.shown
-            ? WlrKeyboardFocus.Exclusive
+            ? WlrKeyboardFocus.OnDemand
             : WlrKeyboardFocus.None
 
         MouseArea {
@@ -4696,18 +4744,87 @@ ShellRoot {
             Shortcut {
                 sequence: "Ctrl+F"
                 enabled: root.shown && root.captureOwner === null
-                onActivated: root.focusSearch()
+                onActivated: {
+                    if (root.page === 4 && root.focusKeybindingsFilter())
+                        return;
+                    root.focusSearch();
+                }
             }
 
             Shortcut {
                 sequence: "Escape"
                 enabled: root.shown && root.captureOwner === null
                 onActivated: {
+                    const focusItem = window ? window.activeFocusItem : null;
+                    const inText = focusItem
+                        && typeof focusItem.cursorPosition === "number";
+                    if (inText) {
+                        if (focusItem.text && focusItem.text.length > 0) {
+                            focusItem.text = "";
+                            if (focusItem === searchInput)
+                                root.clearSearch();
+                            if (root.page === 4)
+                                root.keyFilter = "";
+                            return;
+                        }
+                        root.close();
+                        return;
+                    }
+                    if (root.page === 4 && root.keyFilter.length > 0) {
+                        const loader = root.currentPageLoader;
+                        const item = loader && loader.item ? loader.item : null;
+                        if (item && typeof item.clearFilter === "function")
+                            item.clearFilter();
+                        else
+                            root.keyFilter = "";
+                        return;
+                    }
                     if (root.searchActive) {
                         root.clearSearch();
                         return;
                     }
                     root.close();
+                }
+            }
+
+            // Window-level keyboard shortcuts. Attached to the card so key
+            // events bubble up from focused descendants; text entry keeps its
+            // own keys except global Ctrl shortcut combinations.
+            Keys.onPressed: function (event) {
+                const focusItem = window ? window.activeFocusItem : null;
+                const typing = focusItem
+                    && (typeof focusItem.cursorPosition === "number"
+                        || typeof focusItem.echoMode === "number");
+                if (event.key === Qt.Key_F
+                        && (event.modifiers & Qt.ControlModifier)
+                        && !(event.modifiers & Qt.AltModifier)) {
+                    if (!(root.page === 4 && root.focusKeybindingsFilter()))
+                        root.focusSearch();
+                    event.accepted = true;
+                    return;
+                }
+                if (event.key === Qt.Key_Tab
+                        && (event.modifiers & Qt.ControlModifier)) {
+                    const dir = (event.modifiers & Qt.ShiftModifier) ? -1 : 1;
+                    root.setPage((root.page + dir + root.pages.length)
+                        % root.pages.length);
+                    event.accepted = true;
+                    return;
+                }
+                if (typing)
+                    return;
+                if ((event.key === Qt.Key_Slash || event.text === "/")
+                        && !(event.modifiers & (Qt.ControlModifier
+                            | Qt.AltModifier | Qt.MetaModifier))) {
+                    if (!(root.page === 4 && root.focusKeybindingsFilter()))
+                        root.focusSearch();
+                    event.accepted = true;
+                    return;
+                }
+                if ((event.modifiers & Qt.AltModifier)
+                        && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+                    root.setPage(event.key - Qt.Key_1);
+                    event.accepted = true;
                 }
             }
 
@@ -4839,6 +4956,7 @@ ShellRoot {
                                 font.family: Theme.mono
                                 font.pixelSize: 11
                                 selectByMouse: true
+                                activeFocusOnTab: true
                                 leftPadding: 0
                                 rightPadding: 0
                                 topPadding: 0
@@ -4856,7 +4974,8 @@ ShellRoot {
                                 opacity: searchInput.text.length > 0 ? 1 : 0
                                 scale: searchInput.text.length > 0 ? 1 : 0.35
                                 visible: opacity > 0.01
-                                color: clearSearchMouse.containsMouse
+                                activeFocusOnTab: searchInput.text.length > 0
+                                color: clearSearchMouse.containsMouse || activeFocus
                                     ? Theme.hover : "transparent"
 
                                 Behavior on opacity {
@@ -4894,6 +5013,19 @@ ShellRoot {
                                         root.clearSearch();
                                         searchInput.forceActiveFocus();
                                     }
+                                }
+
+                                Keys.onReturnPressed: {
+                                    event.accepted = true;
+                                    searchInput.text = "";
+                                    root.clearSearch();
+                                    root.focusSearch();
+                                }
+                                Keys.onSpacePressed: {
+                                    event.accepted = true;
+                                    searchInput.text = "";
+                                    root.clearSearch();
+                                    root.focusSearch();
                                 }
                             }
                         }

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import "shared"
 
 // Compact dark-styled dropdown used for monitor mode / refresh choices.
 ComboBox {
@@ -57,6 +58,11 @@ ComboBox {
 
     implicitHeight: 28
     implicitWidth: 220
+    activeFocusOnTab: true
+    onActivated: function (index) {
+        if (index >= 0 && index < root.options.length)
+            root.picked(root.options[index]);
+    }
 
     background: Rectangle {
         radius: Theme.controlRadius
@@ -224,6 +230,17 @@ ComboBox {
                 visible: !Theme.m3Expressive
             }
         }
+    }
+
+    FocusRing {
+        anchors.fill: parent
+        anchors.margins: 0
+        focused: root.activeFocus || root.popup.visible
+        baseRadius: Theme.controlRadius
+        ringColor: Theme.accent
+        m3Expressive: Theme.m3Expressive
+        ringInset: 0
+        pill: false
     }
 
     ToolTip {

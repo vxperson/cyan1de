@@ -416,6 +416,7 @@ Item {
 
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-osd"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
         Loader {
             anchors.fill: card

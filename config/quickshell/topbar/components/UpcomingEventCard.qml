@@ -57,8 +57,9 @@ Rectangle {
         : (root.hasEvent
             ? (Theme.m3Expressive ? Theme.surfaceContainerHigh : Theme.surfaceAlt)
             : Theme.withAlpha(Theme.surfaceAlt, Theme.m3Expressive ? 0.55 : 0.42))
-    border.width: 1
-    border.color: pillMouse.containsMouse || root.activeFocus || root.dropdownOpen
+    border.width: root.activeFocus || root.keyboardFocused ? 2 : 1
+    border.color: pillMouse.containsMouse || root.activeFocus
+        || root.keyboardFocused || root.dropdownOpen
         ? Theme.outline
         : Theme.withAlpha(root.hasEvent ? Theme.outlineVariant : Theme.border,
             root.hasEvent ? 1.0 : 0.72)
@@ -69,6 +70,7 @@ Rectangle {
             ? (Theme.m3Expressive ? Theme.m3eHoverScale : 1.008) : 1)
 
     activeFocusOnTab: true
+    property bool keyboardFocused: false
 
     Behavior on implicitWidth {
         NumberAnimation {

@@ -107,6 +107,32 @@ Rectangle {
             note3Field.focus = false;
     }
 
+    function toggleDuplicate(entry) {
+        if (!entry)
+            return;
+        root.duplicateNotice = "";
+        root.duplicatingId = root.duplicatingId === entry.id ? "" : entry.id;
+        if (root.duplicatingId.length > 0) {
+            Qt.callLater(function () {
+                if (scroller)
+                    scroller.contentY = Math.max(0,
+                        scroller.contentHeight - scroller.height);
+            });
+        }
+    }
+
+    function ensureVisible(item) {
+        if (!item || !scroller)
+            return;
+        const p = item.mapToItem(scroller, 0, 0);
+        const maxY = Math.max(0, scroller.contentHeight - scroller.height);
+        if (p.y < 0)
+            scroller.contentY = Math.max(0, scroller.contentY + p.y - 8);
+        else if (p.y + item.height > scroller.height)
+            scroller.contentY = Math.min(maxY,
+                scroller.contentY + p.y + item.height - scroller.height + 8);
+    }
+
     function resetForm() {
         root.editingId = "";
         root.duplicateNotice = "";
@@ -269,15 +295,22 @@ Rectangle {
             }
 
             Rectangle {
+                id: doneButton
                 implicitWidth: doneText.implicitWidth + 14
                 implicitHeight: 22
                 radius: Theme.controlRadiusFor(width, height)
-                color: doneMouse.containsMouse
+                activeFocusOnTab: true
+                property bool keyboardFocused: false
+                color: doneMouse.containsMouse || doneButton.activeFocus
+                    || doneButton.keyboardFocused
                     ? (Theme.m3Expressive ? Theme.primaryContainer : Theme.hover)
                     : Theme.surface
-                border.width: 1
-                border.color: doneMouse.containsMouse
-                    ? Theme.accent : Theme.border
+                border.width: doneButton.activeFocus || doneButton.keyboardFocused ? 2 : 1
+                border.color: doneButton.activeFocus || doneButton.keyboardFocused
+                    ? Theme.accent
+                    : (doneMouse.containsMouse ? Theme.accent : Theme.border)
+
+                function keyboardActivate() { root.closeRequested(); }
 
                 M3AnimatedText {
                     id: doneText
@@ -303,13 +336,17 @@ Rectangle {
             }
 
             Item {
+                id: closeButton
                 implicitWidth: 22
                 implicitHeight: 22
+                activeFocusOnTab: true
+                property bool keyboardFocused: false
 
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: closeMouse.containsMouse ? Theme.hover : "transparent"
+                    color: closeMouse.containsMouse || closeButton.activeFocus
+                        || closeButton.keyboardFocused ? Theme.hover : "transparent"
                 }
 
                 Text {
@@ -326,6 +363,16 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.closeRequested()
+                }
+
+                function keyboardActivate() { root.closeRequested(); }
+
+                FocusRing {
+                    focused: closeButton.activeFocus || closeButton.keyboardFocused
+                    baseRadius: 8
+                    ringColor: Theme.accent
+                    m3Expressive: Theme.m3Expressive
+                    ringInset: 0
                 }
             }
         }
@@ -347,6 +394,10 @@ Rectangle {
                             ? root.store.timetableForWeekday(index).length : 0;
                     }
                     readonly property bool selected: root.selectedWeekday === index
+                    activeFocusOnTab: true
+                    property bool keyboardFocused: false
+
+                    function keyboardActivate() { root.selectWeekday(dayTab.index); }
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: 24
@@ -359,10 +410,12 @@ Rectangle {
                             ? Theme.hover
                             : (Theme.m3Expressive
                                 ? Theme.surfaceContainerHighest : Theme.surface))
-                    border.width: 1
-                    border.color: selected
-                        ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
-                        : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
+                    border.width: dayTab.activeFocus || dayTab.keyboardFocused ? 2 : 1
+                    border.color: dayTab.activeFocus || dayTab.keyboardFocused
+                        ? Theme.accent
+                        : (selected
+                            ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
+                            : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border))
                     scale: dayMouse.containsPress
                         ? Theme.m3ePressScale
                         : (selected ? (Theme.m3Expressive ? 1.08 : 1.0)
@@ -1292,15 +1345,36 @@ Rectangle {
                         spacing: 3
 
                         Rectangle {
+                            id: slotCard
                             Layout.fillWidth: true
                             Layout.preferredHeight: 41
                             radius: Theme.controlRadiusFor(width, height)
+                            activeFocusOnTab: true
+                            property bool keyboardFocused: false
                             color: Theme.m3Expressive
                                 ? Theme.surfaceContainerHighest : Theme.surface
-                            border.width: 1
-                            border.color: Theme.m3Expressive
-                                ? Theme.outlineVariant : Theme.border
+                            border.width: slotCard.activeFocus
+                                || slotCard.keyboardFocused ? 2 : 1
+                            border.color: slotCard.activeFocus || slotCard.keyboardFocused
+                                ? Theme.accent
+                                : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
                             clip: true
+
+                            function keyboardActivate() {
+                                root.beginEdit(entryDelegate.entry);
+                            }
+                            function keyboardKey(event) {
+                                if (event.key === Qt.Key_Delete
+                                        || event.key === Qt.Key_Backspace) {
+                                    if (root.editingId === entryDelegate.entry.id)
+                                        root.resetForm();
+                                    root.store.deleteTimetableEntry(
+                                        entryDelegate.entry.id);
+                                    return true;
+                                }
+                                return false;
+                            }
+                            function keyboardEnsureVisible() { root.ensureVisible(slotCard); }
 
                             RowLayout {
                                 anchors.fill: parent
@@ -1360,13 +1434,18 @@ Rectangle {
 
                                 // Edit
                                 Item {
+                                    id: editSlotButton
                                     Layout.preferredWidth: 20
                                     Layout.preferredHeight: 20
+                                    activeFocusOnTab: true
+                                    property bool keyboardFocused: false
 
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: width / 2
                                         color: editSlotMouse.containsMouse
+                                            || editSlotButton.activeFocus
+                                            || editSlotButton.keyboardFocused
                                             ? Theme.hover : "transparent"
                                     }
 
@@ -1386,12 +1465,29 @@ Rectangle {
                                         onClicked: root.beginEdit(
                                             entryDelegate.entry)
                                     }
+
+                                    function keyboardActivate() {
+                                        root.beginEdit(entryDelegate.entry);
+                                    }
+                                    function keyboardEnsureVisible() { root.ensureVisible(editSlotButton); }
+
+                                    FocusRing {
+                                        focused: editSlotButton.activeFocus
+                                            || editSlotButton.keyboardFocused
+                                        baseRadius: width / 2
+                                        ringColor: Theme.accent
+                                        m3Expressive: Theme.m3Expressive
+                                        ringInset: 0
+                                    }
                                 }
 
                                 // Duplicate to another weekday
                                 Item {
+                                    id: dupSlotButton
                                     Layout.preferredWidth: 20
                                     Layout.preferredHeight: 20
+                                    activeFocusOnTab: true
+                                    property bool keyboardFocused: false
 
                                     Rectangle {
                                         anchors.fill: parent
@@ -1399,7 +1495,9 @@ Rectangle {
                                         color: root.duplicatingId
                                             === entryDelegate.entry.id
                                             ? Theme.active
-                                            : (dupSlotMouse.containsMouse
+                                            : ((dupSlotMouse.containsMouse
+                                                || dupSlotButton.activeFocus
+                                                || dupSlotButton.keyboardFocused)
                                                 ? Theme.hover : "transparent")
                                     }
 
@@ -1418,32 +1516,38 @@ Rectangle {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            root.duplicateNotice = "";
-                                            root.duplicatingId =
-                                                root.duplicatingId
-                                                    === entryDelegate.entry.id
-                                                ? "" : entryDelegate.entry.id;
-                                            if (root.duplicatingId.length > 0) {
-                                                Qt.callLater(function () {
-                                                    scroller.contentY = Math.max(0,
-                                                        scroller.contentHeight
-                                                            - scroller.height);
-                                                });
-                                            }
-                                        }
+                                        onClicked: root.toggleDuplicate(entryDelegate.entry)
+                                    }
+
+                                    function keyboardActivate() {
+                                        root.toggleDuplicate(entryDelegate.entry);
+                                    }
+                                    function keyboardEnsureVisible() { root.ensureVisible(dupSlotButton); }
+
+                                    FocusRing {
+                                        focused: dupSlotButton.activeFocus
+                                            || dupSlotButton.keyboardFocused
+                                        baseRadius: width / 2
+                                        ringColor: Theme.accent
+                                        m3Expressive: Theme.m3Expressive
+                                        ringInset: 0
                                     }
                                 }
 
                                 // Delete
                                 Item {
+                                    id: delSlotButton
                                     Layout.preferredWidth: 20
                                     Layout.preferredHeight: 20
+                                    activeFocusOnTab: true
+                                    property bool keyboardFocused: false
 
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: width / 2
                                         color: delSlotMouse.containsMouse
+                                            || delSlotButton.activeFocus
+                                            || delSlotButton.keyboardFocused
                                             ? Theme.withAlpha(Theme.red, 0.16)
                                             : "transparent"
                                     }
@@ -1469,6 +1573,23 @@ Rectangle {
                                             root.store.deleteTimetableEntry(
                                                 entryDelegate.entry.id);
                                         }
+                                    }
+
+                                    function keyboardActivate() {
+                                        if (root.editingId === entryDelegate.entry.id)
+                                            root.resetForm();
+                                        root.store.deleteTimetableEntry(
+                                            entryDelegate.entry.id);
+                                    }
+                                    function keyboardEnsureVisible() { root.ensureVisible(delSlotButton); }
+
+                                    FocusRing {
+                                        focused: delSlotButton.activeFocus
+                                            || delSlotButton.keyboardFocused
+                                        baseRadius: width / 2
+                                        ringColor: Theme.red
+                                        m3Expressive: Theme.m3Expressive
+                                        ringInset: 0
                                     }
                                 }
                             }

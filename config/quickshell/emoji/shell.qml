@@ -987,6 +987,11 @@ ShellRoot {
         });
     }
 
+    function focusFilterOrSelf() {
+        if (field)
+            field.forceActiveFocus(Qt.TabFocusReason);
+    }
+
     function insert(item) {
         if (!item)
             return;
@@ -1434,6 +1439,19 @@ ShellRoot {
                 anchors.fill: parent
             }
 
+            Keys.onPressed: function (event) {
+                if (event.key === Qt.Key_Escape) {
+                    if (root.query !== "") {
+                        field.text = "";
+                        root.query = "";
+                        root.selected = 0;
+                    } else {
+                        root.close();
+                    }
+                    event.accepted = true;
+                }
+            }
+
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 18
@@ -1460,6 +1478,7 @@ ShellRoot {
                         font.pixelSize: 14
                         selectionColor: Theme.accent
                         selectedTextColor: Theme.bg
+                        activeFocusOnTab: true
                         leftPadding: 14
                         rightPadding: 14
                         background: Rectangle { color: "transparent" }
@@ -1494,16 +1513,44 @@ ShellRoot {
                                 root.close();
                             }
                         }
-                        Keys.onLeftPressed: root.move(-1)
-                        Keys.onRightPressed: root.move(1)
-                        Keys.onUpPressed: root.move(-root.columns)
-                        Keys.onDownPressed: root.move(root.columns)
+                        Keys.onLeftPressed: function (event) {
+                            if (cursorPosition === 0) {
+                                root.move(-1);
+                                event.accepted = true;
+                            } else {
+                                event.accepted = false;
+                            }
+                        }
+                        Keys.onRightPressed: function (event) {
+                            if (cursorPosition >= text.length) {
+                                root.move(1);
+                                event.accepted = true;
+                            } else {
+                                event.accepted = false;
+                            }
+                        }
+                        Keys.onUpPressed: function (event) {
+                            root.move(-root.columns);
+                            event.accepted = true;
+                        }
+                        Keys.onDownPressed: function (event) {
+                            root.move(root.columns);
+                            event.accepted = true;
+                        }
                         Keys.onPressed: function (event) {
                             if (event.key === Qt.Key_PageUp) {
                                 root.move(-root.columns * 3);
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_PageDown) {
                                 root.move(root.columns * 3);
+                                event.accepted = true;
+                            } else if ((event.key === Qt.Key_Home
+                                        || event.key === Qt.Key_End)
+                                    && ((event.modifiers & Qt.ControlModifier)
+                                        || text.length === 0)) {
+                                root.move(event.key === Qt.Key_Home
+                                    ? -root.selected
+                                    : root.results.length - 1 - root.selected);
                                 event.accepted = true;
                             }
                         }
@@ -1521,10 +1568,12 @@ ShellRoot {
                         id: clearClipboardButton
 
                         visible: root.category === "Clipboard" && root.clipboard.length > 0
+                        activeFocusOnTab: visible
                         text: "clear"
                         font.family: Theme.mono
                         font.pixelSize: 10
-                        color: clearMouse.containsMouse ? Theme.accent : Theme.accentSoft
+                        color: clearMouse.containsMouse || activeFocus
+                            ? Theme.accent : Theme.accentSoft
 
                         MouseArea {
                             id: clearMouse
@@ -1532,6 +1581,33 @@ ShellRoot {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.clearClipboard()
+                        }
+
+                        Keys.onReturnPressed: {
+                            event.accepted = true;
+                            root.clearClipboard();
+                        }
+                        Keys.onSpacePressed: {
+                            event.accepted = true;
+                            root.clearClipboard();
+                        }
+                        Keys.onEscapePressed: function (event) {
+                            if (root.query !== "") {
+                                field.text = "";
+                                root.query = "";
+                            } else {
+                                root.close();
+                            }
+                            event.accepted = true;
+                        }
+
+                        FocusRing {
+                            focused: clearClipboardButton.activeFocus
+                            baseRadius: 5
+                            ringColor: Theme.accent
+                            m3Expressive: Theme.m3Expressive
+                            ringInset: 0
+                            pill: false
                         }
                     }
                 }
@@ -1617,11 +1693,50 @@ ShellRoot {
                                     id: categoryChip
 
                                     required property string modelData
+                                    required property int index
 
                                     width: chipLabel.implicitWidth + 20
                                     height: 26
                                     anchors.verticalCenter: parent.verticalCenter
                                     radius: Theme.controlRadius
+                                    activeFocusOnTab: true
+
+                                    function focusCategory(delta) {
+                                        const count = root.categories.length;
+                                        if (count === 0)
+                                            return;
+                                        const next = (index + delta + count) % count;
+                                        const item = categoryRepeater.itemAt(next);
+                                        if (item && item.forceActiveFocus)
+                                            item.forceActiveFocus(Qt.TabFocusReason);
+                                    }
+
+                                    Keys.onPressed: function (event) {
+                                        if (event.key === Qt.Key_Left) {
+                                            focusCategory(-1);
+                                            event.accepted = true;
+                                        } else if (event.key === Qt.Key_Right) {
+                                            focusCategory(1);
+                                            event.accepted = true;
+                                        } else if (event.key === Qt.Key_Return
+                                                || event.key === Qt.Key_Enter
+                                                || event.key === Qt.Key_Space) {
+                                            root.setCategory(modelData);
+                                            field.forceActiveFocus();
+                                            event.accepted = true;
+                                        } else if (event.key === Qt.Key_Escape) {
+                                            root.close();
+                                            event.accepted = true;
+                                        }
+                                    }
+
+                                    FocusRing {
+                                        focused: categoryChip.activeFocus
+                                        baseRadius: categoryChip.radius
+                                        ringColor: Theme.accent
+                                        m3Expressive: Theme.m3Expressive
+                                        ringInset: 0
+                                    }
                                     // Selected fill is the sliding highlight behind it.
                                     color: categoryChip.modelData === root.category
                                         ? "transparent"
@@ -1733,11 +1848,63 @@ ShellRoot {
 
                         anchors.fill: parent
                         clip: true
+                        focus: false
+                        activeFocusOnTab: root.results.length > 0
                         model: root.results
                         cellWidth: Math.floor(width / root.columns)
                         cellHeight: root.category === "Clipboard" ? 48 : 62
                         boundsBehavior: Flickable.StopAtBounds
                         currentIndex: root.selected
+
+                        Keys.onPressed: function (event) {
+                            const plain = !(event.modifiers & (Qt.ControlModifier
+                                | Qt.AltModifier | Qt.MetaModifier));
+                            let key = event.key;
+                            if (plain && key === Qt.Key_J) key = Qt.Key_Down;
+                            else if (plain && key === Qt.Key_K) key = Qt.Key_Up;
+                            else if (plain && key === Qt.Key_H) key = Qt.Key_Left;
+                            else if (plain && key === Qt.Key_L) key = Qt.Key_Right;
+                            if (key === Qt.Key_Left) {
+                                root.move(-1);
+                                event.accepted = true;
+                            } else if (key === Qt.Key_Right) {
+                                root.move(1);
+                                event.accepted = true;
+                            } else if (key === Qt.Key_Up) {
+                                root.move(-root.columns);
+                                event.accepted = true;
+                            } else if (key === Qt.Key_Down) {
+                                root.move(root.columns);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_PageUp) {
+                                root.move(-root.columns * 3);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_PageDown) {
+                                root.move(root.columns * 3);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Home) {
+                                root.move(-root.selected);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_End) {
+                                root.move(root.results.length - 1 - root.selected);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Return
+                                    || event.key === Qt.Key_Enter
+                                    || event.key === Qt.Key_Space) {
+                                if (root.results.length > 0)
+                                    root.insert(root.results[root.selected]);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Escape) {
+                                if (root.query !== "") {
+                                    field.text = "";
+                                    root.query = "";
+                                    root.focusFilterOrSelf();
+                                } else {
+                                    root.close();
+                                }
+                                event.accepted = true;
+                            }
+                        }
 
                         add: Transition {
                             NumberAnimation {

@@ -1008,6 +1008,19 @@ Item {
                 anchors.fill: parent
             }
 
+            Keys.onPressed: function (event) {
+                if (event.key === Qt.Key_Escape) {
+                    if (field.text.length > 0 || root.query.length > 0) {
+                        field.text = "";
+                        root.query = "";
+                        root.selected = 0;
+                    } else {
+                        root.close();
+                    }
+                    event.accepted = true;
+                }
+            }
+
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 18
@@ -1036,6 +1049,7 @@ Item {
                         font.pixelSize: 15
                         selectionColor: Theme.accent
                         selectedTextColor: Theme.bg
+                        activeFocusOnTab: true
                         leftPadding: 14
                         rightPadding: 14
                         background: Rectangle { color: "transparent" }
@@ -1073,15 +1087,42 @@ Item {
                         }
                         onAccepted: root.launchCurrent()
 
-                        Keys.onEscapePressed: root.close()
-                        Keys.onUpPressed: root.move(-1)
-                        Keys.onDownPressed: root.move(1)
+                        Keys.onEscapePressed: function (event) {
+                            if (field.text.length > 0 || root.query.length > 0) {
+                                field.text = "";
+                                root.query = "";
+                                root.selected = 0;
+                            } else {
+                                root.close();
+                            }
+                            event.accepted = true;
+                        }
+                        Keys.onUpPressed: function (event) {
+                            root.move(-1);
+                            event.accepted = true;
+                        }
+                        Keys.onDownPressed: function (event) {
+                            root.move(1);
+                            event.accepted = true;
+                        }
                         Keys.onPressed: function (event) {
                             if (event.key === Qt.Key_PageUp) {
                                 root.move(-6);
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_PageDown) {
                                 root.move(6);
+                                event.accepted = true;
+                            } else if ((event.key === Qt.Key_Home
+                                        || event.key === Qt.Key_End)
+                                    && ((event.modifiers & Qt.ControlModifier)
+                                        || text.length === 0)) {
+                                const count = root.results.length;
+                                if (count > 0) {
+                                    root.selected = event.key === Qt.Key_Home
+                                        ? 0 : count - 1;
+                                    list.positionViewAtIndex(root.selected,
+                                        ListView.Contain);
+                                }
                                 event.accepted = true;
                             }
                         }

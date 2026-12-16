@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 Item {
     id: root
@@ -8,6 +9,7 @@ Item {
 
     width: 30
     height: 30
+    activeFocusOnTab: true
 
     scale: 1 + (hover.containsMouse ? 0.05 : 0) - 0.07 * (hover.containsPress ? 1 : 0)
     Behavior on scale {
@@ -22,8 +24,9 @@ Item {
         anchors.fill: parent
         radius: Theme.controlRadius
         color: hover.containsMouse ? Theme.hover : "transparent"
-        border.width: hover.containsMouse ? 1 : 0
-        border.color: hover.containsMouse ? Theme.border : "transparent"
+        border.width: hover.containsMouse || root.activeFocus ? 1 : 0
+        border.color: root.activeFocus ? Theme.accent
+            : (hover.containsMouse ? Theme.border : "transparent")
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
     }
@@ -43,5 +46,18 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
+    }
+
+    Keys.onReturnPressed: {
+        event.accepted = true;
+        root.clicked();
+    }
+    Keys.onEnterPressed: {
+        event.accepted = true;
+        root.clicked();
+    }
+    Keys.onSpacePressed: {
+        event.accepted = true;
+        root.clicked();
     }
 }

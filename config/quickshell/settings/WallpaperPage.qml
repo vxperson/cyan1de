@@ -12,6 +12,18 @@ ColumnLayout {
 
     spacing: 14
 
+    function focusWallpaper(index) {
+        if (!root.app.wallpapers || root.app.wallpapers.length === 0)
+            return;
+        const next = Math.max(0, Math.min(root.app.wallpapers.length - 1, index));
+        wallpaperList.positionViewAtIndex(next, ListView.Contain);
+        Qt.callLater(function () {
+            const item = wallpaperList.itemAtIndex(next);
+            if (item && item.forceActiveFocus)
+                item.forceActiveFocus(Qt.TabFocusReason);
+        });
+    }
+
     Text {
         text: "WALLPAPER"
         font.family: Theme.mono
@@ -161,14 +173,39 @@ ColumnLayout {
 
                 delegate: Rectangle {
                     required property string modelData
+                    required property int index
 
                     width: 150
                     height: 84
                     radius: 9
                     color: Theme.bg
-                    border.width: root.app.wallpaperPath === modelData ? 2 : 1
-                    border.color: root.app.wallpaperPath === modelData ? Theme.accent : Theme.border
+                    activeFocusOnTab: true
+                    border.width: root.app.wallpaperPath === modelData || activeFocus ? 2 : 1
+                    border.color: activeFocus
+                        ? Theme.accentSoft
+                        : (root.app.wallpaperPath === modelData ? Theme.accent : Theme.border)
                     clip: true
+
+                    Keys.onPressed: function (event) {
+                        const count = root.app.wallpapers.length;
+                        if (event.key === Qt.Key_Left) {
+                            root.focusWallpaper(index - 1);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Right) {
+                            root.focusWallpaper(index + 1);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Home) {
+                            root.focusWallpaper(0);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_End) {
+                            root.focusWallpaper(count - 1);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                || event.key === Qt.Key_Space) {
+                            root.app.selectWallpaper(modelData);
+                            event.accepted = true;
+                        }
+                    }
 
                     Image {
                         anchors.fill: parent
@@ -222,7 +259,10 @@ ColumnLayout {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.app.selectWallpaper(modelData)
+                        onClicked: {
+                            root.app.selectWallpaper(modelData);
+                            forceActiveFocus(Qt.MouseFocusReason);
+                        }
                     }
                 }
             }
@@ -287,6 +327,7 @@ ColumnLayout {
                     font.family: Theme.mono
                     font.pixelSize: 11
                     selectByMouse: true
+                    activeFocusOnTab: true
                     leftPadding: 14
                     rightPadding: 14
                     background: Rectangle {

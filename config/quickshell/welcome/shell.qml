@@ -111,6 +111,7 @@ ShellRoot {
 
     function showWindow() {
         root.shown = true;
+        focusTimer.restart();
         // Keep the panel hidden until one clean backdrop frame is captured.
         if (Theme.glassEnabled && !root.glassCaptured) {
             root.beginGlass();
@@ -178,6 +179,15 @@ ShellRoot {
         // Launched transiently (first-run helper or explicit toggle): show now
         // and let close() quit the process once the exit animation finishes.
         root.open();
+    }
+
+    Timer {
+        id: focusTimer
+        interval: 60
+        onTriggered: {
+            if (root.shown && gotItButton)
+                gotItButton.forceActiveFocus(Qt.TabFocusReason);
+        }
     }
 
     Timer {
@@ -414,12 +424,16 @@ ShellRoot {
                     }
 
                     Rectangle {
+                        id: welcomeCloseButton
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
                         radius: Theme.controlRadius
-                        color: closeMouse.containsMouse ? Theme.hover : "transparent"
+                        activeFocusOnTab: true
+                        color: closeMouse.containsMouse || activeFocus
+                            ? Theme.hover : "transparent"
                         border.width: 1
-                        border.color: closeMouse.containsMouse ? Theme.border : "transparent"
+                        border.color: activeFocus ? Theme.accent
+                            : (closeMouse.containsMouse ? Theme.border : "transparent")
 
                         Text {
                             anchors.centerIn: parent
@@ -436,6 +450,23 @@ ShellRoot {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.close()
                         }
+
+                        Keys.onReturnPressed: {
+                            event.accepted = true;
+                            root.close();
+                        }
+                        Keys.onSpacePressed: {
+                            event.accepted = true;
+                            root.close();
+                        }
+
+                        FocusRing {
+                            focused: welcomeCloseButton.activeFocus
+                            baseRadius: welcomeCloseButton.radius
+                            ringColor: Theme.accent
+                            m3Expressive: Theme.m3Expressive
+                            ringInset: 0
+                        }
                     }
                 }
 
@@ -451,9 +482,33 @@ ShellRoot {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
+                    activeFocusOnTab: true
                     boundsBehavior: Flickable.StopAtBounds
                     contentWidth: width
                     contentHeight: contentColumn.implicitHeight + 8
+
+                    Keys.onPressed: function (event) {
+                        const maxY = Math.max(0, contentHeight - height);
+                        if (event.key === Qt.Key_Up) {
+                            contentY = Math.max(0, contentY - 60);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Down) {
+                            contentY = Math.min(maxY, contentY + 60);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_PageUp) {
+                            contentY = Math.max(0, contentY - height * 0.8);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_PageDown) {
+                            contentY = Math.min(maxY, contentY + height * 0.8);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Home) {
+                            contentY = 0;
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_End) {
+                            contentY = maxY;
+                            event.accepted = true;
+                        }
+                    }
 
                     ColumnLayout {
                         id: contentColumn
@@ -537,7 +592,25 @@ ShellRoot {
                         Layout.preferredWidth: 220
                         Layout.preferredHeight: 28
                         radius: Theme.controlRadius
-                        color: "transparent"
+                        activeFocusOnTab: true
+                        color: disableControl.activeFocus ? Theme.hover : "transparent"
+
+                        Keys.onReturnPressed: {
+                            event.accepted = true;
+                            root.setDisabledWelcome(!root.disabledWelcome);
+                        }
+                        Keys.onSpacePressed: {
+                            event.accepted = true;
+                            root.setDisabledWelcome(!root.disabledWelcome);
+                        }
+
+                        FocusRing {
+                            focused: disableControl.activeFocus
+                            baseRadius: disableControl.radius
+                            ringColor: Theme.accent
+                            m3Expressive: Theme.m3Expressive
+                            ringInset: 0
+                        }
 
                         RowLayout {
                             anchors.fill: parent
@@ -588,10 +661,13 @@ ShellRoot {
                     }
 
                     Rectangle {
+                        id: gotItButton
                         Layout.preferredWidth: 86
                         Layout.preferredHeight: 30
                         radius: Theme.controlRadius
-                        color: Theme.accent
+                        activeFocusOnTab: true
+                        color: gotItButton.activeFocus
+                            ? Qt.lighter(Theme.accent, 1.12) : Theme.accent
 
                         Text {
                             anchors.centerIn: parent
@@ -605,6 +681,27 @@ ShellRoot {
                         MouseArea {
                             anchors.fill: parent
                             onClicked: root.close()
+                        }
+
+                        Keys.onReturnPressed: {
+                            event.accepted = true;
+                            root.close();
+                        }
+                        Keys.onEnterPressed: {
+                            event.accepted = true;
+                            root.close();
+                        }
+                        Keys.onSpacePressed: {
+                            event.accepted = true;
+                            root.close();
+                        }
+
+                        FocusRing {
+                            focused: gotItButton.activeFocus
+                            baseRadius: gotItButton.radius
+                            ringColor: Theme.accentSoft
+                            m3Expressive: Theme.m3Expressive
+                            ringInset: 3
                         }
                     }
                 }

@@ -58,6 +58,22 @@ Item {
 
                     readonly property bool active:
                         String(modelData.value) === String(root.value)
+                    activeFocusOnTab: root.enabled
+
+                    Keys.onPressed: function (event) {
+                        if (event.key === Qt.Key_Left) {
+                            root.focusSegment(index, -1);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Right) {
+                            root.focusSegment(index, 1);
+                            event.accepted = true;
+                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                || event.key === Qt.Key_Space) {
+                            if (root.enabled)
+                                root.selected(String(modelData.value));
+                            event.accepted = true;
+                        }
+                    }
 
                     width: {
                         let total = 0;
@@ -117,6 +133,14 @@ Item {
                         m3Expressive: Theme.m3Expressive
                         reducedMotion: Theme.reducedMotion
                         performanceMode: Theme.performanceMode
+                    }
+
+                    FocusRing {
+                        focused: parent.activeFocus
+                        baseRadius: parent.radius
+                        ringColor: Theme.accent
+                        m3Expressive: Theme.m3Expressive
+                        ringInset: -2
                     }
 
                     MouseArea {

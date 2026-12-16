@@ -5,3 +5,4 @@ WavyProgress 1.0 WavyProgress.qml
 singleton AudioBeat 1.0 AudioBeat.qml
 TypingFeedback 1.0 TypingFeedback.qml
 M3AnimatedText 1.0 M3AnimatedText.qml
+FocusRing 1.0 FocusRing.qml

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "shared"
 
 // Autodetected monitor arrangement and per-output settings.
 ColumnLayout {
@@ -166,9 +167,52 @@ ColumnLayout {
                             (tile.y - 20) / canvas.geo.scale + canvas.originY)
 
                         color: root.selected === index ? Theme.active : Theme.surfaceAlt
-                        border.width: colliding ? 2 : 1
-                        border.color: colliding ? "#ff6b6b"
-                            : (root.selected === index ? Theme.accent : Theme.pillBorder)
+                        activeFocusOnTab: true
+                        border.width: colliding || activeFocus ? 2 : 1
+                        border.color: activeFocus ? Theme.accentSoft
+                            : (colliding ? "#ff6b6b"
+                                : (root.selected === index ? Theme.accent : Theme.pillBorder))
+
+                        onActiveFocusChanged: {
+                            if (activeFocus) {
+                                root.selected = index;
+                                app.selectedMonitor = index;
+                            }
+                        }
+
+                        Keys.onPressed: function (event) {
+                            const step = (event.modifiers & Qt.ShiftModifier) ? 50 : 10;
+                            const currentMon = app.monitorAt(index);
+                            if (!currentMon)
+                                return;
+                            if (event.key === Qt.Key_Left) {
+                                app.setMonitorPos(index, currentMon.x - step, currentMon.y);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Right) {
+                                app.setMonitorPos(index, currentMon.x + step, currentMon.y);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Up) {
+                                app.setMonitorPos(index, currentMon.x, currentMon.y - step);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Down) {
+                                app.setMonitorPos(index, currentMon.x, currentMon.y + step);
+                                event.accepted = true;
+                            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                    || event.key === Qt.Key_Space) {
+                                root.selected = index;
+                                app.selectedMonitor = index;
+                                event.accepted = true;
+                            }
+                        }
+
+                        FocusRing {
+                            focused: tile.activeFocus
+                            baseRadius: tile.radius
+                            ringColor: Theme.accent
+                            m3Expressive: Theme.m3Expressive
+                            ringInset: 0
+                            pill: false
+                        }
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -213,6 +257,7 @@ ColumnLayout {
                             drag.smoothed: false
 
                             onPressed: {
+                                tile.forceActiveFocus(Qt.MouseFocusReason);
                                 root.selected = index;
                                 app.selectedMonitor = index;
                             }

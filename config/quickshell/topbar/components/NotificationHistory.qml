@@ -470,16 +470,20 @@ Rectangle {
                 Layout.preferredHeight: 24
                 radius: height / 2
                 readonly property bool shown: root.entries.length > 0 && !root.clearing
+                property bool keyboardFocused: false
                 opacity: shown ? 1 : 0
                 visible: opacity > 0.01
                 enabled: shown
+                activeFocusOnTab: shown
                 color: clearArea.containsMouse
                     ? Theme.withAlpha(Theme.red, 0.16)
                     : (Theme.m3Expressive
                         ? Theme.surfaceContainerHighest : Theme.surfaceAlt)
-                border.width: 1
-                border.color: clearArea.containsMouse
-                    ? Theme.withAlpha(Theme.red, 0.45) : Theme.outlineVariant
+                border.width: clearButton.activeFocus || clearButton.keyboardFocused ? 1.5 : 1
+                border.color: clearButton.activeFocus || clearButton.keyboardFocused
+                    ? Theme.red
+                    : (clearArea.containsMouse
+                        ? Theme.withAlpha(Theme.red, 0.45) : Theme.outlineVariant)
                 scale: root.motionOff ? 1 : ((clearArea.containsMouse ? 1.04 : 1)
                     - (clearArea.containsPress ? 0.12 : 0))
 
@@ -519,6 +523,16 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.clearAll()
+                }
+
+                function keyboardActivate() { if (clearButton.shown) root.clearAll(); }
+                Keys.onReturnPressed: {
+                    event.accepted = true;
+                    if (clearButton.shown) root.clearAll();
+                }
+                Keys.onSpacePressed: {
+                    event.accepted = true;
+                    if (clearButton.shown) root.clearAll();
                 }
             }
         }
@@ -704,8 +718,10 @@ Rectangle {
                                 radius: height / 2
                                 readonly property bool hovered: entryCloseArea.containsMouse
                                     && !root.clearing
+                                property bool keyboardFocused: false
+                                activeFocusOnTab: !root.clearing
                                 opacity: root.clearing ? 0 : 1
-                                color: hovered
+                                color: hovered || activeFocus || keyboardFocused
                                     ? Theme.withAlpha(Theme.red, 0.18)
                                     : "transparent"
                                 scale: root.motionOff ? 1 : ((hovered ? 1.06 : 1)
@@ -752,6 +768,19 @@ Rectangle {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.removeEntry(entryId)
+                                }
+
+                                function keyboardActivate() {
+                                    if (!root.clearing)
+                                        root.removeEntry(entryId);
+                                }
+                                Keys.onReturnPressed: {
+                                    event.accepted = true;
+                                    keyboardActivate();
+                                }
+                                Keys.onSpacePressed: {
+                                    event.accepted = true;
+                                    keyboardActivate();
                                 }
                             }
                         }

@@ -93,12 +93,14 @@ Rectangle {
         const amount = pillMouse.containsMouse ? 0.20 : 0.12;
         return Theme.mixColor(base, root.currentColor, amount);
     }
-    border.width: 1
-    border.color: root.hasActive
-        ? Theme.withAlpha(root.currentColor,
-            pillMouse.containsMouse ? 0.82 : 0.46)
-        : Theme.withAlpha(Theme.border,
-            root.hasTodaySchedule ? 0.86 : 0.72)
+    border.width: root.activeFocus || root.keyboardFocused ? 2 : 1
+    border.color: root.activeFocus || root.keyboardFocused
+        ? Theme.accent
+        : (root.hasActive
+            ? Theme.withAlpha(root.currentColor,
+                pillMouse.containsMouse ? 0.82 : 0.46)
+            : Theme.withAlpha(Theme.border,
+                root.hasTodaySchedule ? 0.86 : 0.72))
     opacity: root.hasTodaySchedule
         ? 1 : (pillMouse.containsMouse ? 0.95 : 0.78)
     scale: pillMouse.containsPress
@@ -107,6 +109,7 @@ Rectangle {
             ? (Theme.m3Expressive ? Theme.m3eHoverScale : 1.012) : 1)
 
     activeFocusOnTab: true
+    property bool keyboardFocused: false
 
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
     Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
@@ -432,4 +435,6 @@ Rectangle {
         event.accepted = true;
         root.trigger();
     }
+
+    function keyboardActivate() { root.trigger(); }
 }

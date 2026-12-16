@@ -107,8 +107,26 @@ Rectangle {
         }
     }
 
-    Keys.onReturnPressed: root.clicked()
-    Keys.onSpacePressed: root.clicked()
+    Keys.onReturnPressed: {
+        event.accepted = true;
+        root.clicked();
+    }
+    Keys.onEnterPressed: {
+        event.accepted = true;
+        root.clicked();
+    }
+    Keys.onSpacePressed: {
+        event.accepted = true;
+        root.clicked();
+    }
+
+    FocusRing {
+        focused: root.activeFocus
+        baseRadius: root.radius
+        ringColor: Theme.accent
+        m3Expressive: Theme.m3Expressive
+        ringInset: 0
+    }
 
     ToolTip {
         visible: root.tooltip !== "" && (mouse.containsMouse || root.activeFocus)

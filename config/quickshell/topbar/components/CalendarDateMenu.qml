@@ -203,13 +203,17 @@ Rectangle {
                 }
 
                 Item {
+                    id: dateCloseButton
                     implicitWidth: 24
                     implicitHeight: 24
+                    activeFocusOnTab: true
+                    property bool keyboardFocused: false
 
                     Rectangle {
                         anchors.fill: parent
                         radius: Theme.controlRadiusFor(width, height)
-                        color: closeMouse.containsMouse ? Theme.hover : "transparent"
+                        color: closeMouse.containsMouse || dateCloseButton.activeFocus
+                            || dateCloseButton.keyboardFocused ? Theme.hover : "transparent"
                     }
 
                     Text {
@@ -226,6 +230,18 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.closeMenu()
+                    }
+
+                    function keyboardActivate() { root.closeMenu(); }
+
+                    FocusRing {
+                        focused: dateCloseButton.activeFocus
+                            || dateCloseButton.keyboardFocused
+                        baseRadius: 6
+                        ringColor: Theme.accent
+                        m3Expressive: Theme.m3Expressive
+                        ringInset: 0
+                        pill: false
                     }
                 }
             }
@@ -266,13 +282,18 @@ Rectangle {
                     }
 
                     Item {
+                        id: markDeleteButton
                         implicitWidth: 22
                         implicitHeight: 22
+                        activeFocusOnTab: true
+                        property bool keyboardFocused: false
 
                         Rectangle {
                             anchors.fill: parent
                             radius: width / 2
                             color: markDeleteMouse.containsMouse
+                                || markDeleteButton.activeFocus
+                                || markDeleteButton.keyboardFocused
                                 ? Theme.withAlpha(Theme.red, 0.16) : "transparent"
                         }
 
@@ -281,7 +302,10 @@ Rectangle {
                             text: "󰆴"
                             font.family: Theme.iconFont
                             font.pixelSize: 11
-                            color: markDeleteMouse.containsMouse ? Theme.red : Theme.subtext
+                            color: markDeleteMouse.containsMouse
+                                || markDeleteButton.activeFocus
+                                || markDeleteButton.keyboardFocused
+                                ? Theme.red : Theme.subtext
                         }
 
                         MouseArea {
@@ -290,6 +314,20 @@ Rectangle {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: if (root.store) root.store.removeMark(root.dateKey)
+                        }
+
+                        function keyboardActivate() {
+                            if (root.store)
+                                root.store.removeMark(root.dateKey);
+                        }
+
+                        FocusRing {
+                            focused: markDeleteButton.activeFocus
+                                || markDeleteButton.keyboardFocused
+                            baseRadius: width / 2
+                            ringColor: Theme.red
+                            m3Expressive: Theme.m3Expressive
+                            ringInset: 0
                         }
                     }
                 }
@@ -313,14 +351,34 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 42
                     radius: Theme.controlRadiusFor(width, height)
-                    color: eventMouse.containsMouse
+                    activeFocusOnTab: true
+                    property bool keyboardFocused: false
+                    color: eventMouse.containsMouse || eventRow.activeFocus
+                        || eventRow.keyboardFocused
                         ? Theme.hover
                         : (Theme.m3Expressive
                             ? Theme.surfaceContainerHighest : Theme.surface)
-                    border.width: 1
-                    border.color: Theme.m3Expressive
-                        ? Theme.outlineVariant : Theme.border
+                    border.width: eventRow.activeFocus || eventRow.keyboardFocused ? 2 : 1
+                    border.color: eventRow.activeFocus || eventRow.keyboardFocused
+                        ? Theme.accent
+                        : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
                     clip: true
+
+                    function keyboardActivate() {
+                        root.editEventRequested(root.dateKey, eventRow.ev.id);
+                    }
+                    function keyboardEnsureVisible() {
+                        if (!scroller)
+                            return;
+                        const p = eventRow.mapToItem(scroller, 0, 0);
+                        const maxY = Math.max(0, scroller.contentHeight - scroller.height);
+                        if (p.y < 0)
+                            scroller.contentY = Math.max(0, scroller.contentY + p.y - 4);
+                        else if (p.y + eventRow.height > scroller.height)
+                            scroller.contentY = Math.min(maxY,
+                                scroller.contentY + p.y + eventRow.height
+                                    - scroller.height + 4);
+                    }
 
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
@@ -389,13 +447,18 @@ Rectangle {
                         }
 
                         Item {
+                            id: eventEditButton
                             implicitWidth: 24
                             implicitHeight: 24
+                            activeFocusOnTab: true
+                            property bool keyboardFocused: false
 
                             Rectangle {
                                 anchors.fill: parent
                                 radius: width / 2
-                                color: editMouse.containsMouse ? Theme.hover : "transparent"
+                                color: editMouse.containsMouse || eventEditButton.activeFocus
+                                    || eventEditButton.keyboardFocused
+                                    ? Theme.hover : "transparent"
                             }
 
                             Text {
@@ -413,16 +476,34 @@ Rectangle {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.editEventRequested(root.dateKey, eventRow.ev.id)
                             }
+
+                            function keyboardActivate() {
+                                root.editEventRequested(root.dateKey, eventRow.ev.id);
+                            }
+
+                            FocusRing {
+                                focused: eventEditButton.activeFocus
+                                    || eventEditButton.keyboardFocused
+                                baseRadius: width / 2
+                                ringColor: Theme.accent
+                                m3Expressive: Theme.m3Expressive
+                                ringInset: 0
+                            }
                         }
 
                         Item {
+                            id: eventDeleteButton
                             implicitWidth: 24
                             implicitHeight: 24
+                            activeFocusOnTab: true
+                            property bool keyboardFocused: false
 
                             Rectangle {
                                 anchors.fill: parent
                                 radius: width / 2
                                 color: deleteMouse.containsMouse
+                                    || eventDeleteButton.activeFocus
+                                    || eventDeleteButton.keyboardFocused
                                     ? Theme.withAlpha(Theme.red, 0.16) : "transparent"
                             }
 
@@ -431,7 +512,10 @@ Rectangle {
                                 text: "󰆴"
                                 font.family: Theme.iconFont
                                 font.pixelSize: 11
-                                color: deleteMouse.containsMouse ? Theme.red : Theme.subtext
+                                color: deleteMouse.containsMouse
+                                    || eventDeleteButton.activeFocus
+                                    || eventDeleteButton.keyboardFocused
+                                    ? Theme.red : Theme.subtext
                             }
 
                             MouseArea {
@@ -440,6 +524,20 @@ Rectangle {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.store.deleteEvent(eventRow.ev.id)
+                            }
+
+                            function keyboardActivate() {
+                                if (root.store)
+                                    root.store.deleteEvent(eventRow.ev.id);
+                            }
+
+                            FocusRing {
+                                focused: eventDeleteButton.activeFocus
+                                    || eventDeleteButton.keyboardFocused
+                                baseRadius: width / 2
+                                ringColor: Theme.red
+                                m3Expressive: Theme.m3Expressive
+                                ringInset: 0
                             }
                         }
                     }
@@ -489,6 +587,8 @@ Rectangle {
                     Rectangle {
                         required property string modelData
 
+                        activeFocusOnTab: true
+                        property bool keyboardFocused: false
                         readonly property bool selected: {
                             const revision = root.storeRevision;
                             return root.dayMark !== null
@@ -508,8 +608,11 @@ Rectangle {
                             ? (selected ? 5.5 : (tagMouse.containsPress ? 4 : 9.5))
                             : 9.5
                         color: swatch
-                        border.width: selected || tagMouse.containsMouse ? 2 : 1
-                        border.color: selected ? Theme.text : Theme.withAlpha(Theme.border, 0.8)
+                        border.width: selected || tagMouse.containsMouse
+                            || activeFocus || keyboardFocused ? 2 : 1
+                        border.color: activeFocus || keyboardFocused
+                            ? Theme.accent
+                            : (selected ? Theme.text : Theme.withAlpha(Theme.border, 0.8))
                         scale: tagMouse.containsPress
                             ? Theme.m3ePressScale
                             : (tagMouse.containsMouse
@@ -538,6 +641,19 @@ Rectangle {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.chooseMarkColor(parent.modelData)
+                        }
+
+                        function keyboardActivate() {
+                            root.chooseMarkColor(modelData);
+                        }
+
+                        FocusRing {
+                            focused: parent.activeFocus || parent.keyboardFocused
+                            baseRadius: parent.radius
+                            ringColor: Theme.accent
+                            m3Expressive: Theme.m3Expressive
+                            ringInset: 0
+                            pill: false
                         }
                     }
                 }

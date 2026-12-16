@@ -384,6 +384,8 @@ Rectangle {
                 Rectangle {
                     required property string modelData
 
+                    activeFocusOnTab: true
+                    property bool keyboardFocused: false
                     readonly property color swatch: {
                         const revision = root.storeRevision;
                         const themeTick = root.themeRevision;
@@ -398,8 +400,11 @@ Rectangle {
                         ? (selected ? 6.5 : (formTagMouse.containsPress ? 4 : 9.5))
                         : 9.5
                     color: swatch
-                    border.width: selected || formTagMouse.containsMouse ? 2 : 1
-                    border.color: selected ? Theme.text : Theme.withAlpha(Theme.border, 0.8)
+                    border.width: selected || formTagMouse.containsMouse
+                        || activeFocus || keyboardFocused ? 2 : 1
+                    border.color: activeFocus || keyboardFocused
+                        ? Theme.accent
+                        : (selected ? Theme.text : Theme.withAlpha(Theme.border, 0.8))
                     scale: formTagMouse.containsPress
                         ? Theme.m3ePressScale
                         : (selected
@@ -437,6 +442,19 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.formColor = parent.modelData
+                    }
+
+                    function keyboardActivate() {
+                        root.formColor = modelData;
+                    }
+
+                    FocusRing {
+                        focused: parent.activeFocus || parent.keyboardFocused
+                        baseRadius: parent.radius
+                        ringColor: Theme.accent
+                        m3Expressive: Theme.m3Expressive
+                        ringInset: 0
+                        pill: false
                     }
                 }
             }
@@ -513,6 +531,8 @@ Rectangle {
 
                     Rectangle {
                         required property var modelData
+                        activeFocusOnTab: true
+                        property bool keyboardFocused: false
                         readonly property bool selected:
                             root.formNotifyBefore === modelData.value
 
@@ -524,8 +544,10 @@ Rectangle {
                             ? (Theme.m3Expressive
                                 ? Theme.secondaryContainer : Theme.active)
                             : Theme.surface
-                        border.width: 1
-                        border.color: selected ? Theme.accent : Theme.border
+                        border.width: activeFocus || keyboardFocused ? 2 : 1
+                        border.color: activeFocus || keyboardFocused
+                            ? Theme.accent
+                            : (selected ? Theme.accent : Theme.border)
                         scale: optionMouse.containsPress
                             ? Theme.m3ePressScale
                             : (selected ? (Theme.m3Expressive ? 1.08 : 1.0) : 1.0)
@@ -582,6 +604,19 @@ Rectangle {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.formNotifyBefore = parent.modelData.value
+                        }
+
+                        function keyboardActivate() {
+                            root.formNotifyBefore = modelData.value;
+                        }
+
+                        FocusRing {
+                            focused: parent.activeFocus || parent.keyboardFocused
+                            baseRadius: parent.radius
+                            ringColor: Theme.accent
+                            m3Expressive: Theme.m3Expressive
+                            ringInset: 0
+                            pill: false
                         }
                     }
                 }

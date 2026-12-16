@@ -15,6 +15,41 @@ Item {
     implicitWidth: chip.implicitWidth
     implicitHeight: 28
     opacity: enabled ? 1 : 0.42
+    activeFocusOnTab: enabled
+
+    function focusSibling(delta) {
+        const p = root.parent;
+        if (!p)
+            return;
+        const list = [];
+        for (let i = 0; i < p.children.length; i++) {
+            const c = p.children[i];
+            if (c && c.activeFocusOnTab && c.visible !== false
+                    && c.enabled !== false)
+                list.push(c);
+        }
+        const idx = list.indexOf(root);
+        if (idx < 0 || list.length === 0)
+            return;
+        const next = list[(idx + delta + list.length) % list.length];
+        if (next && next.forceActiveFocus)
+            next.forceActiveFocus(Qt.TabFocusReason);
+    }
+
+    Keys.onPressed: function (event) {
+        if (event.key === Qt.Key_Left) {
+            focusSibling(-1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Right) {
+            focusSibling(1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                || event.key === Qt.Key_Space) {
+            if (root.enabled)
+                root.clicked();
+            event.accepted = true;
+        }
+    }
 
     Rectangle {
         id: chip
@@ -107,6 +142,14 @@ Item {
                 performanceMode: Theme.performanceMode
             }
         }
+    }
+
+    FocusRing {
+        focused: root.activeFocus
+        baseRadius: chip.radius
+        ringColor: root.accent
+        m3Expressive: Theme.m3Expressive
+        ringInset: -3
     }
 
     MouseArea {

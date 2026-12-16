@@ -117,6 +117,41 @@ ColumnLayout {
                 root.committed(value);
         }
 
+        function adjust(delta) {
+            const next = Math.max(0, Math.min(1, Number(slider.value) + delta));
+            if (Math.abs(next - slider.value) < 0.00001)
+                return;
+            slider.value = next;
+            root.moved(next);
+            root.committed(next);
+        }
+
+        function keyboardKey(event) {
+            const fine = event.modifiers & Qt.ShiftModifier ? 0.01 : 0.05;
+            if (event.key === Qt.Key_Left || event.key === Qt.Key_Down) {
+                adjust(-fine);
+                return true;
+            }
+            if (event.key === Qt.Key_Right || event.key === Qt.Key_Up) {
+                adjust(fine);
+                return true;
+            }
+            if (event.key === Qt.Key_Home) {
+                adjust(-slider.value);
+                return true;
+            }
+            if (event.key === Qt.Key_End) {
+                adjust(1 - slider.value);
+                return true;
+            }
+            return false;
+        }
+
+        Keys.onPressed: function (event) {
+            if (keyboardKey(event))
+                event.accepted = true;
+        }
+
         hoverEnabled: true
 
         background: Item {
@@ -173,5 +208,21 @@ ColumnLayout {
         }
 
         function keyboardActivate() { root.committed(slider.value); }
+
+        FocusRing {
+            anchors.fill: parent
+            anchors.margins: -2
+            focused: slider.activeFocus || slider.keyboardFocused
+            baseRadius: 10
+            ringColor: Theme.accent
+            m3Expressive: Theme.m3Expressive
+            ringInset: 0
+            pill: false
+        }
+    }
+
+    onValueChanged: {
+        if (!slider.pressed && Math.abs(slider.value - root.value) > 0.0001)
+            slider.value = root.value;
     }
 }

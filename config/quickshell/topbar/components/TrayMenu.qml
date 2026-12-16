@@ -62,6 +62,63 @@ PopupWindow {
             root.beginGlass();
         else
             root.reveal = 1;
+        Qt.callLater(root.focusFirstRow);
+    }
+
+    function focusFirstRow() {
+        const items = [];
+        for (let i = 0; i < menuRepeater.count; i++) {
+            const item = menuRepeater.itemAt(i);
+            if (item && item.entry && !item.entry.isSeparator
+                    && item.entry.enabled !== false
+                    && item.forceActiveFocus)
+                items.push(item);
+        }
+        if (items.length > 0)
+            items[0].forceActiveFocus(Qt.PopupFocusReason);
+    }
+
+    function moveRow(from, delta) {
+        const count = menuRepeater.count;
+        if (count === 0)
+            return;
+        let index = from;
+        for (let step = 0; step < count; step++) {
+            index = (index + delta + count) % count;
+            const item = menuRepeater.itemAt(index);
+            if (item && item.entry && !item.entry.isSeparator
+                    && item.entry.enabled !== false && item.forceActiveFocus) {
+                item.forceActiveFocus(Qt.TabFocusReason);
+                return;
+            }
+        }
+    }
+
+    function focusEdge(last) {
+        const count = menuRepeater.count;
+        if (count === 0)
+            return;
+        for (let step = 0; step < count; step++) {
+            const index = last ? count - 1 - step : step;
+            const item = menuRepeater.itemAt(index);
+            if (item && item.entry && !item.entry.isSeparator
+                    && item.entry.enabled !== false && item.forceActiveFocus) {
+                item.forceActiveFocus(Qt.TabFocusReason);
+                return;
+            }
+        }
+    }
+
+    function activateEntry(entry, rowItem) {
+        if (!entry || !entry.enabled)
+            return;
+        if (entry.hasChildren) {
+            if (rowItem)
+                root.openSubmenu(rowItem);
+        } else {
+            entry.triggered();
+            root.closeAll();
+        }
     }
 
     function isOpen() {
@@ -323,6 +380,7 @@ PopupWindow {
         }
 
         Repeater {
+            id: menuRepeater
             model: opener.children
 
             delegate: Item {
@@ -330,9 +388,45 @@ PopupWindow {
 
                 property var entry: modelData
                 property bool isSeparator: row.entry && row.entry.isSeparator
+                activeFocusOnTab: !row.isSeparator && row.entry
+                    && row.entry.enabled !== false
+                property int visualIndex: index
 
                 width: menuColumn.width
                 implicitHeight: row.isSeparator ? 1 : 30
+
+                Keys.onPressed: function (event) {
+                    if (event.key === Qt.Key_Up) {
+                        root.moveRow(row.visualIndex, -1);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Down) {
+                        root.moveRow(row.visualIndex, 1);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Home) {
+                        root.focusEdge(false);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_End) {
+                        root.focusEdge(true);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Right) {
+                        if (row.entry && row.entry.hasChildren)
+                            root.openSubmenu(row);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Left) {
+                        if (root.parentMenu)
+                            root.closeAll();
+                        else
+                            root.hide();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                            || event.key === Qt.Key_Space) {
+                        root.activateEntry(row.entry, row);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Escape) {
+                        root.closeAll();
+                        event.accepted = true;
+                    }
+                }
 
                 Rectangle {
                     anchors {
@@ -348,7 +442,10 @@ PopupWindow {
                 Rectangle {
                     anchors.fill: parent
                     radius: Theme.controlRadius
-                    color: mouse.containsMouse ? Theme.hover : "transparent"
+                    color: mouse.containsMouse || row.activeFocus
+                        ? Theme.hover : "transparent"
+                    border.width: row.activeFocus ? 1.5 : 0
+                    border.color: Theme.accent
                     visible: !row.isSeparator
 
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -446,17 +543,7 @@ PopupWindow {
 
                     onExited: hoverTimer.stop()
 
-                    onClicked: {
-                        if (!row.entry || !row.entry.enabled)
-                            return;
-
-                        if (row.entry.hasChildren)
-                            root.openSubmenu(row);
-                        else {
-                            row.entry.triggered();
-                            root.closeAll();
-                        }
-                    }
+                    onClicked: root.activateEntry(row.entry, row)
                 }
             }
         }

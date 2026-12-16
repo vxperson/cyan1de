@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Click-to-record shortcut field. Captures the next non-modifier key press and
 // emits a Hyprland-ready Lua expression such as `mainMod .. " + RETURN"`.
@@ -177,10 +178,16 @@ Rectangle {
         return "\"" + mods.join(" + ") + "\"";
     }
 
-    Keys.enabled: root.capturing
+    Keys.enabled: true
     Keys.onPressed: function (event) {
-        if (!root.capturing)
+        if (!root.capturing) {
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                    || event.key === Qt.Key_Space) {
+                event.accepted = true;
+                root.begin();
+            }
             return;
+        }
 
         event.accepted = true;
 
@@ -232,5 +239,13 @@ Rectangle {
             else
                 root.begin();
         }
+    }
+
+    FocusRing {
+        focused: root.activeFocus
+        baseRadius: root.radius
+        ringColor: Theme.accent
+        m3Expressive: Theme.m3Expressive
+        ringInset: 0
     }
 }

@@ -16,6 +16,16 @@ Item {
     implicitWidth: Math.max(96, content.implicitWidth + 26)
     implicitHeight: 38
     opacity: enabled ? 1 : 0.44
+    activeFocusOnTab: true
+
+    Keys.onPressed: function (event) {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                || event.key === Qt.Key_Space) {
+            if (root.enabled)
+                root.clicked();
+            event.accepted = true;
+        }
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -108,6 +118,14 @@ Item {
             reducedMotion: Theme.reducedMotion
             performanceMode: Theme.performanceMode
         }
+    }
+
+    FocusRing {
+        focused: root.activeFocus
+        baseRadius: Theme.m3Expressive ? 18 : Theme.controlRadius
+        ringColor: Theme.accent
+        m3Expressive: Theme.m3Expressive
+        ringInset: -3
     }
 
     MouseArea {

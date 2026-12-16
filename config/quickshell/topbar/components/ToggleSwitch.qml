@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 Rectangle {
     id: root
@@ -141,5 +142,18 @@ Rectangle {
     Keys.onSpacePressed: {
         event.accepted = true;
         toggleArea.clicked();
+    }
+
+    Keys.onEnterPressed: {
+        event.accepted = true;
+        toggleArea.clicked();
+    }
+
+    FocusRing {
+        focused: root.activeFocus || root.keyboardFocused
+        baseRadius: root.radius
+        ringColor: Theme.accent
+        m3Expressive: Theme.m3Expressive
+        ringInset: -3
     }
 }

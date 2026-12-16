@@ -73,6 +73,10 @@ RowLayout {
         if (root.app)
             root.app.captureOwner = picker;
         picker.open();
+        Qt.callLater(function () {
+            if (picker.visible && hexField)
+                hexField.forceActiveFocus(Qt.PopupFocusReason);
+        });
     }
 
     onEnabledChanged: {
@@ -195,6 +199,38 @@ RowLayout {
                 id: svArea
                 Layout.preferredWidth: 244
                 Layout.preferredHeight: 150
+                activeFocusOnTab: root.enabled
+                property bool keyboardFocused: false
+
+                Keys.onPressed: function (event) {
+                    const fine = event.modifiers & Qt.ShiftModifier ? 0.01 : 0.05;
+                    if (event.key === Qt.Key_Left) {
+                        root.hsvSat = root.clamp01(root.hsvSat - fine);
+                        root.emitCurrent();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Right) {
+                        root.hsvSat = root.clamp01(root.hsvSat + fine);
+                        root.emitCurrent();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Up) {
+                        root.hsvVal = root.clamp01(root.hsvVal + fine);
+                        root.emitCurrent();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Down) {
+                        root.hsvVal = root.clamp01(root.hsvVal - fine);
+                        root.emitCurrent();
+                        event.accepted = true;
+                    }
+                }
+
+                FocusRing {
+                    focused: svArea.activeFocus || svArea.keyboardFocused
+                    baseRadius: Theme.controlRadius
+                    ringColor: Theme.accent
+                    m3Expressive: Theme.m3Expressive
+                    ringInset: 0
+                    pill: false
+                }
 
                 Rectangle {
                     anchors.fill: parent
@@ -252,6 +288,38 @@ RowLayout {
                 id: hueArea
                 Layout.preferredWidth: 244
                 Layout.preferredHeight: 14
+                activeFocusOnTab: root.enabled
+                property bool keyboardFocused: false
+
+                Keys.onPressed: function (event) {
+                    const fine = event.modifiers & Qt.ShiftModifier ? 1 : 5;
+                    if (event.key === Qt.Key_Left) {
+                        root.hsvHue = (root.hsvHue - fine + 360) % 360;
+                        root.emitCurrent();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Right) {
+                        root.hsvHue = (root.hsvHue + fine) % 360;
+                        root.emitCurrent();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Home) {
+                        root.hsvHue = 0;
+                        root.emitCurrent();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_End) {
+                        root.hsvHue = 359;
+                        root.emitCurrent();
+                        event.accepted = true;
+                    }
+                }
+
+                FocusRing {
+                    focused: hueArea.activeFocus || hueArea.keyboardFocused
+                    baseRadius: 7
+                    ringColor: Theme.accent
+                    m3Expressive: Theme.m3Expressive
+                    ringInset: 0
+                    pill: false
+                }
 
                 Rectangle {
                     anchors.fill: parent
@@ -310,6 +378,7 @@ RowLayout {
                     font.pixelSize: 11
                     horizontalAlignment: TextInput.AlignHCenter
                     selectByMouse: true
+                    activeFocusOnTab: true
                     leftPadding: 14
                     rightPadding: 14
 

@@ -97,8 +97,8 @@ Item {
         radius: Theme.controlRadius
         color: arrowMouse.containsMouse || root.activeFocus
             || root.keyboardFocused ? Theme.hover : "transparent"
-        border.width: root.activeFocus || root.keyboardFocused ? 1 : 0
-        border.color: Theme.accentSoft
+        border.width: root.activeFocus || root.keyboardFocused ? 1.5 : 0
+        border.color: Theme.accent
 
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }

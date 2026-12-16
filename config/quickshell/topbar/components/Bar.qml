@@ -302,6 +302,7 @@ PanelWindow {
     // so it paints over the bar and the bar dims with the monitor.
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-topbar-" + (screen ? screen.name : "x")
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     readonly property var wifiDevice: {
         const devices = Networking.devices.values;

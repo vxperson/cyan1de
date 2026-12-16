@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "shared"
 
 // Scrollable upcoming-events dropdown anchored below the header pill. The
 // viewport shows at most four rows and scrolls smoothly for longer lists.
@@ -135,7 +136,15 @@ Rectangle {
             id: row
 
             required property var modelData
+            required property int index
             readonly property var ev: modelData
+            activeFocusOnTab: true
+            property bool keyboardFocused: false
+
+            function keyboardActivate() { root.activate(row.ev); }
+            function keyboardEnsureVisible() {
+                list.positionViewAtIndex(row.index, ListView.Contain);
+            }
             readonly property color eventColor: {
                 const revision = root.storeRevision;
                 const themeTick = root.themeRevision;
@@ -146,10 +155,21 @@ Rectangle {
             width: list.width
             height: root.rowHeight
             radius: Theme.controlRadiusFor(width, height)
-            color: rowMouse.containsMouse ? Theme.hover : "transparent"
-            border.width: 1
-            border.color: rowMouse.containsMouse
-                ? Theme.outlineVariant : "transparent"
+            color: rowMouse.containsMouse || row.activeFocus || row.keyboardFocused
+                ? Theme.hover : "transparent"
+            border.width: row.activeFocus || row.keyboardFocused ? 2 : 1
+            border.color: row.activeFocus || row.keyboardFocused
+                ? Theme.accent
+                : (rowMouse.containsMouse ? Theme.outlineVariant : "transparent")
+
+            FocusRing {
+                focused: row.activeFocus || row.keyboardFocused
+                baseRadius: row.radius
+                ringColor: Theme.accent
+                m3Expressive: Theme.m3Expressive
+                ringInset: 0
+                pill: false
+            }
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
             Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }

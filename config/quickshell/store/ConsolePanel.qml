@@ -30,6 +30,11 @@ Item {
         NumberAnimation { duration: Theme.motionBase; easing.type: Easing.OutCubic }
     }
 
+    function focusInitial() {
+        if (hideButton)
+            hideButton.forceActiveFocus(Qt.PopupFocusReason);
+    }
+
     function jumpToEnd() {
         if (!logView)
             return;
@@ -131,17 +136,20 @@ Item {
             spacing: 4
 
             Rectangle {
+                id: hideButton
                 width: 26
                 height: 26
                 radius: 7
-                color: hideArea.containsMouse ? Theme.hover : "transparent"
+                activeFocusOnTab: true
+                color: hideArea.containsMouse || activeFocus ? Theme.hover : "transparent"
 
                 Text {
                     anchors.centerIn: parent
                     text: "󰅀"
                     font.family: Theme.font
                     font.pixelSize: 11
-                    color: hideArea.containsMouse ? Theme.text : Theme.subtext
+                    color: hideArea.containsMouse || hideButton.activeFocus
+                        ? Theme.text : Theme.subtext
                 }
 
                 MouseArea {
@@ -150,6 +158,28 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.close()
+                }
+
+                Keys.onReturnPressed: {
+                    event.accepted = true;
+                    root.close();
+                }
+                Keys.onEnterPressed: {
+                    event.accepted = true;
+                    root.close();
+                }
+                Keys.onSpacePressed: {
+                    event.accepted = true;
+                    root.close();
+                }
+
+                FocusRing {
+                    focused: hideButton.activeFocus
+                    baseRadius: hideButton.radius
+                    ringColor: Theme.accent
+                    m3Expressive: Theme.m3Expressive
+                    ringInset: 0
+                    pill: false
                 }
             }
         }

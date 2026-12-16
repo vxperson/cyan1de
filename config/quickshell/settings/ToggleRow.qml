@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "shared"
 
 // Labelled on/off switch used across the Hyprland config pages.
 RowLayout {
@@ -42,6 +43,21 @@ RowLayout {
 
         Layout.preferredWidth: 44
         Layout.preferredHeight: 24
+        activeFocusOnTab: root.enabled
+        enabled: root.enabled
+
+        function toggle() {
+            if (root.enabled)
+                root.toggled(!root.checked);
+        }
+
+        Keys.onPressed: function (event) {
+            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return
+                    || event.key === Qt.Key_Enter) {
+                toggle();
+                event.accepted = true;
+            }
+        }
         color: root.checked
             ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
             : (Theme.m3Expressive ? Theme.surfaceContainerHighest : Theme.bg)
@@ -133,6 +149,14 @@ RowLayout {
             cursorShape: root.enabled
                 ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: if (root.enabled) root.toggled(!root.checked)
+        }
+
+        FocusRing {
+            focused: toggleTrack.activeFocus
+            baseRadius: toggleTrack.radius
+            ringColor: Theme.accent
+            m3Expressive: Theme.m3Expressive
+            ringInset: 0
         }
     }
 

@@ -35,8 +35,9 @@ RowLayout {
         font.family: Theme.mono
         font.pixelSize: 11
         selectByMouse: true
-        leftPadding: 14
-        rightPadding: 14
+        activeFocusOnTab: true
+        leftPadding: 16
+        rightPadding: 16
         background: Rectangle {
             color: Theme.bg
             radius: Theme.controlRadius

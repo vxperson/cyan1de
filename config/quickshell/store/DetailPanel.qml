@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Right-hand detail drawer. It is placed by shell.qml and receives the
 // best-known record immediately, then swaps in richer backend metadata.
@@ -56,6 +57,11 @@ Item {
         return r;
     }
 
+    function focusInitial() {
+        if (closeButton)
+            closeButton.forceActiveFocus(Qt.PopupFocusReason);
+    }
+
     function openUrlExternally(url) {
         const value = String(url || "").trim();
         if (value.length > 0)
@@ -97,20 +103,23 @@ Item {
             }
 
             Rectangle {
+                id: closeButton
                 width: 28
                 height: 28
                 radius: 8
                 anchors.right: parent.right
                 anchors.rightMargin: 13
                 anchors.verticalCenter: parent.verticalCenter
-                color: closeArea.containsMouse ? Theme.hover : "transparent"
+                activeFocusOnTab: true
+                color: closeArea.containsMouse || activeFocus ? Theme.hover : "transparent"
 
                 Text {
                     anchors.centerIn: parent
                     text: "󰅖"
                     font.family: Theme.font
                     font.pixelSize: 13
-                    color: closeArea.containsMouse ? Theme.text : Theme.subtext
+                    color: closeArea.containsMouse || closeButton.activeFocus
+                        ? Theme.text : Theme.subtext
                 }
 
                 MouseArea {
@@ -118,7 +127,32 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.close()
+                    onClicked: {
+                        closeButton.forceActiveFocus(Qt.MouseFocusReason);
+                        root.close();
+                    }
+                }
+
+                Keys.onReturnPressed: {
+                    event.accepted = true;
+                    root.close();
+                }
+                Keys.onEnterPressed: {
+                    event.accepted = true;
+                    root.close();
+                }
+                Keys.onSpacePressed: {
+                    event.accepted = true;
+                    root.close();
+                }
+
+                FocusRing {
+                    focused: closeButton.activeFocus
+                    baseRadius: closeButton.radius
+                    ringColor: Theme.accent
+                    m3Expressive: Theme.m3Expressive
+                    ringInset: 0
+                    pill: false
                 }
             }
         }
@@ -418,10 +452,12 @@ Item {
 
                 // Homepage
                 Item {
+                    id: urlRow
                     x: 18
                     width: parent.width - 36
                     height: urlText.implicitHeight + 10
                     visible: String(root.app.url || "").length > 0
+                    activeFocusOnTab: visible
 
                     Text {
                         id: urlText
@@ -430,7 +466,8 @@ Item {
                         elide: Text.ElideRight
                         font.family: Theme.mono
                         font.pixelSize: 9
-                        color: urlArea.containsMouse ? Theme.accentAlt : Theme.accent
+                        color: urlArea.containsMouse || urlRow.activeFocus
+                            ? Theme.accentAlt : Theme.accent
                     }
 
                     MouseArea {
@@ -439,6 +476,28 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.openUrlExternally(root.app.url)
+                    }
+
+                    Keys.onReturnPressed: {
+                        event.accepted = true;
+                        root.openUrlExternally(root.app.url);
+                    }
+                    Keys.onEnterPressed: {
+                        event.accepted = true;
+                        root.openUrlExternally(root.app.url);
+                    }
+                    Keys.onSpacePressed: {
+                        event.accepted = true;
+                        root.openUrlExternally(root.app.url);
+                    }
+
+                    FocusRing {
+                        focused: urlRow.activeFocus
+                        baseRadius: 6
+                        ringColor: Theme.accent
+                        m3Expressive: Theme.m3Expressive
+                        ringInset: 0
+                        pill: false
                     }
                 }
 

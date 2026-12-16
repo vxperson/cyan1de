@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "shared"
 
 // Quickshell appearance controls with a live, draggable pill preview.
 ColumnLayout {
@@ -333,12 +334,68 @@ ColumnLayout {
                             model: root.app.themeNames
 
                             Rectangle {
+                                id: themeCard
+                                required property var modelData
+                                required property int index
                                 Layout.preferredWidth: 132
                                 Layout.preferredHeight: 132
                                 radius: Theme.panelRadius
                                 color: Theme.surface
-                                border.width: 1
-                                border.color: mouse.containsMouse ? Theme.accent : Theme.border
+                                activeFocusOnTab: true
+                                border.width: themeCard.activeFocus ? 2 : 1
+                                border.color: themeCard.activeFocus || mouse.containsMouse
+                                    ? Theme.accent : Theme.border
+
+                                function focusTheme(delta) {
+                                    const count = root.app.themeNames.length;
+                                    if (count === 0)
+                                        return;
+                                    const next = Math.max(0,
+                                        Math.min(count - 1, index + delta));
+                                    Qt.callLater(function () {
+                                        const parentItem = themeCard.parent;
+                                        if (!parentItem)
+                                            return;
+                                        for (let i = 0; i < parentItem.children.length; i++) {
+                                            const c = parentItem.children[i];
+                                            if (c && c.index === next && c.forceActiveFocus) {
+                                                c.forceActiveFocus(Qt.TabFocusReason);
+                                                return;
+                                            }
+                                        }
+                                    });
+                                }
+
+                                Keys.onPressed: function (event) {
+                                    if (event.key === Qt.Key_Left) {
+                                        focusTheme(-1);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Right) {
+                                        focusTheme(1);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Up) {
+                                        focusTheme(-4);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Down) {
+                                        focusTheme(4);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Return
+                                            || event.key === Qt.Key_Enter
+                                            || event.key === Qt.Key_Space) {
+                                        root.app.selectedTheme = modelData;
+                                        root.app.loadTheme(modelData);
+                                        event.accepted = true;
+                                    }
+                                }
+
+                                FocusRing {
+                                    focused: themeCard.activeFocus
+                                    baseRadius: themeCard.radius
+                                    ringColor: Theme.accent
+                                    m3Expressive: Theme.m3Expressive
+                                    ringInset: 0
+                                    pill: false
+                                }
 
                                 ColumnLayout {
                                     anchors.fill: parent
@@ -420,9 +477,13 @@ ColumnLayout {
                                     width: 18
                                     height: 18
                                     radius: Theme.controlRadius
-                                    color: clearMouse.containsMouse ? Theme.hover : Theme.surfaceAlt
-                                    border.width: 1
-                                    border.color: Theme.border
+                                    activeFocusOnTab: true
+                                    color: clearMouse.containsMouse || activeFocus
+                                        ? Theme.hover : Theme.surfaceAlt
+                                    border.width: activeFocus ? 1.5 : 1
+                                    border.color: activeFocus
+                                        ? Theme.accent : Theme.border
+                                    property bool keyboardFocused: false
 
                                     Text {
                                         anchors.centerIn: parent
@@ -439,6 +500,16 @@ ColumnLayout {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.app.deleteTheme(modelData)
                                     }
+
+                                    function keyboardActivate() { root.app.deleteTheme(modelData); }
+                                    Keys.onReturnPressed: {
+                                        event.accepted = true;
+                                        root.app.deleteTheme(modelData);
+                                    }
+                                    Keys.onSpacePressed: {
+                                        event.accepted = true;
+                                        root.app.deleteTheme(modelData);
+                                    }
                                 }
 
                                 MouseArea {
@@ -447,6 +518,7 @@ ColumnLayout {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
+                                        themeCard.forceActiveFocus(Qt.MouseFocusReason);
                                         root.app.selectedTheme = modelData;
                                         root.app.loadTheme(modelData);
                                     }

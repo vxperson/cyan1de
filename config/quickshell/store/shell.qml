@@ -839,6 +839,38 @@ ShellRoot {
         root.loadDetect();
     }
 
+    onConfirmOpenChanged: {
+        if (root.confirmOpen)
+            Qt.callLater(function () {
+                if (confirmCancelButton)
+                    confirmCancelButton.forceActiveFocus(Qt.PopupFocusReason);
+            });
+    }
+
+    onPasswordOpenChanged: {
+        if (root.passwordOpen)
+            Qt.callLater(function () {
+                if (passwordField)
+                    passwordField.forceActiveFocus(Qt.PopupFocusReason);
+            });
+    }
+
+    onDetailOpenChanged: {
+        if (root.detailOpen)
+            Qt.callLater(function () {
+                if (detailPanel)
+                    detailPanel.focusInitial();
+            });
+    }
+
+    onConsoleOpenChanged: {
+        if (root.consoleOpen)
+            Qt.callLater(function () {
+                if (consolePanel)
+                    consolePanel.focusInitial();
+            });
+    }
+
     Component.onCompleted: Qt.callLater(function () {
         if (!root.shown)
             root.open();
@@ -1124,7 +1156,7 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-store-surface"
         WlrLayershell.keyboardFocus: root.shown
-            ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         // Dimmed desktop behind the card. The card itself is opaque after a
         // short fade, so this doubles as the open animation backdrop.
@@ -1203,6 +1235,47 @@ ShellRoot {
             MouseArea {
                 anchors.fill: parent
                 onClicked: root.focusSearch()
+            }
+
+            Keys.onPressed: function (event) {
+                const fi = window.activeFocusItem;
+                const typing = fi && typeof fi.cursorPosition === "number";
+                if (event.key === Qt.Key_F
+                        && (event.modifiers & Qt.ControlModifier)) {
+                    root.focusSearch();
+                    event.accepted = true;
+                    return;
+                }
+                if (event.key === Qt.Key_Tab
+                        && (event.modifiers & Qt.ControlModifier)) {
+                    const views = ["browse", "installed", "updates", "settings"];
+                    let idx = views.indexOf(root.view);
+                    if (idx < 0) idx = 0;
+                    const dir = (event.modifiers & Qt.ShiftModifier) ? -1 : 1;
+                    root.selectView(views[(idx + dir + views.length) % views.length]);
+                    event.accepted = true;
+                    return;
+                }
+                if (typing)
+                    return;
+                if ((event.key === Qt.Key_Slash || event.text === "/")
+                        && !(event.modifiers & (Qt.ControlModifier
+                            | Qt.AltModifier | Qt.MetaModifier))) {
+                    root.focusSearch();
+                    event.accepted = true;
+                    return;
+                }
+                if ((event.modifiers & Qt.AltModifier)
+                        && event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
+                    const views = ["browse", "installed", "updates", "settings"];
+                    root.selectView(views[event.key - Qt.Key_1]);
+                    event.accepted = true;
+                    return;
+                }
+                if (event.key === Qt.Key_Escape) {
+                    root.handleEscape();
+                    event.accepted = true;
+                }
             }
 
             // -----------------------------------------------------------------
@@ -1311,6 +1384,7 @@ ShellRoot {
                             verticalAlignment: TextInput.AlignVCenter
                             clip: true
                             selectByMouse: true
+                            activeFocusOnTab: true
                             leftPadding: 24
                             rightPadding: 14
                             font.family: Theme.font
@@ -1376,16 +1450,23 @@ ShellRoot {
                                 }
                             }
                             Keys.onPressed: function (event) {
-                                if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                                if (event.key === Qt.Key_F
                                         && (event.modifiers & Qt.ControlModifier)) {
-                                    if (root.visibleApps.length > 0) {
-                                        const app = root.visibleApps[root.selected];
-                                        if (app.installed)
-                                            root.requestAction("update", app);
-                                        else
-                                            root.requestAction("install", app);
-                                    }
+                                    root.focusSearch();
                                     event.accepted = true;
+                                    return;
+                                }
+                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                    if (event.modifiers & Qt.ControlModifier) {
+                                        if (root.visibleApps.length > 0) {
+                                            const app = root.visibleApps[root.selected];
+                                            if (app.installed)
+                                                root.requestAction("update", app);
+                                            else
+                                                root.requestAction("install", app);
+                                        }
+                                        event.accepted = true;
+                                    }
                                 }
                             }
                         }
@@ -1402,7 +1483,8 @@ ShellRoot {
                             anchors.right: hint.left
                             anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
-                            color: clearArea.containsMouse ? Theme.hover : "transparent"
+                            color: clearArea.containsMouse || activeFocus ? Theme.hover : "transparent"
+                            activeFocusOnTab: field.text.length > 0
 
                             Behavior on width {
                                 NumberAnimation {
@@ -1449,6 +1531,19 @@ ShellRoot {
                                     root.loadPopular(false);
                                     root.focusSearch();
                                 }
+                            }
+
+                            Keys.onReturnPressed: {
+                                event.accepted = true;
+                                field.text = "";
+                                root.query = "";
+                                root.focusSearch();
+                            }
+                            Keys.onSpacePressed: {
+                                event.accepted = true;
+                                field.text = "";
+                                root.query = "";
+                                root.focusSearch();
                             }
                         }
 
@@ -1515,11 +1610,15 @@ ShellRoot {
 
                     // Refresh all databases
                     Rectangle {
+                        id: refreshButton
                         width: 34
                         height: 34
                         radius: 9
                         anchors.verticalCenter: parent.verticalCenter
-                        color: refreshArea.containsMouse ? Theme.hover : "transparent"
+                        activeFocusOnTab: !root.actionRunning
+                        enabled: !root.actionRunning
+                        color: refreshArea.containsMouse || activeFocus
+                            ? Theme.hover : "transparent"
                         opacity: root.actionRunning ? 0.45 : 1
 
                         Text {
@@ -1527,7 +1626,8 @@ ShellRoot {
                             text: "󰑐"
                             font.family: Theme.font
                             font.pixelSize: 14
-                            color: refreshArea.containsMouse ? Theme.text : Theme.subtext
+                            color: refreshArea.containsMouse || refreshButton.activeFocus
+                                ? Theme.text : Theme.subtext
                         }
 
                         MouseArea {
@@ -1540,15 +1640,41 @@ ShellRoot {
                                 { "source": "pacman", "id": "pacman",
                                   "name": "pacman databases" })
                         }
+
+                        Keys.onReturnPressed: {
+                            event.accepted = true;
+                            if (!root.actionRunning)
+                                root.requestAction("refresh",
+                                    { "source": "pacman", "id": "pacman",
+                                      "name": "pacman databases" });
+                        }
+                        Keys.onSpacePressed: {
+                            event.accepted = true;
+                            if (!root.actionRunning)
+                                root.requestAction("refresh",
+                                    { "source": "pacman", "id": "pacman",
+                                      "name": "pacman databases" });
+                        }
+
+                        FocusRing {
+                            focused: refreshButton.activeFocus
+                            baseRadius: refreshButton.radius
+                            ringColor: Theme.accent
+                            m3Expressive: Theme.m3Expressive
+                            ringInset: 0
+                            pill: false
+                        }
                     }
 
                     // Close
                     Rectangle {
+                        id: closeButton
                         width: 34
                         height: 34
                         radius: 9
                         anchors.verticalCenter: parent.verticalCenter
-                        color: closeArea.containsMouse
+                        activeFocusOnTab: true
+                        color: closeArea.containsMouse || activeFocus
                             ? Theme.withAlpha(Theme.red, 0.16) : "transparent"
 
                         Text {
@@ -1556,7 +1682,8 @@ ShellRoot {
                             text: "󰅖"
                             font.family: Theme.font
                             font.pixelSize: 14
-                            color: closeArea.containsMouse ? Theme.red : Theme.subtext
+                            color: closeArea.containsMouse || closeButton.activeFocus
+                                ? Theme.red : Theme.subtext
                         }
 
                         MouseArea {
@@ -1565,6 +1692,24 @@ ShellRoot {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.close()
+                        }
+
+                        Keys.onReturnPressed: {
+                            event.accepted = true;
+                            root.close();
+                        }
+                        Keys.onSpacePressed: {
+                            event.accepted = true;
+                            root.close();
+                        }
+
+                        FocusRing {
+                            focused: closeButton.activeFocus
+                            baseRadius: closeButton.radius
+                            ringColor: Theme.red
+                            m3Expressive: Theme.m3Expressive
+                            ringInset: 0
+                            pill: false
                         }
                     }
                 }
@@ -1666,10 +1811,53 @@ ShellRoot {
                             model: root.repos
 
                             delegate: Item {
+                                id: repoSidebarItem
                                 required property var modelData
+                                required property int index
 
                                 width: sidebar.width
                                 height: 32
+                                activeFocusOnTab: modelData.available
+                                enabled: modelData.available
+
+                                Keys.onPressed: function (event) {
+                                    if (event.key === Qt.Key_Up) {
+                                        const p = repoSidebarItem.parent;
+                                        for (let i = index - 1; i >= 0; i--) {
+                                            const it = p.children[i];
+                                            if (it && it.activeFocusOnTab && it.visible) {
+                                                it.forceActiveFocus(Qt.TabFocusReason);
+                                                break;
+                                            }
+                                        }
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Down) {
+                                        const p = repoSidebarItem.parent;
+                                        for (let i = index + 1; i < p.children.length; i++) {
+                                            const it = p.children[i];
+                                            if (it && it.activeFocusOnTab && it.visible) {
+                                                it.forceActiveFocus(Qt.TabFocusReason);
+                                                break;
+                                            }
+                                        }
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Return
+                                            || event.key === Qt.Key_Enter
+                                            || event.key === Qt.Key_Space) {
+                                        if (modelData.available)
+                                            root.openFilter(modelData.id);
+                                        event.accepted = true;
+                                    }
+                                }
+
+                                FocusRing {
+                                    focused: repoSidebarItem.activeFocus
+                                    baseRadius: 8
+                                    ringColor: Theme.accent
+                                    m3Expressive: Theme.m3Expressive
+                                    ringInset: 0
+                                    pill: false
+                                }
 
                                 readonly property color dotColor:
                                     modelData.available ? Theme.green
@@ -1718,8 +1906,28 @@ ShellRoot {
 
                         // AUR
                         Item {
+                            id: aurSidebarItem
                             width: sidebar.width
                             height: 32
+                            activeFocusOnTab: true
+
+                            Keys.onReturnPressed: {
+                                event.accepted = true;
+                                root.openFilter("aur");
+                            }
+                            Keys.onSpacePressed: {
+                                event.accepted = true;
+                                root.openFilter("aur");
+                            }
+
+                            FocusRing {
+                                focused: aurSidebarItem.activeFocus
+                                baseRadius: 8
+                                ringColor: Theme.accent
+                                m3Expressive: Theme.m3Expressive
+                                ringInset: 0
+                                pill: false
+                            }
 
                             Rectangle {
                                 x: 20
@@ -1762,8 +1970,28 @@ ShellRoot {
 
                         // Flathub
                         Item {
+                            id: flathubSidebarItem
                             width: sidebar.width
                             height: 32
+                            activeFocusOnTab: true
+
+                            Keys.onReturnPressed: {
+                                event.accepted = true;
+                                root.openFilter("flathub");
+                            }
+                            Keys.onSpacePressed: {
+                                event.accepted = true;
+                                root.openFilter("flathub");
+                            }
+
+                            FocusRing {
+                                focused: flathubSidebarItem.activeFocus
+                                baseRadius: 8
+                                ringColor: Theme.accent
+                                m3Expressive: Theme.m3Expressive
+                                ringInset: 0
+                                pill: false
+                            }
 
                             Rectangle {
                                 x: 20
@@ -1907,66 +2135,92 @@ ShellRoot {
                             height: 24
                             visible: root.view !== "settings"
 
-                            property rect sortHighlightRect: Qt.rect(0, 0, 0, 0)
-                            property bool sortHighlightVisible: false
-                            property bool sortHighlightAnimate: false
+                            readonly property int chipPadding: Theme.m3Expressive ? 12 : 8
+                            // Direct reference to the selected delegate. The pill
+                            // geometry below binds straight to this item's live
+                            // x/width so it is correct on first layout and slides
+                            // smoothly when the selection changes.
+                            property Item activeItem: null
+                            property bool highlightReady: false
+                            property bool highlightAnimate: false
 
-                            function syncSortHighlight() {
+                            function refreshActiveItem() {
+                                let next = null;
                                 for (let i = 0; i < sortRepeater.count; i++) {
                                     const item = sortRepeater.itemAt(i);
-                                    if (!item || String(item.modelData.value)
-                                            !== String(root.sortMode))
+                                    if (!item)
                                         continue;
-                                    const origin = item.mapToItem(sortBar, 0, 0);
-                                    const rect = Qt.rect(origin.x, origin.y,
-                                        item.width, item.height);
-                                    if (!sortHighlightVisible) {
-                                        sortHighlightAnimate = false;
-                                        sortHighlightRect = rect;
-                                        sortHighlightVisible = true;
-                                        Qt.callLater(function () {
-                                            if (sortHighlightVisible)
-                                                sortHighlightAnimate = true;
-                                        });
-                                    } else {
-                                        sortHighlightRect = rect;
+                                    if (String(item.modelData.value)
+                                            === String(root.sortMode)) {
+                                        next = item;
+                                        break;
                                     }
-                                    return;
                                 }
+                                activeItem = next;
                             }
-                            onSortHighlightRectChanged: sortHighlightVisible = width > 0
+
+                            function armHighlight() {
+                                // First layout/show must snap to the measured
+                                // chip without animating from a stale 0 width.
+                                highlightAnimate = false;
+                                highlightReady = false;
+                                refreshActiveItem();
+                                Qt.callLater(function () {
+                                    sortBar.refreshActiveItem();
+                                    Qt.callLater(function () {
+                                        if (sortBar.activeItem
+                                                && sortBar.activeItem.width > 0) {
+                                            sortBar.highlightReady = true;
+                                            sortBar.highlightAnimate = true;
+                                        }
+                                    });
+                                });
+                            }
 
                             Connections {
                                 target: root
-                                function onSortModeChanged() { sortBar.syncSortHighlight(); }
-                                function onSortOptionsChanged() { sortBar.syncSortHighlight(); }
+                                function onSortModeChanged() {
+                                    sortBar.refreshActiveItem();
+                                }
+                                function onSortOptionsChanged() {
+                                    sortBar.armHighlight();
+                                }
+                                function onShownChanged() {
+                                    if (root.shown)
+                                        sortBar.armHighlight();
+                                    else
+                                        sortBar.highlightAnimate = false;
+                                }
                             }
-                            Component.onCompleted: Qt.callLater(syncSortHighlight)
+
+                            Connections {
+                                target: Theme
+                                ignoreUnknownSignals: true
+                                function onM3ExpressiveChanged() { sortBar.armHighlight() }
+                                function onUiStyleChanged() { sortBar.armHighlight() }
+                                function onFontChanged() { sortBar.armHighlight() }
+                                function onMonoChanged() { sortBar.armHighlight() }
+                            }
+
+                            onVisibleChanged: if (visible) armHighlight()
+                            Component.onCompleted: armHighlight()
 
                             Rectangle {
                                 z: 0
-                                x: sortBar.sortHighlightRect.x
-                                y: sortBar.sortHighlightRect.y
-                                width: sortBar.sortHighlightRect.width
-                                height: sortBar.sortHighlightRect.height
+                                x: sortBar.activeItem ? sortBar.activeItem.x : 0
+                                y: 0
+                                width: sortBar.activeItem ? sortBar.activeItem.width : 0
+                                height: sortBar.height
                                 radius: Theme.m3Expressive ? height / 2 : Theme.controlRadius
                                 color: Theme.m3Expressive
                                     ? Theme.secondaryContainer : Theme.active
                                 border.width: Theme.m3Expressive ? 0 : 1
                                 border.color: Theme.accent
-                                visible: sortBar.sortHighlightVisible
+                                visible: sortBar.activeItem !== null
+                                    && sortBar.activeItem.width > 0
 
                                 Behavior on x {
-                                    enabled: sortBar.sortHighlightAnimate && !Theme.motionOff
-                                    SpringAnimation {
-                                        spring: Theme.m3eSpring
-                                        damping: Theme.m3eDamping
-                                        mass: Theme.m3eMass
-                                        epsilon: Theme.m3eEpsilon
-                                    }
-                                }
-                                Behavior on y {
-                                    enabled: sortBar.sortHighlightAnimate && !Theme.motionOff
+                                    enabled: sortBar.highlightAnimate && !Theme.motionOff
                                     SpringAnimation {
                                         spring: Theme.m3eSpring
                                         damping: Theme.m3eDamping
@@ -1975,16 +2229,7 @@ ShellRoot {
                                     }
                                 }
                                 Behavior on width {
-                                    enabled: sortBar.sortHighlightAnimate && !Theme.motionOff
-                                    SpringAnimation {
-                                        spring: Theme.m3eSpring
-                                        damping: Theme.m3eDamping
-                                        mass: Theme.m3eMass
-                                        epsilon: Theme.m3eEpsilon
-                                    }
-                                }
-                                Behavior on height {
-                                    enabled: sortBar.sortHighlightAnimate && !Theme.motionOff
+                                    enabled: sortBar.highlightAnimate && !Theme.motionOff
                                     SpringAnimation {
                                         spring: Theme.m3eSpring
                                         damping: Theme.m3eDamping
@@ -2013,11 +2258,62 @@ ShellRoot {
                                     model: root.sortOptions
 
                                     delegate: Item {
+                                        id: sortChip
                                         required property var modelData
+                                        required property int index
+                                        readonly property bool isActive:
+                                            String(modelData.value) === String(root.sortMode)
+                                        activeFocusOnTab: true
 
-                                        width: sortText.implicitWidth
-                                            + (Theme.m3Expressive ? 20 : 0)
-                                        height: 24
+                                        function focusSortSibling(delta) {
+                                            const nextIndex = (index + delta
+                                                + sortRepeater.count)
+                                                % sortRepeater.count;
+                                            const item = sortRepeater.itemAt(nextIndex);
+                                            if (item && item.forceActiveFocus)
+                                                item.forceActiveFocus(Qt.TabFocusReason);
+                                        }
+
+                                        Keys.onPressed: function (event) {
+                                            if (event.key === Qt.Key_Left) {
+                                                focusSortSibling(-1);
+                                                event.accepted = true;
+                                            } else if (event.key === Qt.Key_Right) {
+                                                focusSortSibling(1);
+                                                event.accepted = true;
+                                            } else if (event.key === Qt.Key_Return
+                                                    || event.key === Qt.Key_Enter
+                                                    || event.key === Qt.Key_Space) {
+                                                root.setSort(modelData.value);
+                                                event.accepted = true;
+                                            }
+                                        }
+
+                                        FocusRing {
+                                            focused: sortChip.activeFocus
+                                            baseRadius: Theme.m3Expressive
+                                                ? sortChip.height / 2
+                                                : Theme.controlRadius
+                                            ringColor: Theme.accent
+                                            m3Expressive: Theme.m3Expressive
+                                            ringInset: 0
+                                        }
+
+                                        // Measure with the bold face so chip boxes
+                                        // never grow/shrink into the active pill or
+                                        // clip the label while switching sort mode.
+                                        width: Math.ceil(sortMeasure.implicitWidth)
+                                            + sortBar.chipPadding * 2
+                                        height: sortBar.height
+
+                                        function notifyActiveGeometry() {
+                                            if (sortChip.isActive)
+                                                sortBar.refreshActiveItem();
+                                        }
+                                        onIsActiveChanged: notifyActiveGeometry()
+                                        onWidthChanged: notifyActiveGeometry()
+                                        onXChanged: notifyActiveGeometry()
+                                        Component.onCompleted: if (isActive) sortBar.refreshActiveItem()
 
                                         Behavior on width {
                                             NumberAnimation {
@@ -2029,15 +2325,28 @@ ShellRoot {
                                             }
                                         }
 
-                                        M3AnimatedText {
-                                            id: sortText
-                                            anchors.centerIn: parent
+                                        Text {
+                                            id: sortMeasure
+                                            visible: false
                                             text: modelData.label
                                             font.family: Theme.mono
                                             font.pixelSize: 9
-                                            font.weight: root.sortMode === modelData.value
+                                            font.weight: Font.DemiBold
+                                            wrapMode: Text.NoWrap
+                                        }
+
+                                        M3AnimatedText {
+                                            id: sortText
+                                            anchors.centerIn: parent
+                                            width: implicitWidth
+                                            height: implicitHeight
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: modelData.label
+                                            font.family: Theme.mono
+                                            font.pixelSize: 9
+                                            font.weight: sortChip.isActive
                                                 ? Font.DemiBold : Font.Normal
-                                            color: root.sortMode === modelData.value
+                                            color: sortChip.isActive
                                                 ? (Theme.m3Expressive
                                                     ? Theme.onSecondaryContainer
                                                     : Theme.text)
@@ -2073,7 +2382,7 @@ ShellRoot {
                             anchors.fill: parent
                             anchors.leftMargin: 18
                             anchors.rightMargin: 18
-                            contentWidth: chipRow.width
+                            contentWidth: chipRow.width + 10
                             contentHeight: height
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
@@ -2081,6 +2390,8 @@ ShellRoot {
 
                             Row {
                                 id: chipRow
+                                x: 4
+                                y: 6
                                 spacing: 7
 
                                 Repeater {
@@ -2150,20 +2461,75 @@ ShellRoot {
                             visible: root.view !== "settings"
                                 && !root.loading && root.visibleApps.length > 0
                             clip: true
+                            focus: false
+                            activeFocusOnTab: true
                             model: root.visibleApps
                             cellWidth: Math.max(1, Math.floor(width
                                 / Math.max(1, Math.floor(width / 266))))
-                            cellHeight: 184
+                            // Leave vertical + horizontal breathing room in
+                            // every cell so the hover scale/border expansion
+                            // never reaches the clipped viewport edge.
+                            cellHeight: 192
                             boundsBehavior: Flickable.StopAtBounds
                             cacheBuffer: 900
 
-                            delegate: AppCard {
-                                width: Math.max(220, grid.cellWidth - 14)
-                                height: 172
-                                selected: index === root.selected
-                                onClicked: {
-                                    root.selected = index;
-                                    root.openDetail(modelData);
+                            Keys.onPressed: function (event) {
+                                if (event.key === Qt.Key_Right) {
+                                    root.moveSelection(1); event.accepted = true;
+                                } else if (event.key === Qt.Key_Left) {
+                                    root.moveSelection(-1); event.accepted = true;
+                                } else if (event.key === Qt.Key_Down) {
+                                    root.moveSelection(root.gridColumns); event.accepted = true;
+                                } else if (event.key === Qt.Key_Up) {
+                                    root.moveSelection(-root.gridColumns); event.accepted = true;
+                                } else if (event.key === Qt.Key_PageDown) {
+                                    root.moveSelection(root.gridColumns * 3); event.accepted = true;
+                                } else if (event.key === Qt.Key_PageUp) {
+                                    root.moveSelection(-root.gridColumns * 3); event.accepted = true;
+                                } else if (event.key === Qt.Key_Home) {
+                                    root.moveSelection(-root.selected); event.accepted = true;
+                                } else if (event.key === Qt.Key_End) {
+                                    root.moveSelection(root.visibleApps.length - 1 - root.selected);
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_J) {
+                                    root.moveSelection(root.gridColumns); event.accepted = true;
+                                } else if (event.key === Qt.Key_K) {
+                                    root.moveSelection(-root.gridColumns); event.accepted = true;
+                                } else if (event.key === Qt.Key_L) {
+                                    root.moveSelection(1); event.accepted = true;
+                                } else if (event.key === Qt.Key_H) {
+                                    root.moveSelection(-1); event.accepted = true;
+                                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                                        || event.key === Qt.Key_Space) {
+                                    if (root.visibleApps.length > 0 && root.selected >= 0
+                                            && root.selected < root.visibleApps.length)
+                                        root.openDetail(root.visibleApps[root.selected]);
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_Escape) {
+                                    root.handleEscape();
+                                    event.accepted = true;
+                                }
+                            }
+
+                            delegate: Item {
+                                id: cardCell
+                                required property var modelData
+                                required property int index
+
+                                width: grid.cellWidth
+                                height: grid.cellHeight
+
+                                AppCard {
+                                    anchors.centerIn: parent
+                                    width: Math.max(220, grid.cellWidth - 24)
+                                    height: 172
+                                    modelData: cardCell.modelData
+                                    index: cardCell.index
+                                    selected: cardCell.index === root.selected
+                                    onClicked: {
+                                        root.selected = cardCell.index;
+                                        root.openDetail(cardCell.modelData);
+                                    }
                                 }
                             }
                         }
@@ -2391,13 +2757,18 @@ ShellRoot {
                                                 spacing: 5
 
                                                 Rectangle {
+                                                    id: priorityUpButton
                                                     width: 30
                                                     height: 30
                                                     radius: Theme.m3Expressive ? 15 : 8
-                                                    color: upMouse.containsMouse && upMouse.enabled
+                                                    activeFocusOnTab: priorityCard.index > 0
+                                                    enabled: priorityCard.index > 0
+                                                    color: (upMouse.containsMouse || activeFocus)
+                                                        && upMouse.enabled
                                                         ? Theme.hover : Theme.surface
-                                                    border.width: 1
-                                                    border.color: Theme.border
+                                                    border.width: priorityUpButton.activeFocus ? 2 : 1
+                                                    border.color: priorityUpButton.activeFocus
+                                                        ? Theme.accent : Theme.border
                                                     opacity: priorityCard.index > 0 ? 1 : 0.35
 
                                                     Text {
@@ -2418,16 +2789,36 @@ ShellRoot {
                                                         onClicked: root.moveSourcePriority(
                                                             priorityCard.index, -1)
                                                     }
+
+                                                    Keys.onReturnPressed: {
+                                                        event.accepted = true;
+                                                        if (priorityCard.index > 0)
+                                                            root.moveSourcePriority(
+                                                                priorityCard.index, -1);
+                                                    }
+                                                    Keys.onSpacePressed: {
+                                                        event.accepted = true;
+                                                        if (priorityCard.index > 0)
+                                                            root.moveSourcePriority(
+                                                                priorityCard.index, -1);
+                                                    }
                                                 }
 
                                                 Rectangle {
+                                                    id: priorityDownButton
                                                     width: 30
                                                     height: 30
                                                     radius: Theme.m3Expressive ? 15 : 8
-                                                    color: downMouse.containsMouse && downMouse.enabled
+                                                    activeFocusOnTab: priorityCard.index
+                                                        < root.sourcePriority.length - 1
+                                                    enabled: priorityCard.index
+                                                        < root.sourcePriority.length - 1
+                                                    color: (downMouse.containsMouse || activeFocus)
+                                                        && downMouse.enabled
                                                         ? Theme.hover : Theme.surface
-                                                    border.width: 1
-                                                    border.color: Theme.border
+                                                    border.width: priorityDownButton.activeFocus ? 2 : 1
+                                                    border.color: priorityDownButton.activeFocus
+                                                        ? Theme.accent : Theme.border
                                                     opacity: priorityCard.index
                                                         < root.sourcePriority.length - 1
                                                         ? 1 : 0.35
@@ -2450,6 +2841,21 @@ ShellRoot {
                                                             ? Qt.PointingHandCursor : Qt.ArrowCursor
                                                         onClicked: root.moveSourcePriority(
                                                             priorityCard.index, 1)
+                                                    }
+
+                                                    Keys.onReturnPressed: {
+                                                        event.accepted = true;
+                                                        if (priorityCard.index
+                                                                < root.sourcePriority.length - 1)
+                                                            root.moveSourcePriority(
+                                                                priorityCard.index, 1);
+                                                    }
+                                                    Keys.onSpacePressed: {
+                                                        event.accepted = true;
+                                                        if (priorityCard.index
+                                                                < root.sourcePriority.length - 1)
+                                                            root.moveSourcePriority(
+                                                                priorityCard.index, 1);
                                                     }
                                                 }
                                             }
@@ -2966,6 +3372,7 @@ ShellRoot {
                 }
 
                 DetailPanel {
+                    id: detailPanel
                     anchors.fill: parent
                     app: root.detail || ({})
                     loading: root.detailLoading
@@ -3068,12 +3475,14 @@ ShellRoot {
                             spacing: 8
 
                             StoreButton {
+                                id: confirmCancelButton
                                 label: "Cancel"
                                 quiet: true
                                 onClicked: root.confirmOpen = false
                             }
 
                             StoreButton {
+                                id: confirmRemoveButton
                                 label: "Remove"
                                 icon: "󰆴"
                                 danger: true
@@ -3149,8 +3558,15 @@ ShellRoot {
                                 font.pixelSize: 12
                                 color: Theme.text
                                 selectionColor: Theme.withAlpha(Theme.accent, 0.4)
+                                activeFocusOnTab: true
 
                                 onAccepted: submitPassword()
+                                Keys.onEscapePressed: function (event) {
+                                    root.passwordOpen = false;
+                                    root.pendingAction = null;
+                                    root.passwordError = "";
+                                    event.accepted = true;
+                                }
                             }
 
                             TypingFeedback {
@@ -3181,11 +3597,13 @@ ShellRoot {
                             spacing: 8
 
                             StoreButton {
+                                id: passwordCancelButton
                                 label: "Cancel"
                                 quiet: true
                                 onClicked: {
                                     root.passwordOpen = false;
                                     root.pendingAction = null;
+                                    root.passwordError = "";
                                 }
                             }
 
