@@ -19,6 +19,15 @@ ShellRoot {
     // once for the whole shell so they survive popup closure.
     CalendarStore { id: calendarEvents }
 
+    // Persistent desktop services hosted in the same Quickshell process as
+    // the bar. They keep their own windows and state but share one QML engine
+    // and one driver footprint instead of spawning four resident processes.
+    BackgroundLayer { id: backgroundLayer }
+    NotificationsLayer { id: notificationsLayer }
+    OsdLayer { id: osdLayer }
+    // Preloaded, hidden until Super+Space: opening only flips visibility/focus.
+    LauncherLayer { id: launcherLayer }
+
     // Global cursor position from Hyprland, used only by the island layout's
     // edge-reveal behaviour. -1 means unknown, which keeps the bar visible.
     property int cursorX: -1
@@ -284,9 +293,8 @@ ShellRoot {
         }
     }
 
-    // The wrap lives on its own full-screen surface so it can hug the display
-    // without expanding the bar's exclusive zone. It shares the bar's overlay
-    // layer and is created first so the bar paints above it.
+    // Solid wrap frames are painted by BackgroundLayer in the compositor gap.
+    // Only glass mode needs a full-screen overlay surface (mask + blur).
     Variants {
         model: root.panelScreens
 

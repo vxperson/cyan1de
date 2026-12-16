@@ -562,7 +562,7 @@ Rectangle {
         screen: root.popupScreen
         originX: root.popupScreenX
         originY: root.popupScreenY
-        wallpaperSource: root.backdropWallpaper
+        wallpaperSource: root.reveal > 0.001 ? root.backdropWallpaper : ""
         wallpaperMode: Theme.wallpaperMode
         backgroundColor: Theme.bg
         active: Theme.glassEnabled && root.reveal > 0.001

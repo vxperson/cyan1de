@@ -382,6 +382,7 @@ PopupWindow {
                     height: 16
                     sourceSize.width: 16
                     sourceSize.height: 16
+                    cache: false
                     smooth: true
                     asynchronous: true
                     source: row.entry ? row.entry.icon : ""

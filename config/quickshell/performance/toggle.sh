@@ -7,7 +7,7 @@ CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
 STATE_DIR="$CONFIG_HOME/performance"
 ACTIVE_FILE="$STATE_DIR/active"
 
-DEFAULT_CONFIGS=(topbar osd launcher emoji background settings notifications welcome)
+DEFAULT_CONFIGS=(topbar)
 
 mkdir -p "$STATE_DIR"
 

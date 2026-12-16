@@ -251,7 +251,7 @@ Rectangle {
                 return;
             root.lastText = text;
             const parsed = JSON.parse(text);
-            root.entries = Array.isArray(parsed) ? parsed : [];
+            root.entries = Array.isArray(parsed) ? parsed.slice(0, 40) : [];
             root.awaitingChange = false;
         } catch (e) {
             // Keep the previous list if the file is mid-write or missing.
@@ -264,7 +264,7 @@ Rectangle {
         root.awaitingChange = true;
         root.entries = [];
         Quickshell.execDetached([
-            "qs", "ipc", "-c", "notifications", "call", "notifications", "clearHistory"
+            "qs", "ipc", "-c", "topbar", "call", "notifications", "clearHistory"
         ]);
     }
 
@@ -277,7 +277,7 @@ Rectangle {
         root.awaitingChange = true;
         root.entries = next;
         Quickshell.execDetached([
-            "qs", "ipc", "-c", "notifications", "call", "notifications",
+            "qs", "ipc", "-c", "topbar", "call", "notifications",
             "removeHistory", String(id)
         ]);
     }

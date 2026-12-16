@@ -568,6 +568,7 @@ ShellRoot {
                             : Quickshell.iconPath(card.appIcon, "application-x-executable"))
                         sourceSize.width: 48
                         sourceSize.height: 48
+                        cache: false
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                     }

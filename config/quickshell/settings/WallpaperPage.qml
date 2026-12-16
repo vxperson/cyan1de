@@ -41,6 +41,8 @@ ColumnLayout {
             asynchronous: true
             cache: false
             smooth: true
+            sourceSize.width: Math.max(1, Math.round(width))
+            sourceSize.height: Math.max(1, Math.round(height))
         }
 
         Text {
@@ -175,7 +177,7 @@ ColumnLayout {
                         sourceSize.height: 168
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        cache: true
+                        cache: false
                         smooth: true
                     }
 

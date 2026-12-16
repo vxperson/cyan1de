@@ -32,6 +32,8 @@ ShellRoot {
                 cache: false
                 smooth: true
                 // Only rerender when the path or mode actually changes.
+                sourceSize.width: Math.max(1, Math.round(width))
+                sourceSize.height: Math.max(1, Math.round(height))
                 source: Theme.resolvedWallpaper.length > 0 ? "file://" + Theme.resolvedWallpaper : ""
                 fillMode: Theme.wallpaperMode === "fit"
                     ? Image.PreserveAspectFit

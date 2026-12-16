@@ -683,8 +683,8 @@ ShellRoot {
                 return;
             const next = root.logs.slice();
             next.push(text);
-            if (next.length > 800)
-                next.splice(0, next.length - 800);
+            if (next.length > 500)
+                next.splice(0, next.length - 500);
             root.logs = next;
             if (root.actionStatus === "Starting…")
                 root.actionStatus = "Running…";
@@ -698,6 +698,8 @@ ShellRoot {
             root.actionOk = false;
             const next = root.logs.slice();
             next.push("error: " + String(event.error || ""));
+            if (next.length > 500)
+                next.splice(0, next.length - 500);
             root.logs = next;
         }
     }
@@ -837,6 +839,11 @@ ShellRoot {
         root.loadDetect();
     }
 
+    Component.onCompleted: Qt.callLater(function () {
+        if (!root.shown)
+            root.open();
+    })
+
     // -----------------------------------------------------------------------
     // Navigation and window
     // -----------------------------------------------------------------------
@@ -961,13 +968,19 @@ ShellRoot {
         id: exitTimer
         interval: Theme.motionBase + 30
         onTriggered: {
+            if (actionProc.running)
+                actionProc.running = false;
             root.shown = false;
             root.closing = false;
             root.detailOpen = false;
             root.consoleOpen = false;
             root.featured = [];
             root.apps = [];
+            root.installedApps = [];
+            root.updates = [];
             root.detail = null;
+            root.logs = [];
+            Qt.quit();
         }
     }
 

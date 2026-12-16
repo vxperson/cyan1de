@@ -55,7 +55,9 @@ PanelWindow {
         right: true
         bottom: true
     }
-    visible: (active || reveal > 0.001) && !fullscreenHere
+    // The lightweight edge-strip windows draw the frame when glass is off;
+    // only the full-screen glass/mask surface needs this window.
+    visible: Theme.glassEnabled && (active || reveal > 0.001) && !fullscreenHere
         && !gameMaximizedHere
     // The Canvas may not have painted while the window was hidden, so paint
     // once more whenever the frame is shown.
@@ -199,7 +201,10 @@ PanelWindow {
             asynchronous: false
             cache: false
             smooth: true
-            source: Theme.resolvedWallpaper.length > 0
+            sourceSize.width: frame.width
+            sourceSize.height: frame.height
+            source: Theme.glassEnabled && frame.active
+                && Theme.resolvedWallpaper.length > 0
                 ? "file://" + Theme.resolvedWallpaper : ""
             fillMode: Theme.wallpaperMode === "fit"
                 ? Image.PreserveAspectFit
@@ -215,7 +220,7 @@ PanelWindow {
         anchors.fill: parent
         opacity: frame.reveal
         // The glass pane is masked by this canvas, which needs a texture.
-        layer.enabled: Theme.glassEnabled
+        layer.enabled: Theme.glassEnabled && frame.active
 
         Component.onCompleted: if (frame.visible) requestPaint()
         onWidthChanged: requestPaint()
@@ -270,7 +275,7 @@ PanelWindow {
     Item {
         id: glass
         anchors.fill: parent
-        visible: Theme.glassEnabled && frame.reveal > 0.001
+        visible: Theme.glassEnabled && frame.active && frame.reveal > 0.001
         opacity: frame.reveal
         layer.enabled: glass.visible
         layer.effect: MultiEffect {

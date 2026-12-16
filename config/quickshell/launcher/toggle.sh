@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# Toggle the Quickshell launcher, starting its daemon on first use.
-
-if qs ipc -c launcher call launcher toggle >/dev/null 2>&1; then
+# Toggle the warm launcher hosted in the persistent topbar process. No QML or
+# desktop entries are re-parsed on SUPER+SPACE; only visibility/focus flips.
+if qs ipc -c topbar call launcher toggle >/dev/null 2>&1; then
     exit 0
 fi
 
-env QSG_RENDER_LOOP=threaded qs -c launcher -d >/dev/null 2>&1
-sleep 0.4
-qs ipc -c launcher call launcher toggle >/dev/null 2>&1
+# Recovery path if the topbar process is not running at all.
+env QSG_RENDER_LOOP=threaded qs -c topbar -n -d >/dev/null 2>&1
+for _ in $(seq 1 20); do
+    sleep 0.05
+    if qs ipc -c topbar call launcher toggle >/dev/null 2>&1; then
+        exit 0
+    fi
+done
+exit 1

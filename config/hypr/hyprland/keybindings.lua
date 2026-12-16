@@ -54,7 +54,7 @@ hl.bind("HOME", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/record
 hl.bind("CTRL + HOME", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/recorder/clips.sh"), { description = "Toggle replay clips" })
 hl.bind("SUPER + ALT + C", hl.dsp.exec_cmd("hyprpicker -a"), { description = "Pick a color and copy its hex value" })
 hl.bind("SUPER + ALT + I", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/power/inhibit.sh"), { description = "Toggle idle inhibitor" })
-hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd("qs ipc -c settings call settings toggleTheme"), { description = "Toggle light/dark theme" })
+hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/settings/toggle-theme.sh"), { description = "Toggle light/dark theme" })
 
 -- Keyboard-only topbar popups
 hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs ipc -c topbar call topbar cycleAction"), { description = "Cycle action popups" })

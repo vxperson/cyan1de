@@ -66,7 +66,12 @@ Item {
         asynchronous: false
         cache: false
         smooth: true
-        source: root.wallpaperSource
+        // Decode the wallpaper at the output resolution and only while the
+        // backdrop is active, otherwise every hidden shell/popup keeps a
+        // full-resolution texture resident.
+        sourceSize.width: Math.max(1, Math.round(root.width))
+        sourceSize.height: Math.max(1, Math.round(root.height))
+        source: root.active ? root.wallpaperSource : ""
         fillMode: root.wallpaperMode === "fit"
             ? Image.PreserveAspectFit
             : (root.wallpaperMode === "stretch"
@@ -74,7 +79,7 @@ Item {
     }
 
     Repeater {
-        model: Hyprland.toplevels
+        model: root.active ? Hyprland.toplevels : []
 
         delegate: Item {
             id: win

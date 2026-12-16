@@ -84,7 +84,7 @@ Item {
         smooth: true
         mipmap: true
         asynchronous: true
-        cache: true
+        cache: false
         opacity: root.hasImage ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
     }

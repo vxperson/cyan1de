@@ -52,3 +52,10 @@ CalendarEventEditor 1.0 CalendarEventEditor.qml
 TimetableSetup 1.0 TimetableSetup.qml
 TimetableHeaderPill 1.0 TimetableHeaderPill.qml
 BeatEdgeSpikes 1.0 BeatEdgeSpikes.qml
+
+
+BackgroundLayer 1.0 BackgroundLayer.qml
+NotificationsLayer 1.0 NotificationsLayer.qml
+OsdLayer 1.0 OsdLayer.qml
+LauncherToolButton 1.0 LauncherToolButton.qml
+LauncherLayer 1.0 LauncherLayer.qml

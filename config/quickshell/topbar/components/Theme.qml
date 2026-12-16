@@ -489,6 +489,14 @@ QtObject {
         return isFinite(n) ? Math.max(700, Math.min(1100, n)) : 700;
     }
     readonly property bool calendarNotifications: notifyData.calendarNotifications !== undefined ? notifyData.calendarNotifications : true
+    // Notification daemon settings (hosted in this process).
+    readonly property string notifyPosition: notifyData.position || "top-right"
+    readonly property int notifyTimeout: notifyData.timeout !== undefined ? notifyData.timeout : 5000
+    readonly property int notifyMaxVisible: notifyData.maxVisible !== undefined ? notifyData.maxVisible : 4
+    readonly property bool notifyPauseOnHover: notifyData.pauseOnHover !== undefined ? notifyData.pauseOnHover : true
+    readonly property bool notifyPersistent: notifyData.persistent !== undefined ? notifyData.persistent : false
+    readonly property bool notifyShowAppIcon: notifyData.showAppIcon !== undefined ? notifyData.showAppIcon : true
+    readonly property bool notifyShowAppName: notifyData.showAppName !== undefined ? notifyData.showAppName : true
     readonly property bool lowBatteryEnabled: notifyData.lowBatteryEnabled !== undefined ? notifyData.lowBatteryEnabled : true
     readonly property int lowBatteryThreshold: notifyData.lowBatteryThreshold !== undefined ? notifyData.lowBatteryThreshold : 20
 

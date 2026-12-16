@@ -175,17 +175,9 @@ ShellRoot {
 
     Component.onCompleted: {
         root.loadState();
-        if (!root.disabledWelcome)
-            startupTimer.restart();
-    }
-
-    Timer {
-        id: startupTimer
-        interval: 900
-        onTriggered: {
-            if (!root.manualOpen && !root.disabledWelcome)
-                root.showWindow();
-        }
+        // Launched transiently (first-run helper or explicit toggle): show now
+        // and let close() quit the process once the exit animation finishes.
+        root.open();
     }
 
     Timer {

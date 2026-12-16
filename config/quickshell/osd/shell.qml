@@ -379,7 +379,7 @@ ShellRoot {
     }
 
     Timer {
-        interval: 100
+        interval: 200
         repeat: true
         running: osd.backlightDir !== "" || osd.kbdDir !== ""
         onTriggered: {

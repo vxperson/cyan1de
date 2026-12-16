@@ -411,6 +411,7 @@ PanelWindow {
                         source: window.active && window.imagePath
                             ? "file://" + window.imagePath : ""
                         sourceSize: Qt.size(window.fullWidth, window.fullHeight)
+                        cache: false
                         sourceClipRect: Qt.rect(window.cropX, window.cropY,
                             window.imageWidth, window.imageHeight)
                         fillMode: Image.Stretch

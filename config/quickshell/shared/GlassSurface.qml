@@ -127,7 +127,7 @@ Item {
 
     ShaderEffectSource {
         id: crop
-        sourceItem: root.backdrop
+        sourceItem: root.active ? root.backdrop : null
         sourceRect: Qt.rect(root.cropLeft, root.cropTop,
             root.cropWidth, root.cropHeight)
         textureSize: Qt.size(Math.max(1, Math.round(root.cropWidth)),

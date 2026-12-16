@@ -1115,6 +1115,8 @@ ShellRoot {
         Qt.callLater(function () {
             root.syncCategoryHighlight(false);
             root.syncGridHighlight(false);
+            if (!root.shown && !root.pendingOpen)
+                root.open();
         });
     }
 
@@ -1247,6 +1249,24 @@ ShellRoot {
         onTriggered: {
             root.shown = false
             glassCapture.release()
+            // Inserting an emoji starts a detached paste shortly after close;
+            // keep the process alive until the copy/paste helpers finish.
+            if (pasteTimer.running || pasteProcess.running || copyProcess.running)
+                quitTimer.start()
+            else
+                Qt.quit()
+        }
+    }
+
+    Timer {
+        id: quitTimer
+        interval: 80
+        repeat: true
+        onTriggered: {
+            if (!pasteTimer.running && !pasteProcess.running && !copyProcess.running) {
+                quitTimer.stop();
+                Qt.quit();
+            }
         }
     }
 
@@ -1829,6 +1849,9 @@ ShellRoot {
                                     horizontalAlignment: Image.AlignHCenter
                                     verticalAlignment: Image.AlignVCenter
                                     asynchronous: true
+                                    cache: false
+                                    sourceSize.width: Math.max(1, Math.round(width))
+                                    sourceSize.height: Math.max(36, Math.round(height))
                                     smooth: true
                                 }
 

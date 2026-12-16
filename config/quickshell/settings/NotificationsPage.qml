@@ -218,7 +218,7 @@ ColumnLayout {
             icon: "󰅖"
             text: "Clear popups"
             onClicked: Quickshell.execDetached([
-                "qs", "ipc", "-c", "notifications", "call", "notifications", "clear"
+                "qs", "ipc", "-c", "topbar", "call", "notifications", "clear"
             ])
         }
 

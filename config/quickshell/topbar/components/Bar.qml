@@ -19,6 +19,11 @@ PanelWindow {
     property var calendarStore: null
     property var activePopup: null
     property bool switchingPopup: false
+    // The calendar popup is expensive to build (month grid, event editor,
+    // notification history and media controls), so it only exists while open.
+    property bool calendarLoaded: false
+    property bool calendarNeedOpen: false
+    readonly property var calendarPopup: calendarLoader.item
 
     // A freshly mapped popup can briefly clear the Hyprland focus grab. Ignore
     // that transition so the menu is not dismissed on the same click that
@@ -55,9 +60,9 @@ PanelWindow {
     // A fixed grab list avoids tearing down and reacquiring the focus grab on
     // every action-popup switch. Inactive popups are hidden, so they cannot
     // receive input even though they stay in the list.
-    readonly property var allPopupWindows: [
-        bar, calendarPopup, actionPopupHost
-    ]
+    readonly property var allPopupWindows: calendarPopup
+        ? [bar, calendarPopup, actionPopupHost]
+        : [bar, actionPopupHost]
 
     // Keep the existing bar bindings while the action popups now live inside
     // one persistent host window.
@@ -473,7 +478,19 @@ PanelWindow {
     }
 
     function toggleCalendar() {
-        bar.togglePopup(calendarPopup);
+        if (bar.calendarPopup) {
+            bar.togglePopup(bar.calendarPopup);
+            return;
+        }
+        if (bar.calendarLoaded)
+            return;
+        bar.calendarLoaded = true;
+        bar.calendarNeedOpen = true;
+    }
+
+    function calendarVisibilityChanged(popup) {
+        if (popup && !popup.visible)
+            calendarUnloadTimer.restart();
     }
 
     function shorten(text, length) {
@@ -1350,7 +1367,7 @@ PanelWindow {
             id: clockBtn
             anchors.centerIn: parent
             vertical: bar.vertical
-            active: calendarPopup.visible
+            active: calendarPopup !== null && calendarPopup.visible
 
             icon: ""
             badgeText: bar.clockBadgeText
@@ -1362,7 +1379,7 @@ PanelWindow {
             Component.onCompleted: bar.registerElement("clock", clockBtn)
             Component.onDestruction: bar.unregisterElement("clock", clockBtn)
 
-            onClicked: bar.togglePopup(calendarPopup)
+            onClicked: bar.toggleCalendar()
         }
     }
 
@@ -1391,7 +1408,7 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 radius: Theme.controlRadiusFor(width, height)
-                color: calendarPopup.visible
+                color: calendarPopup && calendarPopup.visible
                     ? Theme.barActive
                     : (mouse.containsMouse ? Theme.barHover : "transparent")
 
@@ -1532,7 +1549,7 @@ PanelWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: bar.togglePopup(calendarPopup)
+                onClicked: bar.toggleCalendar()
             }
 
             Component.onCompleted: bar.registerElement("clock", clockBtn)
@@ -1905,7 +1922,10 @@ PanelWindow {
             asynchronous: false
             cache: false
             smooth: true
-            source: Theme.resolvedWallpaper.length > 0
+            sourceSize.width: bar.screen ? bar.screen.width : 0
+            sourceSize.height: bar.screen ? bar.screen.height : 0
+            source: Theme.glassEnabled && bar.visible
+                && Theme.resolvedWallpaper.length > 0
                 ? "file://" + Theme.resolvedWallpaper : ""
             fillMode: Theme.wallpaperMode === "fit"
                 ? Image.PreserveAspectFit
@@ -2308,11 +2328,36 @@ PanelWindow {
         bar: bar
     }
 
-    CalendarPopup {
-        id: calendarPopup
-        bar: bar
-        target: bar.elementButton("clock")
-        store: bar.calendarStore
+    Loader {
+        id: calendarLoader
+        active: bar.calendarLoaded
+        source: "CalendarPopup.qml"
+        onLoaded: {
+            const popup = item;
+            if (!popup)
+                return;
+            popup.bar = bar;
+            popup.target = bar.elementButton("clock");
+            popup.store = bar.calendarStore;
+            popup.visibleChanged.connect(function () {
+                bar.calendarVisibilityChanged(popup);
+            });
+            if (bar.calendarNeedOpen) {
+                bar.calendarNeedOpen = false;
+                bar.togglePopup(popup);
+            }
+        }
+    }
+
+    Timer {
+        id: calendarUnloadTimer
+        interval: 260
+        onTriggered: {
+            const popup = bar.calendarPopup;
+            if (bar.calendarLoaded && (!popup || !popup.visible)
+                    && bar.activePopup !== popup)
+                bar.calendarLoaded = false;
+        }
     }
 
     // ---- Active action pill ------------------------------------------

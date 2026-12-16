@@ -342,7 +342,9 @@ Item {
                                         anchors.margins: 1
                                         source: String(modelData || "")
                                         asynchronous: true
-                                        cache: true
+                                        cache: false
+                                        sourceSize.width: Math.max(1, Math.round(width))
+                                        sourceSize.height: Math.max(1, Math.round(height))
                                         fillMode: Image.PreserveAspectCrop
                                     }
                                 }

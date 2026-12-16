@@ -424,6 +424,11 @@ ShellRoot {
     Component.onCompleted: {
         root.ready = true;
         Qt.callLater(root.syncNavHighlight);
+        // Launched on demand: open immediately and quit again once dismissed.
+        Qt.callLater(function () {
+            if (!root.shown)
+                root.open();
+        });
     }
 
     Behavior on reveal {
@@ -4031,6 +4036,24 @@ ShellRoot {
         id: hideTimer
         interval: Theme.motionFast + 20
         onTriggered: {
+            // Flush pending debounced edits before the transient process exits.
+            if (saveDebounce.running) {
+                saveDebounce.stop();
+                root.saveSettings();
+            }
+            if (glassDebounce.running) {
+                glassDebounce.stop();
+                root.saveGlassSettings();
+            }
+            if (managedDebounce.running) {
+                managedDebounce.stop();
+                root.applyManaged();
+            }
+            if (gtkAccentDebounce.running) {
+                gtkAccentDebounce.stop();
+                root.applyGtkTheme(themeMode);
+                root.updateAutostartTheme(themeMode);
+            }
             shown = false;
             closing = false;
             outgoingTimer.stop();
@@ -4040,7 +4063,14 @@ ShellRoot {
             // Cached visited tabs stay alive only while Settings is open.
             loadedPageMask = 0;
             scroller.contentItem.contentY = 0;
+            quitTimer.restart();
         }
+    }
+
+    Timer {
+        id: quitTimer
+        interval: 80
+        onTriggered: Qt.quit()
     }
 
     Timer {

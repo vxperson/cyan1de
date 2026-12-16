@@ -504,6 +504,7 @@ ColumnLayout {
     }
 
     Component.onCompleted: if (root.active) root.refresh()
+    Component.onDestruction: root.stopArtProcesses()
 
     Rectangle {
         Layout.fillWidth: true

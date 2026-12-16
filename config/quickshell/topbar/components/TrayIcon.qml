@@ -54,6 +54,7 @@ Item {
         source: root.item ? root.item.icon : ""
         sourceSize.width: 16
         sourceSize.height: 16
+        cache: false
         smooth: true
         asynchronous: true
     }

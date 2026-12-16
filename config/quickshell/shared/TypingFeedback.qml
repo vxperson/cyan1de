@@ -19,6 +19,9 @@ Item {
     property bool m3Expressive: false
     property bool reducedMotion: false
     property bool performanceMode: false
+    // Host shells can set this false while their surface is hidden so the
+    // caret blink and glyph animations stop completely while unmapped.
+    property bool active: true
 
     readonly property bool motionOff: reducedMotion || performanceMode
     readonly property Item effectiveContainer: container || input
@@ -143,8 +146,8 @@ Item {
     }
 
     function shouldBlink() {
-        return root.focused === true && root.motionOff !== true
-            && root.visible === true;
+        return root.active === true && root.focused === true
+            && root.motionOff !== true && root.visible === true;
     }
 
     function updateBlink() {
@@ -419,10 +422,10 @@ Item {
         if (newText === oldText)
             return;
 
-        const canAnimate = !root.motionOff && root.focused
+        const canAnimate = root.active && !root.motionOff && root.focused
             && !root.composing && root.input.visible;
 
-        if (!root.motionOff && root.focused && !root.composing) {
+        if (root.active && !root.motionOff && root.focused && !root.composing) {
             if (canAnimate && root.glyphsValid)
                 root.animateTextChange(oldText, newText);
             else
@@ -432,6 +435,17 @@ Item {
             if (!root.focused || root.motionOff || root.composing)
                 root.clearGlyphs();
             root.lastText = newText;
+        }
+    }
+
+    onActiveChanged: {
+        if (!root.active) {
+            if (blinkAnim)
+                blinkAnim.stop();
+            root.blinkAlpha = 1;
+            root.clearGlyphs();
+        } else {
+            root.resetBlink();
         }
     }
 
