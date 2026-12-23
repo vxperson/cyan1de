@@ -247,6 +247,40 @@ ColumnLayout {
 
     SectionCard {
         Layout.fillWidth: true
+        title: "UI SOUNDS"
+        subtitle: "Button clicks, typing, tab and toggle feedback, notifications, calendar reminders and low-battery warnings."
+
+        ToggleRow {
+            Layout.fillWidth: true
+            label: "Interface sounds"
+            hint: "Play sound feedback across cyan1de apps"
+            tooltip: SettingHelp.textFor("Interface sounds")
+            checked: root.app.uiSounds
+            onToggled: value => {
+                root.app.uiSounds = value
+                root.app.queueSave()
+            }
+        }
+
+        SliderField {
+            Layout.fillWidth: true
+            label: "Sound volume"
+            tooltip: SettingHelp.textFor("Sound volume")
+            from: 0
+            to: 100
+            value: root.app.uiSoundVolume
+            suffix: "%"
+            enabled: root.app.uiSounds
+            opacity: enabled ? 1 : 0.45
+            onMoved: value => {
+                root.app.uiSoundVolume = Math.round(value)
+                root.app.queueSave()
+            }
+        }
+    }
+
+    SectionCard {
+        Layout.fillWidth: true
         title: "BLUR"
 
         ToggleRow {

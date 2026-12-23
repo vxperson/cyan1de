@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Bluetooth
+import "shared"
 
 Item {
     id: popup
@@ -305,18 +306,26 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: popup.activateDevice(deviceRow.device)
+                        onClicked: {
+                            SoundFX.button();
+                            popup.activateDevice(deviceRow.device);
+                        }
                     }
 
-                    function keyboardActivate() { popup.activateDevice(deviceRow.device); }
+                    function keyboardActivate() {
+                        SoundFX.button();
+                        popup.activateDevice(deviceRow.device);
+                    }
 
                     Keys.onReturnPressed: {
                         event.accepted = true;
+                        SoundFX.button();
                         popup.activateDevice(deviceRow.device);
                     }
 
                     Keys.onSpacePressed: {
                         event.accepted = true;
+                        SoundFX.button();
                         popup.activateDevice(deviceRow.device);
                     }
 
@@ -351,18 +360,26 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: deviceRow.device.forget()
+                            onClicked: {
+                                SoundFX.button();
+                                deviceRow.device.forget();
+                            }
                         }
 
-                        function keyboardActivate() { deviceRow.device.forget(); }
+                        function keyboardActivate() {
+                            SoundFX.button();
+                            deviceRow.device.forget();
+                        }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             deviceRow.device.forget();
                         }
 
                         Keys.onSpacePressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             deviceRow.device.forget();
                         }
                     }

@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Month switcher arrow with directional nudge and scale feedback. M3
 // Expressive uses a bouncier spring; Default stays tighter and cleaner.
@@ -22,6 +23,7 @@ Item {
     activeFocusOnTab: true
 
     function trigger() {
+        SoundFX.button();
         if (!root.motionOff) {
             nudgeAnim.restart();
             popAnim.restart();

@@ -80,6 +80,7 @@ Item {
             % root.options.length;
         const item = labelRepeater.itemAt(nextIndex);
         if (item) {
+            SoundFX.radio();
             root.selected(String(root.options[nextIndex].value));
             item.forceActiveFocus(Qt.TabFocusReason);
         }
@@ -207,7 +208,10 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.selected(modelData.value)
+                        onClicked: {
+                            SoundFX.radio();
+                            root.selected(modelData.value);
+                        }
                     }
                 }
             }
@@ -305,6 +309,7 @@ Item {
                         } else if (event.key === Qt.Key_Return
                                 || event.key === Qt.Key_Enter
                                 || event.key === Qt.Key_Space) {
+                            SoundFX.radio();
                             root.selected(String(modelData.value));
                             event.accepted = true;
                         }

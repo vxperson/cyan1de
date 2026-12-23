@@ -223,7 +223,10 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.cancelEditor()
+                    onClicked: {
+                        SoundFX.button();
+                        root.cancelEditor();
+                    }
                 }
             }
         }
@@ -264,17 +267,21 @@ Rectangle {
                     && text !== root.formTitle)
                     root.formTitle = text;
             }
+            onTextEdited: SoundFX.key()
             onActiveFocusChanged: root.titleFocused = activeFocus
             Keys.onEscapePressed: {
                 event.accepted = true;
+                SoundFX.button();
                 root.cancelEditor();
             }
             Keys.onReturnPressed: {
                 event.accepted = true;
+                SoundFX.button();
                 root.submitForm();
             }
             Keys.onEnterPressed: {
                 event.accepted = true;
+                SoundFX.button();
                 root.submitForm();
             }
         }
@@ -322,17 +329,21 @@ Rectangle {
                         && text !== root.formTime)
                         root.formTime = text;
                 }
+                onTextEdited: SoundFX.key()
                 onActiveFocusChanged: root.timeFocused = activeFocus
                 Keys.onEscapePressed: {
                     event.accepted = true;
+                    SoundFX.button();
                     root.cancelEditor();
                 }
                 Keys.onReturnPressed: {
                     event.accepted = true;
+                    SoundFX.button();
                     root.submitForm();
                 }
                 Keys.onEnterPressed: {
                     event.accepted = true;
+                    SoundFX.button();
                     root.submitForm();
                 }
             }
@@ -441,10 +452,14 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.formColor = parent.modelData
+                        onClicked: {
+                            SoundFX.radio();
+                            root.formColor = parent.modelData;
+                        }
                     }
 
                     function keyboardActivate() {
+                        SoundFX.radio();
                         root.formColor = modelData;
                     }
 
@@ -603,10 +618,14 @@ Rectangle {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.formNotifyBefore = parent.modelData.value
+                            onClicked: {
+                                SoundFX.radio();
+                                root.formNotifyBefore = parent.modelData.value;
+                            }
                         }
 
                         function keyboardActivate() {
+                            SoundFX.radio();
                             root.formNotifyBefore = modelData.value;
                         }
 

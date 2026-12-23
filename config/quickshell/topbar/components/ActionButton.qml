@@ -111,6 +111,7 @@ Rectangle {
         root.holding = false;
         root.holdTriggered = true;
         root.holdProgress = 1;
+        SoundFX.button();
         root.holdEnded();
         root.holdCompleted();
     }
@@ -280,14 +281,21 @@ Rectangle {
             else
                 root.endHold();
         }
-        onClicked: if (!root.holdToConfirm) root.clicked()
+        onClicked: {
+            if (!root.holdToConfirm) {
+                SoundFX.button();
+                root.clicked();
+            }
+        }
     }
 
     function keyboardPress() {
         if (root.holdToConfirm)
             root.beginHold();
-        else
+        else {
+            SoundFX.button();
             root.clicked();
+        }
     }
 
     function keyboardRelease() {

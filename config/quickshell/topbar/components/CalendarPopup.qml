@@ -126,18 +126,22 @@ PopupWindow {
 
     function handleEscape() {
         if (dateMenu && dateMenu.opened) {
+            SoundFX.button();
             closeDateMenu();
             return true;
         }
         if (upcomingDropdown && upcomingDropdown.opened) {
+            SoundFX.button();
             closeUpcomingDropdown();
             return true;
         }
         if (popup.eventEditorOpen) {
+            SoundFX.button();
             closeEventEditor();
             return true;
         }
         if (popup.timetableOpen) {
+            SoundFX.button();
             closeTimetableSetup();
             return true;
         }
@@ -604,8 +608,10 @@ PopupWindow {
                             property bool keyboardFocused: false
 
                             function keyboardActivate() {
-                                if (dayCell.hasDay)
+                                if (dayCell.hasDay) {
+                                    SoundFX.button();
                                     popup.openDateMenuForDate(dayCell.dateKey, "");
+                                }
                             }
 
                             function keyboardKey(event) {
@@ -771,7 +777,10 @@ PopupWindow {
                                 hoverEnabled: dayCell.hasDay
                                 cursorShape: dayCell.hasDay
                                     ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: popup.openDateMenuForDate(dayCell.dateKey, "")
+                                onClicked: {
+                                    SoundFX.button();
+                                    popup.openDateMenuForDate(dayCell.dateKey, "");
+                                }
                             }
                         }
                     }
@@ -1072,7 +1081,10 @@ PopupWindow {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             enabled: dateMenu.opened
-            onClicked: dateMenu.closeMenu()
+            onClicked: {
+                SoundFX.button();
+                dateMenu.closeMenu();
+            }
         }
 
         CalendarDateMenu {
@@ -1102,7 +1114,10 @@ PopupWindow {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             enabled: upcomingDropdown.opened
-            onClicked: upcomingDropdown.closeMenu()
+            onClicked: {
+                SoundFX.button();
+                upcomingDropdown.closeMenu();
+            }
         }
 
         UpcomingEventDropdown {

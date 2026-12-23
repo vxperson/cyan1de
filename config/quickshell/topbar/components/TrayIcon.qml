@@ -77,6 +77,7 @@ Item {
             event.accepted = true;
             if (!root.item)
                 return;
+            SoundFX.button();
             if (root.item.onlyMenu && root.item.hasMenu)
                 root.showMenu();
             else
@@ -84,6 +85,7 @@ Item {
         } else if (event.key === Qt.Key_Menu
                 || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
             event.accepted = true;
+            SoundFX.button();
             root.showMenu();
         } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
             const p = root.parent;
@@ -107,8 +109,10 @@ Item {
     }
 
     function keyboardActivate() {
-        if (root.item)
+        if (root.item) {
+            SoundFX.button();
             root.item.activate();
+        }
     }
 
     MouseArea {
@@ -131,6 +135,7 @@ Item {
             if (!root.item)
                 return;
 
+            SoundFX.button();
             if (event.button === Qt.LeftButton && root.item.onlyMenu && root.item.hasMenu) {
                 root.showMenu();
             } else if (event.button === Qt.LeftButton) {

@@ -54,6 +54,8 @@ QtObject {
     }
     property var hyprData: data.hypr || ({})
     property var notifyData: data.notifications || ({})
+    property var lockscreenData: data.lockscreen || ({})
+    readonly property bool lockMediaControls: lockscreenData.mediaControls !== false
 
     // Quickshell surfaces use their saved opaque colours. Blur remains a
     // compositor effect for ordinary windows only.
@@ -237,6 +239,14 @@ QtObject {
     readonly property int motionSpringBase: motionOff ? 1 : 320
     readonly property int motionSpringSlow: motionOff ? 1 : 430
     readonly property int springEasing: Easing.OutBack
+    readonly property real m3ePressScale: m3Expressive ? 0.90 : 0.97
+    readonly property real m3eHoverScale: m3Expressive ? 1.035 : 1.015
+    readonly property int m3eMorphDuration: motionOff ? 1 : (m3Expressive ? 320 : 90)
+    readonly property real m3eMorphOvershoot: m3Expressive ? 1.22 : 1.0
+    readonly property real m3eSpring: m3Expressive ? 4.2 : 32.0
+    readonly property real m3eDamping: m3Expressive ? 0.30 : 1.0
+    readonly property real m3eMass: 1.0
+    readonly property real m3eEpsilon: 0.001
     readonly property real motionEnterScale: motionOff ? 1.0 : 0.965
     readonly property int motionEnterOffset: motionOff ? 0 : 10
 

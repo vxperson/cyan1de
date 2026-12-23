@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "shared"
 
 // Fullscreen region picker. It freezes the target output with ScreencopyView,
 // writes one full-frame PNG, and hands that frame plus the crop rect straight
@@ -363,6 +364,7 @@ PanelWindow {
             if (event.key !== Qt.Key_Escape)
                 return;
             event.accepted = true;
+            SoundFX.button();
             if (overlay.locking) {
                 overlay.locking = false;
                 lockTimer.stop();

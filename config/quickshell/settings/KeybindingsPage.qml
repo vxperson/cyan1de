@@ -299,6 +299,7 @@ Item {
                     }
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                             || event.key === Qt.Key_Space) {
+                        SoundFX.tab();
                         root.activateRow(bindRow.index);
                         return true;
                     }
@@ -393,6 +394,7 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            SoundFX.tab();
                             bindSummary.forceActiveFocus(Qt.MouseFocusReason);
                             root.activateRow(bindRow.index);
                         }

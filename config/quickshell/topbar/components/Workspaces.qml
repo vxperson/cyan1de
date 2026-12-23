@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import "shared"
 
 // Workspace switcher. One sliding rectangle marks the focused workspace,
 // matching the bar's action indicator. Flow keeps the same delegate working as
@@ -258,8 +259,12 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                    onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + button.wsId + " })")
+                    onClicked: {
+                        SoundFX.tab();
+                        Hyprland.dispatch("hl.dsp.focus({ workspace = " + button.wsId + " })");
+                    }
                     onWheel: function (event) {
+                        SoundFX.tab();
                         Hyprland.dispatch(event.angleDelta.y > 0
                             ? "hl.dsp.focus({ workspace = 'e-1' })"
                             : "hl.dsp.focus({ workspace = 'e+1' })");

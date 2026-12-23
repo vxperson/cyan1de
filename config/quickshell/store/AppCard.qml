@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 Item {
     id: root
@@ -259,6 +260,9 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        onClicked: {
+            SoundFX.button();
+            root.clicked();
+        }
     }
 }

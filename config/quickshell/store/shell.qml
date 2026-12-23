@@ -938,6 +938,7 @@ ShellRoot {
     }
 
     function handleEscape() {
+        SoundFX.button();
         if (root.passwordOpen) {
             root.passwordOpen = false;
             root.pendingAction = null;
@@ -1168,7 +1169,10 @@ ShellRoot {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: root.close()
+            onClicked: {
+                SoundFX.button();
+                root.close();
+            }
         }
 
         // Liquid glass is optional. The live desktop is reconstructed by the
@@ -1234,7 +1238,10 @@ ShellRoot {
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: root.focusSearch()
+                onClicked: {
+                    SoundFX.button();
+                    root.focusSearch();
+                }
             }
 
             Keys.onPressed: function (event) {
@@ -1268,6 +1275,7 @@ ShellRoot {
                 if ((event.modifiers & Qt.AltModifier)
                         && event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
                     const views = ["browse", "installed", "updates", "settings"];
+                    SoundFX.tab();
                     root.selectView(views[event.key - Qt.Key_1]);
                     event.accepted = true;
                     return;
@@ -1403,6 +1411,7 @@ ShellRoot {
                             }
 
                             onAccepted: {
+                                SoundFX.button();
                                 if (root.view === "settings") {
                                     root.view = "browse";
                                     searchDebounce.stop();
@@ -1460,6 +1469,7 @@ ShellRoot {
                                     if (event.modifiers & Qt.ControlModifier) {
                                         if (root.visibleApps.length > 0) {
                                             const app = root.visibleApps[root.selected];
+                                            SoundFX.button();
                                             if (app.installed)
                                                 root.requestAction("update", app);
                                             else
@@ -1526,6 +1536,7 @@ ShellRoot {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
+                                    SoundFX.button();
                                     field.text = "";
                                     root.query = "";
                                     root.loadPopular(false);
@@ -1535,12 +1546,14 @@ ShellRoot {
 
                             Keys.onReturnPressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 field.text = "";
                                 root.query = "";
                                 root.focusSearch();
                             }
                             Keys.onSpacePressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 field.text = "";
                                 root.query = "";
                                 root.focusSearch();
@@ -1636,13 +1649,17 @@ ShellRoot {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             enabled: !root.actionRunning
-                            onClicked: root.requestAction("refresh",
-                                { "source": "pacman", "id": "pacman",
-                                  "name": "pacman databases" })
+                            onClicked: {
+                                SoundFX.button();
+                                root.requestAction("refresh",
+                                    { "source": "pacman", "id": "pacman",
+                                      "name": "pacman databases" });
+                            }
                         }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             if (!root.actionRunning)
                                 root.requestAction("refresh",
                                     { "source": "pacman", "id": "pacman",
@@ -1650,6 +1667,7 @@ ShellRoot {
                         }
                         Keys.onSpacePressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             if (!root.actionRunning)
                                 root.requestAction("refresh",
                                     { "source": "pacman", "id": "pacman",
@@ -1691,15 +1709,20 @@ ShellRoot {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.close()
+                            onClicked: {
+                                SoundFX.button();
+                                root.close();
+                            }
                         }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.close();
                         }
                         Keys.onSpacePressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.close();
                         }
 
@@ -1844,8 +1867,10 @@ ShellRoot {
                                     } else if (event.key === Qt.Key_Return
                                             || event.key === Qt.Key_Enter
                                             || event.key === Qt.Key_Space) {
-                                        if (modelData.available)
+                                        if (modelData.available) {
+                                            SoundFX.radio();
                                             root.openFilter(modelData.id);
+                                        }
                                         event.accepted = true;
                                     }
                                 }
@@ -1898,8 +1923,10 @@ ShellRoot {
                                     hoverEnabled: true
                                     cursorShape: modelData.available
                                         ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                    onClicked: if (modelData.available)
-                                        root.openFilter(modelData.id)
+                                    onClicked: if (modelData.available) {
+                                        SoundFX.radio();
+                                        root.openFilter(modelData.id);
+                                    }
                                 }
                             }
                         }
@@ -1913,10 +1940,12 @@ ShellRoot {
 
                             Keys.onReturnPressed: {
                                 event.accepted = true;
+                                SoundFX.radio();
                                 root.openFilter("aur");
                             }
                             Keys.onSpacePressed: {
                                 event.accepted = true;
+                                SoundFX.radio();
                                 root.openFilter("aur");
                             }
 
@@ -1964,7 +1993,10 @@ ShellRoot {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.openFilter("aur")
+                                onClicked: {
+                                    SoundFX.radio();
+                                    root.openFilter("aur");
+                                }
                             }
                         }
 
@@ -1977,10 +2009,12 @@ ShellRoot {
 
                             Keys.onReturnPressed: {
                                 event.accepted = true;
+                                SoundFX.radio();
                                 root.openFilter("flathub");
                             }
                             Keys.onSpacePressed: {
                                 event.accepted = true;
+                                SoundFX.radio();
                                 root.openFilter("flathub");
                             }
 
@@ -2025,7 +2059,10 @@ ShellRoot {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.openFilter("flathub")
+                                onClicked: {
+                                    SoundFX.radio();
+                                    root.openFilter("flathub");
+                                }
                             }
                         }
                     }
@@ -2072,7 +2109,10 @@ ShellRoot {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Quickshell.execDetached(["xdg-open", root.cacheRoot])
+                            onClicked: {
+                                SoundFX.button();
+                                Quickshell.execDetached(["xdg-open", root.cacheRoot]);
+                            }
                         }
                     }
                 }
@@ -2284,6 +2324,7 @@ ShellRoot {
                                             } else if (event.key === Qt.Key_Return
                                                     || event.key === Qt.Key_Enter
                                                     || event.key === Qt.Key_Space) {
+                                                SoundFX.radio();
                                                 root.setSort(modelData.value);
                                                 event.accepted = true;
                                             }
@@ -2360,7 +2401,10 @@ ShellRoot {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.setSort(modelData.value)
+                                            onClicked: {
+                                                SoundFX.radio();
+                                                root.setSort(modelData.value);
+                                            }
                                         }
                                     }
                                 }
@@ -2502,8 +2546,10 @@ ShellRoot {
                                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                                         || event.key === Qt.Key_Space) {
                                     if (root.visibleApps.length > 0 && root.selected >= 0
-                                            && root.selected < root.visibleApps.length)
+                                            && root.selected < root.visibleApps.length) {
+                                        SoundFX.button();
                                         root.openDetail(root.visibleApps[root.selected]);
+                                    }
                                     event.accepted = true;
                                 } else if (event.key === Qt.Key_Escape) {
                                     root.handleEscape();
@@ -2786,21 +2832,28 @@ ShellRoot {
                                                         enabled: priorityCard.index > 0
                                                         cursorShape: enabled
                                                             ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                                        onClicked: root.moveSourcePriority(
-                                                            priorityCard.index, -1)
+                                                        onClicked: {
+                                                            SoundFX.button();
+                                                            root.moveSourcePriority(
+                                                                priorityCard.index, -1);
+                                                        }
                                                     }
 
                                                     Keys.onReturnPressed: {
                                                         event.accepted = true;
-                                                        if (priorityCard.index > 0)
+                                                        if (priorityCard.index > 0) {
+                                                            SoundFX.button();
                                                             root.moveSourcePriority(
                                                                 priorityCard.index, -1);
+                                                        }
                                                     }
                                                     Keys.onSpacePressed: {
                                                         event.accepted = true;
-                                                        if (priorityCard.index > 0)
+                                                        if (priorityCard.index > 0) {
+                                                            SoundFX.button();
                                                             root.moveSourcePriority(
                                                                 priorityCard.index, -1);
+                                                        }
                                                     }
                                                 }
 
@@ -2839,23 +2892,30 @@ ShellRoot {
                                                             < root.sourcePriority.length - 1
                                                         cursorShape: enabled
                                                             ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                                        onClicked: root.moveSourcePriority(
-                                                            priorityCard.index, 1)
+                                                        onClicked: {
+                                                            SoundFX.button();
+                                                            root.moveSourcePriority(
+                                                                priorityCard.index, 1);
+                                                        }
                                                     }
 
                                                     Keys.onReturnPressed: {
                                                         event.accepted = true;
                                                         if (priorityCard.index
-                                                                < root.sourcePriority.length - 1)
+                                                                < root.sourcePriority.length - 1) {
+                                                            SoundFX.button();
                                                             root.moveSourcePriority(
                                                                 priorityCard.index, 1);
+                                                        }
                                                     }
                                                     Keys.onSpacePressed: {
                                                         event.accepted = true;
                                                         if (priorityCard.index
-                                                                < root.sourcePriority.length - 1)
+                                                                < root.sourcePriority.length - 1) {
+                                                            SoundFX.button();
                                                             root.moveSourcePriority(
                                                                 priorityCard.index, 1);
+                                                        }
                                                     }
                                                 }
                                             }
@@ -3328,7 +3388,10 @@ ShellRoot {
 
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: root.closeDetail()
+                    onClicked: {
+                        SoundFX.button();
+                        root.closeDetail();
+                    }
                 }
             }
 
@@ -3414,6 +3477,7 @@ ShellRoot {
                 MouseArea {
                     anchors.fill: parent
                     onClicked: {
+                        SoundFX.button();
                         root.confirmOpen = false;
                         root.passwordOpen = false;
                         root.pendingAction = null;
@@ -3560,12 +3624,16 @@ ShellRoot {
                                 selectionColor: Theme.withAlpha(Theme.accent, 0.4)
                                 activeFocusOnTab: true
 
-                                onAccepted: submitPassword()
+                                onAccepted: {
+                                    SoundFX.button();
+                                    submitPassword();
+                                }
                                 Keys.onEscapePressed: function (event) {
+                                    event.accepted = true;
+                                    SoundFX.button();
                                     root.passwordOpen = false;
                                     root.pendingAction = null;
                                     root.passwordError = "";
-                                    event.accepted = true;
                                 }
                             }
 

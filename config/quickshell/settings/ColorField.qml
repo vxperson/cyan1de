@@ -207,18 +207,22 @@ RowLayout {
                     if (event.key === Qt.Key_Left) {
                         root.hsvSat = root.clamp01(root.hsvSat - fine);
                         root.emitCurrent();
+                        SoundFX.key();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Right) {
                         root.hsvSat = root.clamp01(root.hsvSat + fine);
                         root.emitCurrent();
+                        SoundFX.key();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Up) {
                         root.hsvVal = root.clamp01(root.hsvVal + fine);
                         root.emitCurrent();
+                        SoundFX.key();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Down) {
                         root.hsvVal = root.clamp01(root.hsvVal - fine);
                         root.emitCurrent();
+                        SoundFX.key();
                         event.accepted = true;
                     }
                 }
@@ -296,18 +300,22 @@ RowLayout {
                     if (event.key === Qt.Key_Left) {
                         root.hsvHue = (root.hsvHue - fine + 360) % 360;
                         root.emitCurrent();
+                        SoundFX.key();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Right) {
                         root.hsvHue = (root.hsvHue + fine) % 360;
                         root.emitCurrent();
+                        SoundFX.key();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Home) {
                         root.hsvHue = 0;
                         root.emitCurrent();
+                        SoundFX.key();
                         event.accepted = true;
                     } else if (event.key === Qt.Key_End) {
                         root.hsvHue = 359;
                         root.emitCurrent();
+                        SoundFX.key();
                         event.accepted = true;
                     }
                 }

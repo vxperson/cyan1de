@@ -69,8 +69,10 @@ Item {
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                                 || event.key === Qt.Key_Space) {
-                            if (root.enabled)
+                            if (root.enabled) {
+                                SoundFX.radio();
                                 root.selected(String(modelData.value));
+                            }
                             event.accepted = true;
                         }
                     }
@@ -149,7 +151,10 @@ Item {
                         enabled: root.enabled
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.selected(String(modelData.value))
+                        onClicked: {
+                            SoundFX.radio();
+                            root.selected(String(modelData.value));
+                        }
                     }
                 }
             }

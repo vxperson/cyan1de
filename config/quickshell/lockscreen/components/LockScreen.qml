@@ -225,7 +225,10 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: input.forceActiveFocus()
+        onClicked: {
+            SoundFX.button();
+            input.forceActiveFocus();
+        }
     }
 
     Column {
@@ -320,8 +323,12 @@ Item {
                 focus: true
                 clip: true
 
-                onAccepted: root.submitPassword()
+                onAccepted: {
+                    SoundFX.button();
+                    root.submitPassword();
+                }
                 Keys.onEscapePressed: {
+                    SoundFX.button();
                     input.text = "";
                     root.message = root.fpAvailable ? "Touch the fingerprint sensor" : "Enter your password";
                     root.messageError = false;
@@ -392,10 +399,36 @@ Item {
         }
     }
 
+    LockMediaControls {
+        id: lockMedia
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 56
+        width: Math.min(parent.width - 64, 440)
+        active: Theme.lockMediaControls && !root.unlocking
+        visible: Theme.lockMediaControls
+        opacity: root.reveal
+        scale: 0.96 + 0.04 * root.reveal
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: root.unlocking ? Theme.motionBase : Theme.motionSlow
+                easing.type: root.unlocking ? Easing.InCubic : Easing.OutCubic
+            }
+        }
+        Behavior on scale {
+            NumberAnimation {
+                duration: root.unlocking ? Theme.motionBase : Theme.motionSlow + 120
+                easing.type: root.unlocking ? Easing.InCubic : Easing.OutBack
+                easing.overshoot: 1.18
+            }
+        }
+    }
+
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 34
+        anchors.bottomMargin: 26
         text: Quickshell.env("USER") + (root.hostname !== "" ? "@" + root.hostname : "")
         font.family: Theme.mono
         font.pixelSize: 10

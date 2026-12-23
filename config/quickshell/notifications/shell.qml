@@ -211,6 +211,7 @@ ShellRoot {
         // Without this the server discards the notification immediately.
         notif.tracked = true;
         root.recordHistory(notif);
+        SoundFX.notify(notif.appName, notif.summary);
 
         const key = root.nextKey++;
         popupModel.insert(root.atBottom ? popupModel.count : 0,
@@ -515,7 +516,10 @@ ShellRoot {
                 enabled: !card.closing
                 cursorShape: Qt.PointingHandCursor
                 hoverEnabled: true
-                onClicked: root.closeKey(card.key, "dismiss")
+                onClicked: {
+                    SoundFX.button();
+                    root.closeKey(card.key, "dismiss");
+                }
             }
 
             RowLayout {
@@ -664,7 +668,10 @@ ShellRoot {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: modelData.invoke()
+                                    onClicked: {
+                                        SoundFX.button();
+                                        modelData.invoke();
+                                    }
                                 }
                             }
                         }

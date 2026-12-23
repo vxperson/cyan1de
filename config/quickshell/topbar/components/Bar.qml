@@ -1550,7 +1550,10 @@ PanelWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: bar.toggleCalendar()
+                onClicked: {
+                    SoundFX.button();
+                    bar.toggleCalendar();
+                }
             }
 
             Component.onCompleted: bar.registerElement("clock", clockBtn)

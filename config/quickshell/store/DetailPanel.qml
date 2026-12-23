@@ -128,6 +128,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
+                        SoundFX.button();
                         closeButton.forceActiveFocus(Qt.MouseFocusReason);
                         root.close();
                     }
@@ -135,14 +136,17 @@ Item {
 
                 Keys.onReturnPressed: {
                     event.accepted = true;
+                    SoundFX.button();
                     root.close();
                 }
                 Keys.onEnterPressed: {
                     event.accepted = true;
+                    SoundFX.button();
                     root.close();
                 }
                 Keys.onSpacePressed: {
                     event.accepted = true;
+                    SoundFX.button();
                     root.close();
                 }
 
@@ -475,19 +479,25 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.openUrlExternally(root.app.url)
+                        onClicked: {
+                            SoundFX.button();
+                            root.openUrlExternally(root.app.url);
+                        }
                     }
 
                     Keys.onReturnPressed: {
                         event.accepted = true;
+                        SoundFX.button();
                         root.openUrlExternally(root.app.url);
                     }
                     Keys.onEnterPressed: {
                         event.accepted = true;
+                        SoundFX.button();
                         root.openUrlExternally(root.app.url);
                     }
                     Keys.onSpacePressed: {
                         event.accepted = true;
+                        SoundFX.button();
                         root.openUrlExternally(root.app.url);
                     }
 

@@ -17,6 +17,11 @@ ColumnLayout {
     signal committed(real value)
     signal muteToggled()
 
+    function toggleMute() {
+        SoundFX.toggle(!root.muted);
+        root.muteToggled();
+    }
+
     spacing: 6
 
     RowLayout {
@@ -83,19 +88,19 @@ ColumnLayout {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.muteToggled()
+                onClicked: root.toggleMute()
             }
 
-            function keyboardActivate() { root.muteToggled(); }
+            function keyboardActivate() { root.toggleMute(); }
 
             Keys.onReturnPressed: {
                 event.accepted = true;
-                root.muteToggled();
+                root.toggleMute();
             }
 
             Keys.onSpacePressed: {
                 event.accepted = true;
-                root.muteToggled();
+                root.toggleMute();
             }
         }
     }
@@ -121,6 +126,7 @@ ColumnLayout {
             const next = Math.max(0, Math.min(1, Number(slider.value) + delta));
             if (Math.abs(next - slider.value) < 0.00001)
                 return;
+            SoundFX.key();
             slider.value = next;
             root.moved(next);
             root.committed(next);

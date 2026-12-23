@@ -393,6 +393,7 @@ ColumnLayout {
     function activate(action) {
         if (!root.player)
             return;
+        SoundFX.button();
         if (action === "previous")
             root.player.previous();
         else if (action === "toggle")

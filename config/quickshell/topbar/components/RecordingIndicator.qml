@@ -156,6 +156,9 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: Quickshell.execDetached([root.toggleScript])
+        onClicked: {
+            SoundFX.button();
+            Quickshell.execDetached([root.toggleScript]);
+        }
     }
 }

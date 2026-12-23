@@ -47,8 +47,11 @@ RowLayout {
         enabled: root.enabled
 
         function toggle() {
-            if (root.enabled)
-                root.toggled(!root.checked);
+            if (!root.enabled)
+                return;
+            const next = !root.checked;
+            SoundFX.toggle(next);
+            root.toggled(next);
         }
 
         Keys.onPressed: function (event) {
@@ -148,7 +151,7 @@ RowLayout {
             enabled: root.enabled
             cursorShape: root.enabled
                 ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: if (root.enabled) root.toggled(!root.checked)
+            onClicked: toggleTrack.toggle()
         }
 
         FocusRing {

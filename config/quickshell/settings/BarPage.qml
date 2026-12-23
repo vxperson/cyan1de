@@ -382,6 +382,7 @@ ColumnLayout {
                                     } else if (event.key === Qt.Key_Return
                                             || event.key === Qt.Key_Enter
                                             || event.key === Qt.Key_Space) {
+                                        SoundFX.radio();
                                         root.app.selectedTheme = modelData;
                                         root.app.loadTheme(modelData);
                                         event.accepted = true;
@@ -498,16 +499,24 @@ ColumnLayout {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.app.deleteTheme(modelData)
+                                        onClicked: {
+                                            SoundFX.button();
+                                            root.app.deleteTheme(modelData);
+                                        }
                                     }
 
-                                    function keyboardActivate() { root.app.deleteTheme(modelData); }
+                                    function keyboardActivate() {
+                                        SoundFX.button();
+                                        root.app.deleteTheme(modelData);
+                                    }
                                     Keys.onReturnPressed: {
                                         event.accepted = true;
+                                        SoundFX.button();
                                         root.app.deleteTheme(modelData);
                                     }
                                     Keys.onSpacePressed: {
                                         event.accepted = true;
+                                        SoundFX.button();
                                         root.app.deleteTheme(modelData);
                                     }
                                 }
@@ -518,6 +527,7 @@ ColumnLayout {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
+                                        SoundFX.radio();
                                         themeCard.forceActiveFocus(Qt.MouseFocusReason);
                                         root.app.selectedTheme = modelData;
                                         root.app.loadTheme(modelData);

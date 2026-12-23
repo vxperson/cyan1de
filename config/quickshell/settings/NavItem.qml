@@ -85,6 +85,7 @@ Rectangle {
         onPressedChanged: root.press = containsPress ? 1 : 0
         onClicked: {
             root.forceActiveFocus();
+            SoundFX.tab();
             root.clicked();
         }
     }
@@ -117,6 +118,7 @@ Rectangle {
             event.accepted = true;
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                 || event.key === Qt.Key_Space) {
+            SoundFX.tab();
             root.clicked();
             event.accepted = true;
         }

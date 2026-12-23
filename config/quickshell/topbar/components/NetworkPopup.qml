@@ -239,6 +239,7 @@ Item {
                     }
 
                     function activate() {
+                        SoundFX.button();
                         if (networkRow.net.connected)
                             return;
                         if (networkRow.net.known || networkRow.net.security === WifiSecurityType.Open) {
@@ -412,9 +413,13 @@ Item {
                     }
 
                     onActiveFocusChanged: popup.popupSurface.keyboardPassthrough = passwordField.activeFocus
-                    onAccepted: popup.connectSelected()
+                    onAccepted: {
+                        SoundFX.button();
+                        popup.connectSelected();
+                    }
                     Keys.onEscapePressed: {
                         event.accepted = true;
+                        SoundFX.button();
                         popup.selectedNetwork = null;
                     }
                 }

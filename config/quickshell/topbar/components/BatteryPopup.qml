@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.UPower
 import Quickshell.Wayland
+import "shared"
 
 Item {
     id: popup
@@ -273,18 +274,26 @@ Item {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: PowerProfileControl.setProfile(modelData)
+                            onClicked: {
+                                SoundFX.radio();
+                                PowerProfileControl.setProfile(modelData);
+                            }
                         }
 
-                        function keyboardActivate() { PowerProfileControl.setProfile(modelData); }
+                        function keyboardActivate() {
+                            SoundFX.radio();
+                            PowerProfileControl.setProfile(modelData);
+                        }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
+                            SoundFX.radio();
                             PowerProfileControl.setProfile(modelData);
                         }
 
                         Keys.onSpacePressed: {
                             event.accepted = true;
+                            SoundFX.radio();
                             PowerProfileControl.setProfile(modelData);
                         }
                     }

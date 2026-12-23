@@ -310,7 +310,10 @@ Rectangle {
                     ? Theme.accent
                     : (doneMouse.containsMouse ? Theme.accent : Theme.border)
 
-                function keyboardActivate() { root.closeRequested(); }
+                function keyboardActivate() {
+                    SoundFX.button();
+                    root.closeRequested();
+                }
 
                 M3AnimatedText {
                     id: doneText
@@ -331,7 +334,10 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.closeRequested()
+                    onClicked: {
+                        SoundFX.button();
+                        root.closeRequested();
+                    }
                 }
             }
 
@@ -362,10 +368,16 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.closeRequested()
+                    onClicked: {
+                        SoundFX.button();
+                        root.closeRequested();
+                    }
                 }
 
-                function keyboardActivate() { root.closeRequested(); }
+                function keyboardActivate() {
+                    SoundFX.button();
+                    root.closeRequested();
+                }
 
                 FocusRing {
                     focused: closeButton.activeFocus || closeButton.keyboardFocused
@@ -397,7 +409,10 @@ Rectangle {
                     activeFocusOnTab: true
                     property bool keyboardFocused: false
 
-                    function keyboardActivate() { root.selectWeekday(dayTab.index); }
+                    function keyboardActivate() {
+                        SoundFX.tab();
+                        root.selectWeekday(dayTab.index);
+                    }
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: 24
@@ -488,7 +503,10 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.selectWeekday(dayTab.index)
+                        onClicked: {
+                            SoundFX.tab();
+                            root.selectWeekday(dayTab.index);
+                        }
                     }
                 }
             }
@@ -550,17 +568,21 @@ Rectangle {
                         if (!root.loadingForm && text !== root.formTitle)
                             root.formTitle = text;
                     }
+                    onTextEdited: SoundFX.key()
                     onActiveFocusChanged: root.titleFocused = activeFocus
                     Keys.onEscapePressed: {
                         event.accepted = true;
+                        SoundFX.button();
                         root.clearFocus();
                     }
                     Keys.onReturnPressed: {
                         event.accepted = true;
+                        SoundFX.button();
                         root.submitForm();
                     }
                     Keys.onEnterPressed: {
                         event.accepted = true;
+                        SoundFX.button();
                         root.submitForm();
                     }
                 }
@@ -607,17 +629,21 @@ Rectangle {
                             if (!root.loadingForm && text !== root.formStart)
                                 root.formStart = text;
                         }
+                        onTextEdited: SoundFX.key()
                         onActiveFocusChanged: root.startFocused = activeFocus
                         Keys.onEscapePressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.clearFocus();
                         }
                         Keys.onReturnPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.submitForm();
                         }
                         Keys.onEnterPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.submitForm();
                         }
                     }
@@ -672,17 +698,21 @@ Rectangle {
                             if (!root.loadingForm && text !== root.formEnd)
                                 root.formEnd = text;
                         }
+                        onTextEdited: SoundFX.key()
                         onActiveFocusChanged: root.endFocused = activeFocus
                         Keys.onEscapePressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.clearFocus();
                         }
                         Keys.onReturnPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.submitForm();
                         }
                         Keys.onEnterPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.submitForm();
                         }
                     }
@@ -783,18 +813,22 @@ Rectangle {
                                     && text !== root.formNote1)
                                     root.formNote1 = text;
                             }
+                            onTextEdited: SoundFX.key()
                             onActiveFocusChanged:
                                 root.note1Focused = activeFocus
                             Keys.onEscapePressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 root.clearFocus();
                             }
                             Keys.onReturnPressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 root.submitForm();
                             }
                             Keys.onEnterPressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 root.submitForm();
                             }
                         }
@@ -876,18 +910,22 @@ Rectangle {
                                     && text !== root.formNote2)
                                     root.formNote2 = text;
                             }
+                            onTextEdited: SoundFX.key()
                             onActiveFocusChanged:
                                 root.note2Focused = activeFocus
                             Keys.onEscapePressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 root.clearFocus();
                             }
                             Keys.onReturnPressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 root.submitForm();
                             }
                             Keys.onEnterPressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 root.submitForm();
                             }
                         }
@@ -969,18 +1007,22 @@ Rectangle {
                                     && text !== root.formNote3)
                                     root.formNote3 = text;
                             }
+                            onTextEdited: SoundFX.key()
                             onActiveFocusChanged:
                                 root.note3Focused = activeFocus
                             Keys.onEscapePressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 root.clearFocus();
                             }
                             Keys.onReturnPressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 root.submitForm();
                             }
                             Keys.onEnterPressed: {
                                 event.accepted = true;
+                                SoundFX.button();
                                 root.submitForm();
                             }
                         }
@@ -1064,7 +1106,10 @@ Rectangle {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.formColor = parent.modelData
+                                onClicked: {
+                                    SoundFX.radio();
+                                    root.formColor = parent.modelData;
+                                }
                             }
                         }
                     }
@@ -1236,8 +1281,11 @@ Rectangle {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.formNotifyBefore =
-                                        parent.modelData.value
+                                    onClicked: {
+                                        SoundFX.radio();
+                                        root.formNotifyBefore =
+                                            parent.modelData.value;
+                                    }
                                 }
                             }
                         }
@@ -1361,6 +1409,7 @@ Rectangle {
                             clip: true
 
                             function keyboardActivate() {
+                                SoundFX.button();
                                 root.beginEdit(entryDelegate.entry);
                             }
                             function keyboardKey(event) {
@@ -1462,11 +1511,15 @@ Rectangle {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.beginEdit(
-                                            entryDelegate.entry)
+                                        onClicked: {
+                                            SoundFX.button();
+                                            root.beginEdit(
+                                                entryDelegate.entry);
+                                        }
                                     }
 
                                     function keyboardActivate() {
+                                        SoundFX.button();
                                         root.beginEdit(entryDelegate.entry);
                                     }
                                     function keyboardEnsureVisible() { root.ensureVisible(editSlotButton); }
@@ -1516,10 +1569,14 @@ Rectangle {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.toggleDuplicate(entryDelegate.entry)
+                                        onClicked: {
+                                            SoundFX.button();
+                                            root.toggleDuplicate(entryDelegate.entry);
+                                        }
                                     }
 
                                     function keyboardActivate() {
+                                        SoundFX.button();
                                         root.toggleDuplicate(entryDelegate.entry);
                                     }
                                     function keyboardEnsureVisible() { root.ensureVisible(dupSlotButton); }
@@ -1567,6 +1624,7 @@ Rectangle {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
+                                            SoundFX.button();
                                             if (root.editingId
                                                 === entryDelegate.entry.id)
                                                 root.resetForm();
@@ -1576,6 +1634,7 @@ Rectangle {
                                     }
 
                                     function keyboardActivate() {
+                                        SoundFX.button();
                                         if (root.editingId === entryDelegate.entry.id)
                                             root.resetForm();
                                         root.store.deleteTimetableEntry(
@@ -1701,6 +1760,7 @@ Rectangle {
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
+                                                SoundFX.button();
                                                 const conflict = root.store
                                                     ? root.store.timetableConflict(
                                                         dupDay.index,

@@ -412,6 +412,7 @@ Rectangle {
                 event.accepted = true;
                 return;
             }
+            SoundFX.button();
             root.closeOwner();
             event.accepted = true;
             return;

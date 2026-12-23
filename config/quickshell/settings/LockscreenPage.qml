@@ -1,8 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Idle dimming and screen lock. This is session behaviour, not display
-// geometry, so it lives separately from the Monitors page.
+// Lock screen media controls plus idle dimming and screen lock.
 ColumnLayout {
     id: root
 
@@ -11,7 +10,7 @@ ColumnLayout {
     spacing: 14
 
     Text {
-        text: "Session"
+        text: "Lockscreen"
         font.family: Theme.mono
         font.pixelSize: 20
         font.weight: Font.DemiBold
@@ -19,7 +18,34 @@ ColumnLayout {
     }
 
     SettingLabel {
-        text: "Idle dimming and screen lock. Press Apply to rewrite hypridle.conf."
+        text: "Lock screen controls, idle dimming and screen lock. Press Apply to rewrite hypridle.conf."
+    }
+
+    SectionCard {
+        Layout.fillWidth: true
+        title: "LOCK SCREEN"
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            ToggleRow {
+                Layout.fillWidth: true
+                label: "Media controller"
+                hint: "Show now-playing controls at the bottom of the lock screen"
+                checked: root.app.lockMediaControls
+                onToggled: value => { root.app.lockMediaControls = value; root.app.queueSave() }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: "Uses the active MPRIS player and the same artwork lookup as the calendar media controls."
+                font.family: Theme.mono
+                font.pixelSize: 10
+                color: Theme.dim
+                wrapMode: Text.WordWrap
+            }
+        }
     }
 
     SectionCard {

@@ -229,10 +229,16 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.closeMenu()
+                        onClicked: {
+                            SoundFX.button();
+                            root.closeMenu();
+                        }
                     }
 
-                    function keyboardActivate() { root.closeMenu(); }
+                    function keyboardActivate() {
+                        SoundFX.button();
+                        root.closeMenu();
+                    }
 
                     FocusRing {
                         focused: dateCloseButton.activeFocus
@@ -313,12 +319,17 @@ Rectangle {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: if (root.store) root.store.removeMark(root.dateKey)
+                            onClicked: if (root.store) {
+                                SoundFX.button();
+                                root.store.removeMark(root.dateKey);
+                            }
                         }
 
                         function keyboardActivate() {
-                            if (root.store)
+                            if (root.store) {
+                                SoundFX.button();
                                 root.store.removeMark(root.dateKey);
+                            }
                         }
 
                         FocusRing {
@@ -365,6 +376,7 @@ Rectangle {
                     clip: true
 
                     function keyboardActivate() {
+                        SoundFX.button();
                         root.editEventRequested(root.dateKey, eventRow.ev.id);
                     }
                     function keyboardEnsureVisible() {
@@ -387,7 +399,10 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.editEventRequested(root.dateKey, eventRow.ev.id)
+                        onClicked: {
+                            SoundFX.button();
+                            root.editEventRequested(root.dateKey, eventRow.ev.id);
+                        }
                     }
 
                     RowLayout {
@@ -474,10 +489,14 @@ Rectangle {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.editEventRequested(root.dateKey, eventRow.ev.id)
+                                onClicked: {
+                                    SoundFX.button();
+                                    root.editEventRequested(root.dateKey, eventRow.ev.id);
+                                }
                             }
 
                             function keyboardActivate() {
+                                SoundFX.button();
                                 root.editEventRequested(root.dateKey, eventRow.ev.id);
                             }
 
@@ -523,12 +542,17 @@ Rectangle {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.store.deleteEvent(eventRow.ev.id)
+                                onClicked: {
+                                    SoundFX.button();
+                                    root.store.deleteEvent(eventRow.ev.id);
+                                }
                             }
 
                             function keyboardActivate() {
-                                if (root.store)
+                                if (root.store) {
+                                    SoundFX.button();
                                     root.store.deleteEvent(eventRow.ev.id);
+                                }
                             }
 
                             FocusRing {
@@ -640,10 +664,14 @@ Rectangle {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.chooseMarkColor(parent.modelData)
+                            onClicked: {
+                                SoundFX.radio();
+                                root.chooseMarkColor(parent.modelData);
+                            }
                         }
 
                         function keyboardActivate() {
+                            SoundFX.radio();
                             root.chooseMarkColor(modelData);
                         }
 

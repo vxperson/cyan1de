@@ -108,6 +108,7 @@ Rectangle {
     function activate(event) {
         if (!event)
             return;
+        SoundFX.button();
         root.opened = false;
         root.activated(event.date, event.id);
     }

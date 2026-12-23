@@ -192,7 +192,7 @@ Press **Super + comma** to open the settings app. It includes pages for:
 - Input — keyboard, pointer, touchpad, and gestures
 - Keybindings — shortcuts and window actions
 - Monitors — arrangement, scale, rotation, and refresh rate
-- Session — idle dimming and screen lock
+- Lockscreen — lock screen media controller, idle dimming and lock timing
 - Notifications — banners, history, calendar layout, and low-battery behavior
 - Autostart — commands launched with Hyprland
 - Programs — terminal, browser, file manager, and other defaults

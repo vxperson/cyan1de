@@ -142,6 +142,7 @@ Rectangle {
     }
 
     function trigger() {
+        SoundFX.button();
         const focus = root.currentEntry || root.nextEntry
             || root.previousEntry;
         if (root.hasTodaySchedule && focus)
@@ -244,6 +245,7 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
+                        SoundFX.tab();
                         mouse.accepted = true;
                         root.activate(root.previousEntry);
                     }
@@ -275,6 +277,7 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
+                        SoundFX.tab();
                         mouse.accepted = true;
                         root.activate(root.nextEntry);
                     }

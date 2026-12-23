@@ -1373,7 +1373,10 @@ ShellRoot {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: root.close()
+            onClicked: {
+                SoundFX.button();
+                root.close();
+            }
         }
 
         Rectangle {
@@ -1441,6 +1444,7 @@ ShellRoot {
 
             Keys.onPressed: function (event) {
                 if (event.key === Qt.Key_Escape) {
+                    SoundFX.button();
                     if (root.query !== "") {
                         field.text = "";
                         root.query = "";
@@ -1502,10 +1506,14 @@ ShellRoot {
                             root.selected = 0;
                         }
                         onAccepted: {
-                            if (root.results.length > 0)
+                            if (root.results.length > 0) {
+                                SoundFX.button();
                                 root.insert(root.results[root.selected]);
+                            }
                         }
-                        Keys.onEscapePressed: {
+                        Keys.onEscapePressed: function (event) {
+                            event.accepted = true;
+                            SoundFX.button();
                             if (root.query !== "") {
                                 text = "";
                                 root.query = "";
@@ -1580,25 +1588,31 @@ ShellRoot {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.clearClipboard()
+                            onClicked: {
+                                SoundFX.button();
+                                root.clearClipboard();
+                            }
                         }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.clearClipboard();
                         }
                         Keys.onSpacePressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.clearClipboard();
                         }
                         Keys.onEscapePressed: function (event) {
+                            event.accepted = true;
+                            SoundFX.button();
                             if (root.query !== "") {
                                 field.text = "";
                                 root.query = "";
                             } else {
                                 root.close();
                             }
-                            event.accepted = true;
                         }
 
                         FocusRing {
@@ -1721,10 +1735,12 @@ ShellRoot {
                                         } else if (event.key === Qt.Key_Return
                                                 || event.key === Qt.Key_Enter
                                                 || event.key === Qt.Key_Space) {
+                                            SoundFX.tab();
                                             root.setCategory(modelData);
                                             field.forceActiveFocus();
                                             event.accepted = true;
                                         } else if (event.key === Qt.Key_Escape) {
+                                            SoundFX.button();
                                             root.close();
                                             event.accepted = true;
                                         }
@@ -1772,6 +1788,7 @@ ShellRoot {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
+                                            SoundFX.tab();
                                             root.setCategory(categoryChip.modelData);
                                             field.forceActiveFocus();
                                         }
@@ -1891,10 +1908,13 @@ ShellRoot {
                             } else if (event.key === Qt.Key_Return
                                     || event.key === Qt.Key_Enter
                                     || event.key === Qt.Key_Space) {
-                                if (root.results.length > 0)
+                                if (root.results.length > 0) {
+                                    SoundFX.button();
                                     root.insert(root.results[root.selected]);
+                                }
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Escape) {
+                                SoundFX.button();
                                 if (root.query !== "") {
                                     field.text = "";
                                     root.query = "";
@@ -2057,7 +2077,10 @@ ShellRoot {
                                         root.gridHoverPoint = Qt.point(-1, -1);
                                     }
                                 }
-                                onClicked: root.insert(emojiCell.modelData)
+                                onClicked: {
+                                    SoundFX.button();
+                                    root.insert(emojiCell.modelData);
+                                }
                             }
                         }
                     }

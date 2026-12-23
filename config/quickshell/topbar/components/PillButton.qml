@@ -111,23 +111,34 @@ Rectangle {
         cursorShape: root.enabled
             ? Qt.PointingHandCursor : Qt.ArrowCursor
         onPressedChanged: root.press = containsPress ? 1 : 0
-        onClicked: if (root.enabled) root.clicked()
+        onClicked: {
+            if (!root.enabled)
+                return;
+            SoundFX.button();
+            root.clicked();
+        }
     }
 
     function keyboardActivate() {
-        if (root.enabled)
+        if (root.enabled) {
+            SoundFX.button();
             root.clicked();
+        }
     }
 
     Keys.onReturnPressed: {
         event.accepted = true;
-        if (root.enabled)
+        if (root.enabled) {
+            SoundFX.button();
             root.clicked();
+        }
     }
 
     Keys.onSpacePressed: {
         event.accepted = true;
-        if (root.enabled)
+        if (root.enabled) {
+            SoundFX.button();
             root.clicked();
+        }
     }
 }

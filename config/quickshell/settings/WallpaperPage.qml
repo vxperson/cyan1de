@@ -202,6 +202,7 @@ ColumnLayout {
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                                 || event.key === Qt.Key_Space) {
+                            SoundFX.radio();
                             root.app.selectWallpaper(modelData);
                             event.accepted = true;
                         }
@@ -260,6 +261,7 @@ ColumnLayout {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            SoundFX.radio();
                             root.app.selectWallpaper(modelData);
                             forceActiveFocus(Qt.MouseFocusReason);
                         }

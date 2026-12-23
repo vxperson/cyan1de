@@ -120,6 +120,7 @@ Rectangle {
         const next = !root.checked;
         if (root.autoToggle)
             root.checked = next;
+        SoundFX.toggle(next);
         root.toggled(next);
     }
 

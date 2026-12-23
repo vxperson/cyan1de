@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import "shared"
 
 // Read-only list of recent notifications recorded by the notifications daemon.
 // The daemon owns the history file; removal goes through its IPC so the file is
@@ -522,17 +523,31 @@ Rectangle {
                     enabled: clearButton.shown
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.clearAll()
+                    onClicked: {
+                        SoundFX.button();
+                        root.clearAll();
+                    }
                 }
 
-                function keyboardActivate() { if (clearButton.shown) root.clearAll(); }
+                function keyboardActivate() {
+                    if (clearButton.shown) {
+                        SoundFX.button();
+                        root.clearAll();
+                    }
+                }
                 Keys.onReturnPressed: {
                     event.accepted = true;
-                    if (clearButton.shown) root.clearAll();
+                    if (clearButton.shown) {
+                        SoundFX.button();
+                        root.clearAll();
+                    }
                 }
                 Keys.onSpacePressed: {
                     event.accepted = true;
-                    if (clearButton.shown) root.clearAll();
+                    if (clearButton.shown) {
+                        SoundFX.button();
+                        root.clearAll();
+                    }
                 }
             }
         }
@@ -767,12 +782,17 @@ Rectangle {
                                     enabled: !root.clearing
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.removeEntry(entryId)
+                                    onClicked: {
+                                        SoundFX.button();
+                                        root.removeEntry(entryId);
+                                    }
                                 }
 
                                 function keyboardActivate() {
-                                    if (!root.clearing)
+                                    if (!root.clearing) {
+                                        SoundFX.button();
                                         root.removeEntry(entryId);
+                                    }
                                 }
                                 Keys.onReturnPressed: {
                                     event.accepted = true;

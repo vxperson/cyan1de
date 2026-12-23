@@ -60,8 +60,10 @@ ComboBox {
     implicitWidth: 220
     activeFocusOnTab: true
     onActivated: function (index) {
-        if (index >= 0 && index < root.options.length)
+        if (index >= 0 && index < root.options.length) {
+            SoundFX.radio();
             root.picked(root.options[index]);
+        }
     }
 
     background: Rectangle {
@@ -209,6 +211,7 @@ ComboBox {
                 onClicked: {
                     root.currentIndex = index;
                     root.popup.close();
+                    SoundFX.radio();
                     root.picked(root.options[index]);
                 }
             }

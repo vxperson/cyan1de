@@ -114,6 +114,7 @@ RowLayout {
                 Number(slider.value) + delta));
             if (Math.abs(next - slider.value) < 0.000001)
                 return;
+            SoundFX.key();
             slider.value = next;
             root.moved(next);
         }

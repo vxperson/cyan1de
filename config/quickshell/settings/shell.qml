@@ -82,15 +82,15 @@ ShellRoot {
         { icon: "", title: "Windows",
             subtitle: "Borders, rounding and gaps" },
         { icon: "", title: "Effects",
-            subtitle: "Animations and blur" },
+            subtitle: "Animations, blur and UI sounds" },
         { icon: "", title: "Input",
             subtitle: "Keyboard, mouse and touchpad behavior" },
         { icon: "󰌋", title: "Keybindings",
             subtitle: "Keyboard shortcuts and window actions" },
         { icon: "󰍹", title: "Monitors",
             subtitle: "Display layout and scaling" },
-        { icon: "󰥔", title: "Session",
-            subtitle: "Idle dimming and screen lock" },
+        { icon: "󰥔", title: "Lockscreen",
+            subtitle: "Lock screen media controls, idle dimming and lock" },
         { icon: "󰎟", title: "Notifications",
             subtitle: "Notification style and behavior" },
         { icon: "󰒲", title: "Autostart",
@@ -225,6 +225,8 @@ ShellRoot {
         add("Glass blur", 2, "", "quickshell glass background radius");
         add("Glass tint", 2, "", "quickshell glass colour opacity");
         add("Spotify edge waves", 2, "", "spotify m3 expressive edge ribbon waves audio");
+        add("Interface sounds", 2, "", "ui sounds sfx click button keypress toggle notification audio");
+        add("Sound volume", 2, "", "ui sounds volume level audio");
 
         // Input
         add("Layout", 3, "Keyboard", "keyboard xkb us");
@@ -266,7 +268,8 @@ ShellRoot {
         add("Enabled", 5, "", "display turn on off");
         add("Re-detect", 5, "", "refresh outputs monitors");
 
-        // Session
+        // Lockscreen
+        add("Media controller", 6, "", "lock screen now playing music mpris", "Show now-playing controls at the bottom of the lock screen.");
         add("Auto dim and lock", 6, "", "hypridle idle");
         add("Dim screen", 6, "", "idle brightness");
         add("Dim after", 6, "", "idle timeout seconds");
@@ -690,6 +693,10 @@ ShellRoot {
     property bool glassCaptured: false
     property bool spotifyEdgeWaves: true
 
+    // Quickshell UI sound effects (read live by every shell via shared SoundFX)
+    property bool uiSounds: true
+    property int uiSoundVolume: 80
+
     // Animations (hyprland/animations.lua is generated on Apply)
     // "auto" follows the active UI style (M3 Expressive -> Spring Pop,
     // Default -> Hyprland Classic). Explicit presets and per-target styles are
@@ -1039,6 +1046,9 @@ ShellRoot {
         };
     }
 
+    // Lock screen media controller (read live by the lockscreen Theme)
+    property bool lockMediaControls: true
+
     // Idle handling (hypridle.conf is generated on Apply)
     property bool idleEnabled: true
     property bool idleDimEnabled: true
@@ -1315,7 +1325,12 @@ ShellRoot {
                 glassStrength: 100,
                 glassBlur: 14,
                 glassTint: 28,
-                spotifyEdgeWaves: true
+                spotifyEdgeWaves: true,
+                uiSounds: true,
+                uiSoundVolume: 80
+            },
+            lockscreen: {
+                mediaControls: true
             },
             idle: {
                 enabled: true,
@@ -1503,6 +1518,7 @@ ShellRoot {
         const h = (s && s.hypr) || ({});
         const fx = (s && s.effects) || ({});
         const idle = (s && s.idle) || ({});
+        const locker = (s && s.lockscreen) || ({});
         const n = (s && s.notifications) || ({});
         const c = (s && s.cursor) || ({});
         const cap = (s && s.capture) || ({});
@@ -1625,6 +1641,9 @@ ShellRoot {
         glassTint = Math.max(0, Math.min(80,
             asInt(fx.glassTint, d.effects.glassTint)));
         spotifyEdgeWaves = asBool(fx.spotifyEdgeWaves, d.effects.spotifyEdgeWaves);
+        uiSounds = asBool(fx.uiSounds, d.effects.uiSounds);
+        uiSoundVolume = Math.max(0, Math.min(100,
+            asInt(fx.uiSoundVolume, d.effects.uiSoundVolume)));
 
         animPreset = (typeof h.animPreset === "string"
             && animPresetOptions.indexOf(h.animPreset) >= 0)
@@ -1643,6 +1662,7 @@ ShellRoot {
             ? Math.max(1, Math.min(20, Math.round(100 / rawSpeed)))
             : rawSpeed;
 
+        lockMediaControls = asBool(locker.mediaControls, d.lockscreen.mediaControls);
         idleEnabled = asBool(idle.enabled, d.idle.enabled);
         idleDimEnabled = asBool(idle.dim, d.idle.dim);
         idleDimTimeout = Math.max(30, Math.min(1800,
@@ -1777,7 +1797,12 @@ ShellRoot {
                 glassStrength: glassStrength,
                 glassBlur: glassBlur,
                 glassTint: glassTint,
-                spotifyEdgeWaves: spotifyEdgeWaves
+                spotifyEdgeWaves: spotifyEdgeWaves,
+                uiSounds: uiSounds,
+                uiSoundVolume: uiSoundVolume
+            },
+            lockscreen: {
+                mediaControls: lockMediaControls
             },
             idle: {
                 enabled: idleEnabled,
@@ -4260,7 +4285,7 @@ ShellRoot {
             case 3: return inputPage;
             case 4: return keybindingsPage;
             case 5: return monitorsPage;
-            case 6: return sessionPage;
+            case 6: return lockscreenPage;
             case 7: return notificationsPage;
             case 8: return autostartPage;
             case 9: return programsPage;
@@ -4674,7 +4699,10 @@ ShellRoot {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: root.close()
+            onClicked: {
+                SoundFX.button();
+                root.close();
+            }
         }
 
         Rectangle {
@@ -4806,6 +4834,7 @@ ShellRoot {
                 if (event.key === Qt.Key_Tab
                         && (event.modifiers & Qt.ControlModifier)) {
                     const dir = (event.modifiers & Qt.ShiftModifier) ? -1 : 1;
+                    SoundFX.tab();
                     root.setPage((root.page + dir + root.pages.length)
                         % root.pages.length);
                     event.accepted = true;
@@ -4823,6 +4852,7 @@ ShellRoot {
                 }
                 if ((event.modifiers & Qt.AltModifier)
                         && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+                    SoundFX.tab();
                     root.setPage(event.key - Qt.Key_1);
                     event.accepted = true;
                 }
@@ -5009,6 +5039,7 @@ ShellRoot {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
+                                        SoundFX.button();
                                         searchInput.text = "";
                                         root.clearSearch();
                                         searchInput.forceActiveFocus();
@@ -5017,12 +5048,14 @@ ShellRoot {
 
                                 Keys.onReturnPressed: {
                                     event.accepted = true;
+                                    SoundFX.button();
                                     searchInput.text = "";
                                     root.clearSearch();
                                     root.focusSearch();
                                 }
                                 Keys.onSpacePressed: {
                                     event.accepted = true;
+                                    SoundFX.button();
                                     searchInput.text = "";
                                     root.clearSearch();
                                     root.focusSearch();
@@ -5549,7 +5582,10 @@ ShellRoot {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.revealSearchResult(modelData)
+                                    onClicked: {
+                                        SoundFX.tab();
+                                        root.revealSearchResult(modelData);
+                                    }
                                 }
                             }
                         }
@@ -5608,8 +5644,8 @@ ShellRoot {
     }
 
     Component {
-        id: sessionPage
-        SessionPage { app: root }
+        id: lockscreenPage
+        LockscreenPage { app: root }
     }
 
     Component {

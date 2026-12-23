@@ -187,20 +187,25 @@ ColumnLayout {
                                 return;
                             if (event.key === Qt.Key_Left) {
                                 app.setMonitorPos(index, currentMon.x - step, currentMon.y);
+                                SoundFX.key();
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Right) {
                                 app.setMonitorPos(index, currentMon.x + step, currentMon.y);
+                                SoundFX.key();
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Up) {
                                 app.setMonitorPos(index, currentMon.x, currentMon.y - step);
+                                SoundFX.key();
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Down) {
                                 app.setMonitorPos(index, currentMon.x, currentMon.y + step);
+                                SoundFX.key();
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                                     || event.key === Qt.Key_Space) {
                                 root.selected = index;
                                 app.selectedMonitor = index;
+                                SoundFX.radio();
                                 event.accepted = true;
                             }
                         }

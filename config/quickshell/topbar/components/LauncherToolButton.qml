@@ -45,19 +45,25 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.clicked()
+        onClicked: {
+            SoundFX.button();
+            root.clicked();
+        }
     }
 
     Keys.onReturnPressed: {
         event.accepted = true;
+        SoundFX.button();
         root.clicked();
     }
     Keys.onEnterPressed: {
         event.accepted = true;
+        SoundFX.button();
         root.clicked();
     }
     Keys.onSpacePressed: {
         event.accepted = true;
+        SoundFX.button();
         root.clicked();
     }
 }

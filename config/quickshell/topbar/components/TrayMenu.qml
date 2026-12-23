@@ -112,6 +112,7 @@ PopupWindow {
     function activateEntry(entry, rowItem) {
         if (!entry || !entry.enabled)
             return;
+        SoundFX.button();
         if (entry.hasChildren) {
             if (rowItem)
                 root.openSubmenu(rowItem);
@@ -245,7 +246,10 @@ PopupWindow {
     Item {
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: root.hide()
+        Keys.onEscapePressed: {
+            SoundFX.button();
+            root.hide();
+        }
     }
 
     ScreenCapture {
@@ -409,10 +413,13 @@ PopupWindow {
                         root.focusEdge(true);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Right) {
-                        if (row.entry && row.entry.hasChildren)
+                        if (row.entry && row.entry.hasChildren) {
+                            SoundFX.button();
                             root.openSubmenu(row);
+                        }
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Left) {
+                        SoundFX.button();
                         if (root.parentMenu)
                             root.closeAll();
                         else
@@ -423,6 +430,7 @@ PopupWindow {
                         root.activateEntry(row.entry, row);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Escape) {
+                        SoundFX.button();
                         root.closeAll();
                         event.accepted = true;
                     }

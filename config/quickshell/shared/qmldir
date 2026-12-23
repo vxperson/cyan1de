@@ -3,6 +3,7 @@ ScreenCapture 1.0 ScreenCapture.qml
 DesktopBackdrop 1.0 DesktopBackdrop.qml
 WavyProgress 1.0 WavyProgress.qml
 singleton AudioBeat 1.0 AudioBeat.qml
+singleton SoundFX 1.0 SoundFX.qml
 TypingFeedback 1.0 TypingFeedback.qml
 M3AnimatedText 1.0 M3AnimatedText.qml
 FocusRing 1.0 FocusRing.qml

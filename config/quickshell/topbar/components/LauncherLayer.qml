@@ -676,6 +676,7 @@ Item {
         if (!entry)
             return;
 
+        SoundFX.button();
         root.close();
 
         if (entry.isWeb) {
@@ -891,7 +892,10 @@ Item {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: root.close()
+            onClicked: {
+                SoundFX.button();
+                root.close();
+            }
         }
 
         // Liquid glass backdrop. The launcher window covers the whole output,
@@ -1010,6 +1014,7 @@ Item {
 
             Keys.onPressed: function (event) {
                 if (event.key === Qt.Key_Escape) {
+                    SoundFX.button();
                     if (field.text.length > 0 || root.query.length > 0) {
                         field.text = "";
                         root.query = "";
@@ -1088,6 +1093,7 @@ Item {
                         onAccepted: root.launchCurrent()
 
                         Keys.onEscapePressed: function (event) {
+                            SoundFX.button();
                             if (field.text.length > 0 || root.query.length > 0) {
                                 field.text = "";
                                 root.query = "";

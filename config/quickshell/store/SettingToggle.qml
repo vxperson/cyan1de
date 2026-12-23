@@ -15,6 +15,14 @@ Item {
     implicitHeight: Math.max(44, textColumn.implicitHeight + 12)
     opacity: enabled ? 1 : 0.45
 
+    function toggle() {
+        if (!root.enabled)
+            return;
+        const next = !root.checked;
+        SoundFX.toggle(next);
+        root.toggled(next);
+    }
+
     Column {
         id: textColumn
 
@@ -57,8 +65,7 @@ Item {
         Keys.onPressed: function (event) {
             if (event.key === Qt.Key_Space || event.key === Qt.Key_Return
                     || event.key === Qt.Key_Enter) {
-                if (root.enabled)
-                    root.toggled(!root.checked);
+                root.toggle();
                 event.accepted = true;
             }
         }
@@ -166,7 +173,7 @@ Item {
             anchors.fill: parent
             enabled: root.enabled
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.toggled(!root.checked)
+            onClicked: root.toggle()
         }
     }
 }

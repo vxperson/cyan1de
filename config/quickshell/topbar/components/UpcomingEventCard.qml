@@ -102,6 +102,7 @@ Rectangle {
     function trigger() {
         if (!root.store)
             return;
+        SoundFX.button();
         if (root.hasEvent) {
             root.activated(root.nextEvent.date, root.nextEvent.id);
             return;
@@ -258,7 +259,10 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.dropdownToggleRequested()
+                onClicked: {
+                    SoundFX.button();
+                    root.dropdownToggleRequested();
+                }
             }
         }
     }

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "shared"
 
 // Fullscreen screenshot editor. The captured image sits above a docked bottom
 // toolbar that holds every annotation and completion control, so the canvas
@@ -349,6 +350,7 @@ PanelWindow {
             if (event.key !== Qt.Key_Escape)
                 return;
             event.accepted = true;
+            SoundFX.button();
             window.discard();
         }
 
@@ -551,7 +553,10 @@ PanelWindow {
                             enabled: !window.busy && !window.closing
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: window.tool = modelData.toLowerCase()
+                            onClicked: {
+                                SoundFX.radio();
+                                window.tool = modelData.toLowerCase();
+                            }
                         }
                     }
                 }
@@ -616,6 +621,7 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                SoundFX.radio();
                                 window.selectedColor = modelData;
                                 if (window.tool === "eraser")
                                     window.tool = "brush";
@@ -698,7 +704,10 @@ PanelWindow {
                             enabled: !window.busy && !window.closing
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: window.thickness = modelData
+                            onClicked: {
+                                SoundFX.radio();
+                                window.thickness = modelData;
+                            }
                         }
                     }
                 }
@@ -800,6 +809,7 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                SoundFX.button();
                                 if (modelData.action === "save")
                                     window.exportImage("save");
                                 else if (modelData.action === "copy")

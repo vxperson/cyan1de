@@ -184,6 +184,7 @@ Rectangle {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                     || event.key === Qt.Key_Space) {
                 event.accepted = true;
+                SoundFX.button();
                 root.begin();
             }
             return;
@@ -234,6 +235,7 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
+            SoundFX.button();
             if (root.capturing)
                 root.stop();
             else

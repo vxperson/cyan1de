@@ -290,7 +290,10 @@ ShellRoot {
         // Clicking outside the card dismisses the guide.
         MouseArea {
             anchors.fill: parent
-            onClicked: root.close()
+            onClicked: {
+                SoundFX.button();
+                root.close();
+            }
         }
 
         // Shortcuts must live inside the window's item tree, not directly
@@ -448,15 +451,20 @@ ShellRoot {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.close()
+                            onClicked: {
+                                SoundFX.button();
+                                root.close();
+                            }
                         }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.close();
                         }
                         Keys.onSpacePressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.close();
                         }
 
@@ -597,11 +605,15 @@ ShellRoot {
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
-                            root.setDisabledWelcome(!root.disabledWelcome);
+                            const next = !root.disabledWelcome;
+                            SoundFX.toggle(next);
+                            root.setDisabledWelcome(next);
                         }
                         Keys.onSpacePressed: {
                             event.accepted = true;
-                            root.setDisabledWelcome(!root.disabledWelcome);
+                            const next = !root.disabledWelcome;
+                            SoundFX.toggle(next);
+                            root.setDisabledWelcome(next);
                         }
 
                         FocusRing {
@@ -652,7 +664,11 @@ ShellRoot {
 
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: root.setDisabledWelcome(!root.disabledWelcome)
+                            onClicked: {
+                                const next = !root.disabledWelcome;
+                                SoundFX.toggle(next);
+                                root.setDisabledWelcome(next);
+                            }
                         }
                     }
 
@@ -680,19 +696,25 @@ ShellRoot {
 
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: root.close()
+                            onClicked: {
+                                SoundFX.button();
+                                root.close();
+                            }
                         }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.close();
                         }
                         Keys.onEnterPressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.close();
                         }
                         Keys.onSpacePressed: {
                             event.accepted = true;
+                            SoundFX.button();
                             root.close();
                         }
 

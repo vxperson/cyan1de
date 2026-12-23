@@ -492,6 +492,10 @@ Item {
         ignoreUnknownSignals: true
 
         function onTextChanged() { root.onTextChanged() }
+        function onTextEdited() {
+            if (root.active && root.focused && !root.composing)
+                SoundFX.key();
+        }
         function onCursorPositionChanged() {
             root.syncCaret(false);
             root.resetBlink();

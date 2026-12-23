@@ -103,20 +103,24 @@ Rectangle {
         onPressedChanged: root.press = containsPress ? 1 : 0
         onClicked: {
             root.forceActiveFocus();
+            SoundFX.button();
             root.clicked();
         }
     }
 
     Keys.onReturnPressed: {
         event.accepted = true;
+        SoundFX.button();
         root.clicked();
     }
     Keys.onEnterPressed: {
         event.accepted = true;
+        SoundFX.button();
         root.clicked();
     }
     Keys.onSpacePressed: {
         event.accepted = true;
+        SoundFX.button();
         root.clicked();
     }
 

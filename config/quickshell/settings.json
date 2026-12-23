@@ -94,6 +94,9 @@
     "animLayer": "fade",
     "animSpeed": 10
   },
+  "lockscreen": {
+    "mediaControls": true
+  },
   "idle": {
     "enabled": true,
     "dim": true,
@@ -143,5 +146,9 @@
       "format": "png",
       "copy": true
     }
+  },
+  "effects": {
+    "uiSounds": true,
+    "uiSoundVolume": 80
   }
 }

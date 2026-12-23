@@ -671,6 +671,9 @@ Item {
                 root.wheelScrolled(dir);
             }
         }
-        onClicked: root.clicked()
+        onClicked: {
+            SoundFX.button();
+            root.clicked();
+        }
     }
 }

@@ -1,2 +1,3 @@
 singleton Theme 1.0 Theme.qml
 LockScreen 1.0 LockScreen.qml
+LockMediaControls 1.0 LockMediaControls.qml
