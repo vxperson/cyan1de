@@ -586,75 +586,102 @@ Item {
             anchors.left: parent.left
             anchors.right: rightDock.left
             anchors.bottom: status.top
-            FilesView { id: view_; fa: files; anchors.fill: parent }
-            // nothing here
-            Column {
-                anchors.centerIn: parent
-                spacing: 12
-                visible: files.count === 0 && !files.loading && (files.mode !== "folder" || fm.status === FolderListModel.Ready)
-                opacity: visible ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 300 } }
-                Item {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 112; height: 112
-                    M3AnimatedShape {
-                        anchors.fill: parent
-                        visible: Theme.m3Expressive
-                        kinds: ["cookie", "flower", "clover", "daisy", "scallop", "blob"]
-                        cycleInterval: 5600
-                        animate: Theme.m3Expressive && !Theme.motionOff
-                        color: Theme.withAlpha(Theme.primary, 0.16)
-                        line: Theme.withAlpha(Theme.primary, 0.35)
-                        lineWidth: 1.4
-                        RotationAnimator on rotation {
-                            from: 0
-                            to: 360
-                            duration: 80000
-                            loops: Animation.Infinite
-                            running: Theme.m3Expressive && !Theme.motionOff
+
+            Item {
+                id: filesArea
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: viewer.open ? viewer.top : parent.bottom
+                clip: true
+
+                FilesView { id: view_; fa: files; anchors.fill: parent }
+                // nothing here
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 12
+                    visible: files.count === 0 && !files.loading && (files.mode !== "folder" || fm.status === FolderListModel.Ready)
+                    opacity: visible ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 300 } }
+                    Item {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 112; height: 112
+                        M3AnimatedShape {
+                            anchors.fill: parent
+                            visible: Theme.m3Expressive
+                            kinds: ["cookie", "flower", "clover", "daisy", "scallop", "blob"]
+                            cycleInterval: 5600
+                            animate: Theme.m3Expressive && !Theme.motionOff
+                            color: Theme.withAlpha(Theme.primary, 0.16)
+                            line: Theme.withAlpha(Theme.primary, 0.35)
+                            lineWidth: 1.4
+                            RotationAnimator on rotation {
+                                from: 0
+                                to: 360
+                                duration: 80000
+                                loops: Animation.Infinite
+                                running: Theme.m3Expressive && !Theme.motionOff
+                            }
+                        }
+                        Rectangle {
+                            visible: !Theme.m3Expressive
+                            anchors.fill: parent
+                            radius: Theme.cardRadius
+                            color: Theme.surfaceC
+                            rotation: 8
+                        }
+                        Ic {
+                            anchors.centerIn: parent
+                            rotation: Theme.m3Expressive ? 0 : -8
+                            size: Theme.m3Expressive ? 46 : 52
+                            color: Theme.m3Expressive ? Theme.onPrimaryContainer : Theme.primary
+                            name: files.mode === "trash" ? "delete" : (files.mode === "search" || files.query !== "" ? "search_off" : (files.mode === "recent" ? "schedule" : (files.mode === "starred" ? "star" : "folder_open")))
                         }
                     }
-                    Rectangle {
-                        visible: !Theme.m3Expressive
-                        anchors.fill: parent
-                        radius: Theme.cardRadius
-                        color: Theme.surfaceC
-                        rotation: 8
-                    }
-                    Ic {
-                        anchors.centerIn: parent
-                        rotation: Theme.m3Expressive ? 0 : -8
-                        size: Theme.m3Expressive ? 46 : 52
-                        color: Theme.m3Expressive ? Theme.onPrimaryContainer : Theme.primary
-                        name: files.mode === "trash" ? "delete" : (files.mode === "search" || files.query !== "" ? "search_off" : (files.mode === "recent" ? "schedule" : (files.mode === "starred" ? "star" : "folder_open")))
+                    T { anchors.horizontalCenter: parent.horizontalCenter; role: "title"
+                        text: files.mode === "trash" ? "The trash is empty" : (files.mode === "search" || files.query !== "" ? "Nothing found" : (files.mode === "recent" ? "Nothing opened lately"
+                              : (files.mode === "starred" ? "Nothing starred yet" : "This folder is empty"))) }
+                    T { anchors.horizontalCenter: parent.horizontalCenter; color: Theme.inkVar
+                        text: files.mode === "starred" ? "Right click a file or a folder > Star" : (files.mode === "search" || files.query !== "" ? "Try other words" : (files.mode === "folder" ? "Drop files here, or make something new" : "")) }
+                }
+                // busy
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 24
+                    width: 44; height: 44; radius: Theme.sq ? 0 : (22)
+                    color: Theme.surfaceHigh
+                    visible: files.loading
+                    Ic { anchors.centerIn: parent; name: "progress_activity"; color: Theme.primary
+                         RotationAnimation on rotation { running: files.loading; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
+                }
+                Fab {
+                    id: fab
+                    anchors.right: parent.right; anchors.rightMargin: 20
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 16
+                    visible: files.mode === "folder"
+                    icon: "add"
+                    text: "New"
+                    expanded: !view_.cur.moving && view_.cur.contentY - view_.cur.originY < 40
+                    onClicked: Ui.menu([{ icon: "create_new_folder", text: "New folder", act: files.newFolder }, { icon: "note_add", text: "New file", act: files.newFile },
+                                        { icon: "content_paste", text: "Paste", act: function() { files.paste() } }], fab, 0, -8)
+                }
+            }
+
+            FilesViewer {
+                id: viewer
+                fa: files
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: viewer.open ? Math.round(body.height * 0.5) : 0
+                clip: true
+                Behavior on height {
+                    NumberAnimation {
+                        duration: Theme.d(320)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.emph
                     }
                 }
-                T { anchors.horizontalCenter: parent.horizontalCenter; role: "title"
-                    text: files.mode === "trash" ? "The trash is empty" : (files.mode === "search" || files.query !== "" ? "Nothing found" : (files.mode === "recent" ? "Nothing opened lately"
-                          : (files.mode === "starred" ? "Nothing starred yet" : "This folder is empty"))) }
-                T { anchors.horizontalCenter: parent.horizontalCenter; color: Theme.inkVar
-                    text: files.mode === "starred" ? "Right click a file or a folder > Star" : (files.mode === "search" || files.query !== "" ? "Try other words" : (files.mode === "folder" ? "Drop files here, or make something new" : "")) }
-            }
-            // busy
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 24
-                width: 44; height: 44; radius: Theme.sq ? 0 : (22)
-                color: Theme.surfaceHigh
-                visible: files.loading
-                Ic { anchors.centerIn: parent; name: "progress_activity"; color: Theme.primary
-                     RotationAnimation on rotation { running: files.loading; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
-            }
-            Fab {
-                id: fab
-                anchors.right: parent.right; anchors.rightMargin: 20
-                anchors.bottom: parent.bottom; anchors.bottomMargin: 16
-                visible: files.mode === "folder"
-                icon: "add"
-                text: "New"
-                expanded: !view_.cur.moving && view_.cur.contentY - view_.cur.originY < 40
-                onClicked: Ui.menu([{ icon: "create_new_folder", text: "New folder", act: files.newFolder }, { icon: "note_add", text: "New file", act: files.newFile },
-                                    { icon: "content_paste", text: "Paste", act: function() { files.paste() } }], fab, 0, -8)
             }
         }
         Item {
@@ -662,7 +689,7 @@ Item {
             anchors.top: bar.bottom
             anchors.right: parent.right
             anchors.bottom: status.top
-            width: (files.details || viewer.open)
+            width: files.details
                 ? (pane.width > 900 ? 350 : (pane.width > 440 ? 300 : 0)) : 0
             clip: true
             Behavior on width {
@@ -675,26 +702,7 @@ Item {
             FilesDetails {
                 id: det
                 fa: files
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: viewer.top
-            }
-            FilesViewer {
-                id: viewer
-                fa: files
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: viewer.open
-                    ? Math.min(310, Math.max(210, Math.round(parent.height * 0.44))) : 0
-                Behavior on height {
-                    NumberAnimation {
-                        duration: Theme.d(320)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Theme.emph
-                    }
-                }
+                anchors.fill: parent
             }
         }
         // the status line

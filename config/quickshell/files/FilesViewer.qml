@@ -116,7 +116,10 @@ Item {
     Rectangle {
         visible: root.open
         anchors.fill: parent
+        anchors.leftMargin: 10
+        anchors.rightMargin: 10
         anchors.topMargin: 6
+        anchors.bottomMargin: 6
         radius: Theme.cardRadius
         color: Theme.surfaceLow
         border.width: 1
