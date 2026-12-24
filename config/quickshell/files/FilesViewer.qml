@@ -402,13 +402,6 @@ Item {
                         }
 
                         IconBtn {
-                            icon: "open_in_new"
-                            tip: "Open externally"
-                            iconSize: 18
-                            enabledBtn: root.e !== null
-                            onClicked: if (root.e) Sys.open(root.e.path)
-                        }
-                        IconBtn {
                             icon: "close"
                             tip: "Close viewer (Esc)"
                             iconSize: 18

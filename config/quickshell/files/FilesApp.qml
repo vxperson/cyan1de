@@ -289,9 +289,6 @@ Item {
         }
         openWith(e)
     }
-    function openExternally(e) {
-        if (e && !e.dir) Sys.open(e.path)
-    }
     function openSel() {
         const l = selected()
         if (l.length === 0) return
@@ -531,7 +528,6 @@ Item {
         return [
             { icon: "open_in_new", text: one && e.dir ? "Open" : "Open", key: "Enter", act: openSel },
             one && !e.dir ? { icon: "apps", text: "Open with …", act: function() { files.openWith(e, true) } } : null,
-            one && !e.dir ? { icon: "open_in_new", text: "Open externally", act: function() { files.openExternally(e) } } : null,
             one && files.previewable(e) ? { icon: "visibility", text: "View", key: "Space", act: function() { viewer.show(e) } } : null,
             { sep: true },
             { icon: "content_cut", text: "Cut", key: "Ctrl+X", act: function() { files.clip("cut") } },

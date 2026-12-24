@@ -25,9 +25,6 @@ Singleton {
     function sh(script, args) {
         Quickshell.execDetached(["bash", "-c", script, "_"].concat(args || []));
     }
-    function open(path) {
-        Quickshell.execDetached(["xdg-open", path]);
-    }
     function app(name, paths) {
         if (name === "files") {
             const p = paths && paths.length > 0 ? paths[0] : "";
