@@ -386,9 +386,20 @@ Item {
                         Row {
                             anchors.centerIn: parent
                             spacing: 10
-                            Ic { name: "apps"; size: 20; color: chItem.on ? Theme.inkSecondaryC : Theme.inkVar; anchors.verticalCenter: parent.verticalCenter }
+                            Image {
+                                visible: !!(chItem.modelData.app && chItem.modelData.app.iconPath)
+                                source: (chItem.modelData.app && chItem.modelData.app.iconPath) ? chItem.modelData.app.iconPath : ""
+                                width: 20
+                                height: 20
+                                sourceSize.width: 40
+                                sourceSize.height: 40
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            Ic { visible: !(chItem.modelData.app && chItem.modelData.app.iconPath); name: "apps"; size: 20; color: chItem.on ? Theme.inkSecondaryC : Theme.inkVar; anchors.verticalCenter: parent.verticalCenter }
                             T { text: (chItem.modelData.app && chItem.modelData.app.name) || ""; role: "label"; color: chItem.on ? Theme.inkSecondaryC : Theme.ink; anchors.verticalCenter: parent.verticalCenter }
-                            T { visible: chItem.modelData.app && chItem.modelData.app.default === true; text: "Default"; role: "small"; color: chItem.on ? Theme.inkSecondaryC : Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+                            T { visible: !chItem.isHeader && chItem.modelData.app !== undefined && chItem.modelData.app.default === true; text: "Default"; role: "small"; color: chItem.on ? Theme.inkSecondaryC : Theme.primary; anchors.verticalCenter: parent.verticalCenter }
                         }
                     }
                     MouseArea {

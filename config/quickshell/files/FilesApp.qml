@@ -41,6 +41,7 @@ Item {
     property string pendingOpen: ""
     property int pendingTries: 0
     property bool viewerMax: false
+    property var desktopApps: []
     property real mx: 0
     property real my: 0
     property bool prefsLoaded: false
@@ -481,23 +482,6 @@ Item {
     }
     function terminalHere(p) { Sys.sh('cd "$1" && exec alacritty', [p || cur]) }
     function copyPaths() { const ps = selPaths(); Quickshell.execDetached(["wl-copy", ps.length > 0 ? ps.join("\n") : cur]); Ui.snack(ps.length > 1 ? "Paths copied" : "Path copied") }
-    function openTerminalHere() {
-        let rect
-        if (viewer.open) {
-            const pos = viewer.mapToItem(files, 0, 0)
-            rect = { x: pos.x, y: pos.y, w: viewer.width, h: viewer.height }
-        } else {
-            const pos = body.mapToItem(files, 0, 0)
-            const h = Math.round(body.height * 0.5)
-            rect = { x: pos.x, y: pos.y + body.height - h, w: body.width, h: h }
-        }
-        SoundFX.enter()
-        Sys.run(["term", String(Quickshell.processId), String(files.width), String(files.height),
-                 String(rect.x), String(rect.y), String(rect.w), String(rect.h), cur], function(r) {
-            if (!r || r.ok !== true)
-                Ui.snack((r && r.error) ? r.error : "Could not open the terminal")
-        })
-    }
     function takeOwnership(paths) {
         const ps = paths && paths.length > 0 ? paths : selPaths()
         if (ps.length === 0 && mode === "folder") ps.push(cur)
@@ -528,13 +512,114 @@ Item {
             open(!(r && r.owned === true))
         })
     }
+    function refreshDesktopApps() {
+        const model = DesktopEntries.applications
+        const source = model && model.values ? model.values : []
+        const out = []
+        const seen = {}
+        for (let i = 0; i < source.length; i++) {
+            const entry = source[i]
+            if (!entry || entry.noDisplay) continue
+            let id = String(entry.id || "")
+            if (id === "") continue
+            if (!id.endsWith(".desktop")) id += ".desktop"
+            if (seen[id]) continue
+            seen[id] = true
+            out.push({
+                id: id,
+                name: entry.name || id,
+                icon: entry.icon || "",
+                iconPath: entry.icon ? Quickshell.iconPath(entry.icon, "") : ""
+            })
+        }
+        out.sort(function(a, b) {
+            return String(a.name || "").localeCompare(String(b.name || ""))
+        })
+        files.desktopApps = out
+    }
+    function launcherApps() {
+        if (files.desktopApps.length === 0)
+            files.refreshDesktopApps()
+        return files.desktopApps
+    }
+    Component.onCompleted: files.refreshDesktopApps()
+    Timer { interval: 150; repeat: true; running: files.desktopApps.length === 0; onTriggered: files.refreshDesktopApps() }
+    Connections {
+        target: DesktopEntries
+        function onApplicationsChanged() { files.refreshDesktopApps() }
+    }
     function openWith(e, forceChooser) {
         if (!e || e.dir) return
         Sys.run(["apps", e.path], function(r) {
             if (!r) return
-            const apps = r.apps || []
+            const helperRelevant = r.apps || []
             const mime = r.mime || ""
-            const others = r.others || []
+            const launcher = files.launcherApps()
+            const byId = {}
+            const sorted = []
+            for (let i = 0; i < launcher.length; i++) {
+                const entry = launcher[i]
+                const id = String(entry.id || "")
+                if (id === "" || byId[id] !== undefined) continue
+                byId[id] = entry
+                sorted.push(entry)
+            }
+            const relevant = []
+            const seen = {}
+            for (let i = 0; i < helperRelevant.length; i++) {
+                const info = helperRelevant[i]
+                let id = String(info.id || "")
+                if (id === "") continue
+                if (!id.endsWith(".desktop")) id += ".desktop"
+                if (seen[id]) continue
+                seen[id] = true
+                const entry = byId[id]
+                const icon = entry ? (entry.icon || "") : (info.icon || "")
+                relevant.push({
+                    id: id,
+                    file: info.file || "",
+                    name: entry ? (entry.name || id) : (info.name || id),
+                    icon: icon,
+                    iconPath: entry ? (entry.iconPath || "") : (icon ? Quickshell.iconPath(icon, "") : ""),
+                    default: info.default === true,
+                    relevant: true
+                })
+            }
+            const others = []
+            for (let i = 0; i < sorted.length; i++) {
+                const entry = sorted[i]
+                const id = String(entry.id || "")
+                if (id === "" || seen[id]) continue
+                others.push({
+                    id: id,
+                    file: "",
+                    name: entry.name || id,
+                    icon: entry.icon || "",
+                    iconPath: entry.iconPath || "",
+                    default: false,
+                    relevant: false
+                })
+            }
+            if (sorted.length === 0) {
+                const fallback = r.others || []
+                for (let i = 0; i < fallback.length; i++) {
+                    const info = fallback[i]
+                    let id = String(info.id || "")
+                    if (id === "") continue
+                    if (!id.endsWith(".desktop")) id += ".desktop"
+                    if (seen[id]) continue
+                    seen[id] = true
+                    others.push({
+                        id: id,
+                        file: info.file || "",
+                        name: info.name || id,
+                        icon: info.icon || "",
+                        iconPath: "",
+                        default: false,
+                        relevant: false
+                    })
+                }
+            }
             if (!forceChooser) {
                 if (r.executable === true) {
                     Ui.ask({
@@ -550,14 +635,12 @@ Item {
                 }
                 const saved = (files.assoc && files.assoc[mime]) ? files.assoc[mime] : ""
                 if (saved !== "") {
-                    let app = null
-                    const allApps = apps.concat(others)
+                    const allApps = relevant.concat(others)
                     for (let i = 0; i < allApps.length; i++) {
-                        if (allApps[i].id === saved) { app = allApps[i]; break }
-                    }
-                    if (app) {
-                        Sys.run(["launch", app.file, e.path], function(y) { files.done(y) })
-                        return
+                        if (allApps[i].id === saved) {
+                            Sys.run(["launchid", saved, e.path], function(y) { files.done(y) })
+                            return
+                        }
                     }
                 }
             }
@@ -565,11 +648,11 @@ Item {
                 path: e.path,
                 name: e.name,
                 mime: mime,
-                apps: apps,
+                apps: relevant,
                 others: others,
                 onOpen: function(a, always) {
                     function launch() {
-                        Sys.run(["launch", a.file, e.path], function(y) { files.done(y) })
+                        Sys.run(["launchid", a.id, e.path], function(y) { files.done(y) })
                     }
                     if (always) {
                         Sys.run(["default", a.id, e.path], function(x) {
@@ -692,7 +775,6 @@ Item {
         else if (k.key === Qt.Key_Space && selN === 1) { openE(focusE); k.accepted = true }
         else if (k.key === Qt.Key_Delete) { if (shift) deleteSel(); else trashSel(); k.accepted = true }
         else if (k.key === Qt.Key_F2) { renameSel(); k.accepted = true }
-        else if (k.key === Qt.Key_F6) { openTerminalHere(); k.accepted = true }
         else if (k.key === Qt.Key_Menu || (shift && k.key === Qt.Key_F10)) { keyMenu(); k.accepted = true }
         else if (k.key === Qt.Key_F5) { if (model === fm) { const c = cur; cur = ""; cur = c } else reloadList(); loadPlaces(); k.accepted = true }
         else if (k.key === Qt.Key_Escape) { if (query !== "" || bar.searching) bar.closeSearch(); else clearSel(); k.accepted = true }
