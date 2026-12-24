@@ -20,6 +20,8 @@ RowLayout {
 
     signal moved(real value)
 
+    property real lastSnapValue: value
+
     spacing: 10
 
     SettingLabel {
@@ -40,6 +42,7 @@ RowLayout {
         from: root.from
         to: root.to
         stepSize: root.stepSize
+        snapMode: Slider.SnapAlways
         value: root.value
         enabled: root.enabled
         hoverEnabled: root.enabled
@@ -135,6 +138,7 @@ RowLayout {
                 Number(slider.value) + delta));
             if (Math.abs(next - slider.value) < 0.000001)
                 return;
+            root.lastSnapValue = next;
             SoundFX.sliderSnap();
             slider.value = next;
             root.moved(next);
@@ -175,10 +179,17 @@ RowLayout {
                 event.accepted = true;
         }
 
+        onValueChanged: {
+            if (root.enabled && slider.pressed
+                    && Math.abs(slider.value - root.lastSnapValue) > 0.000001) {
+                root.lastSnapValue = slider.value;
+                SoundFX.sliderSnap();
+            }
+        }
         onMoved: if (root.enabled) root.moved(value)
         onPressedChanged: {
-            if (root.enabled && !pressed)
-                SoundFX.sliderSnap();
+            if (root.enabled && pressed)
+                root.lastSnapValue = slider.value;
         }
 
         FocusRing {
@@ -204,6 +215,7 @@ RowLayout {
     }
 
     onValueChanged: {
+        root.lastSnapValue = root.value;
         if (Math.abs(slider.value - root.value) > 0.0001)
             slider.value = root.value;
     }

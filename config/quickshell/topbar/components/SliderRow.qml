@@ -11,7 +11,9 @@ ColumnLayout {
     property real value: 0
     property bool muted: false
     property bool showMute: true
+    property real stepSize: 0.05
     property color accent: Theme.accent
+    property real lastSnapValue: value
 
     signal moved(real value)
     signal committed(real value)
@@ -147,13 +149,23 @@ ColumnLayout {
 
         from: 0
         to: 1
+        stepSize: root.stepSize
+        snapMode: Slider.SnapAlways
         value: root.value
 
+        onValueChanged: {
+            if (slider.pressed
+                    && Math.abs(slider.value - root.lastSnapValue) > 0.000001) {
+                root.lastSnapValue = slider.value;
+                SoundFX.sliderSnap();
+            }
+        }
         onMoved: root.moved(value)
         onPressedChanged: {
-            if (!pressed) {
+            if (pressed) {
+                root.lastSnapValue = slider.value;
+            } else {
                 root.committed(value);
-                SoundFX.sliderSnap();
             }
         }
 
@@ -161,6 +173,7 @@ ColumnLayout {
             const next = Math.max(0, Math.min(1, Number(slider.value) + delta));
             if (Math.abs(next - slider.value) < 0.00001)
                 return;
+            root.lastSnapValue = next;
             SoundFX.sliderSnap();
             slider.value = next;
             root.moved(next);
@@ -168,7 +181,8 @@ ColumnLayout {
         }
 
         function keyboardKey(event) {
-            const fine = event.modifiers & Qt.ShiftModifier ? 0.01 : 0.05;
+            const fine = event.modifiers & Qt.ShiftModifier
+                ? Math.max(0.001, root.stepSize / 5) : root.stepSize;
             if (event.key === Qt.Key_Left || event.key === Qt.Key_Down) {
                 adjust(-fine);
                 return true;
@@ -285,6 +299,7 @@ ColumnLayout {
     }
 
     onValueChanged: {
+        root.lastSnapValue = root.value;
         if (!slider.pressed && Math.abs(slider.value - root.value) > 0.0001)
             slider.value = root.value;
     }

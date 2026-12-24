@@ -60,8 +60,8 @@ Rectangle {
 
         M3IconBadge {
             visible: Theme.m3Expressive
-            width: 26
-            height: 26
+            width: 24
+            height: 24
             anchors.verticalCenter: parent.verticalCenter
             glyph: root.icon
             shapeOffset: root.shapeOffset
@@ -79,7 +79,7 @@ Rectangle {
             lineWidth: 1
             iconColor: root.active
                 ? Theme.onPrimaryContainer : Theme.subtext
-            iconSize: 14
+            iconSize: 13
             fontFamily: Theme.font
             iconFont: Theme.iconFont
         }

@@ -59,7 +59,7 @@ Item {
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 34
                 Layout.alignment: Qt.AlignVCenter
-                glyph: "⏻"
+                glyph: "󰐥"
                 kinds: ["burst", "softburst", "star4", "blob"]
                 cycleInterval: 4200
                 animate: Theme.m3Expressive && surface.reveal > 0.01

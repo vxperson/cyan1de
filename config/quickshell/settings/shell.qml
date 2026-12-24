@@ -5195,7 +5195,7 @@ ShellRoot {
                     ColumnLayout {
                         Layout.preferredWidth: 190
                         Layout.fillHeight: true
-                        spacing: 4
+                        spacing: 3
 
                         Item {
                             id: navList
@@ -5236,7 +5236,7 @@ ShellRoot {
 
                                     NavItem {
                                         width: navColumn.width
-                                        height: Theme.m3Expressive ? 40 : 36
+                                        height: 36
                                         icon: modelData.icon
                                         label: modelData.title
                                         shapeOffset: index
@@ -5257,7 +5257,7 @@ ShellRoot {
 
                         Text {
                             Layout.fillWidth: true
-                            Layout.topMargin: 6
+                            Layout.topMargin: 4
                             text: "cyan1de\npowered by Quickshell + Hyprland"
                             font.family: Theme.mono
                             font.pixelSize: 9

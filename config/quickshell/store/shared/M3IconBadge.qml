@@ -19,7 +19,7 @@ Item {
     property color iconColor: "#ffffff"
     property int iconSize: 18
     property string fontFamily: "sans-serif"
-    property string iconFont: "sans-serif"
+    property string iconFont: ""
     property real glyphScale: 1
 
     implicitWidth: 36
@@ -47,7 +47,8 @@ Item {
     Text {
         anchors.centerIn: parent
         text: root.glyph
-        font.family: root.fontFamily
+        font.family: root.iconFont.length > 0
+            ? root.iconFont : root.fontFamily
         font.pixelSize: root.iconSize
         color: root.iconColor
         scale: root.glyphScale
