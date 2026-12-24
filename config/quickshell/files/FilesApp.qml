@@ -9,6 +9,7 @@ Item {
     id: files
     objectName: "app"
     focus: true
+    signal closeRequested()
     readonly property string title: "cyan1de Files — " + placeName
     readonly property string placeName: mode === "trash" ? "Trash" : (mode === "recent" ? "Recent" : (mode === "starred" ? "Starred"
                                         : (mode === "search" ? "Search" : (cur === Theme.home ? "Home" : (cur === "/" ? "Computer" : cur.replace(/^.*\//, ""))))))
@@ -264,7 +265,16 @@ Item {
     // ---------------------------------------------------------------- doing things
     function openE(e, newWin) {
         if (!e) return
-        if (e.dir) { if (mode === "trash") return; go(e.path); return }
+        if (e.dir) {
+            if (mode === "trash") return
+            SoundFX.enter()
+            go(e.path)
+            return
+        }
+        if (Theme.kind(e.name) === "archive") {
+            extractE(e)
+            return
+        }
         viewer.show(e)
     }
     function openExternally(e) {
@@ -274,9 +284,9 @@ Item {
         const l = selected()
         if (l.length === 0) return
         const dirs = l.filter(function(e) { return e.dir })
-        if (dirs.length === l.length) { go(dirs[0].path); return }
+        if (dirs.length === l.length) { openE(dirs[0]); return }
         const first = l.filter(function(e) { return !e.dir })[0]
-        if (first) viewer.show(first)
+        if (first) openE(first)
     }
     property var thumbAsked: ({})
     function requestThumb(path) {
@@ -381,6 +391,7 @@ Item {
                  onOk: function(v) { files.busy("Compressing …"); Sys.run(["compress", files.cur.replace(/\/$/, "") + "/" + v.trim()].concat(l.map(function(e) { return e.path })), function(r) { if (files.done(r)) files.pendingSelect = r.path }) } })
     }
     function extractE(e) {
+        SoundFX.apply()
         busy("Extracting …")
         Sys.run(["extract", e.path], function(r) { if (files.done(r)) files.pendingSelect = r.path })
     }
@@ -460,7 +471,7 @@ Item {
             { icon: "open_in_new", text: one && e.dir ? "Open" : "Open", key: "Enter", act: openSel },
             one && !e.dir ? { icon: "apps", text: "Open with …", act: function() { files.openWith(e) } } : null,
             one && !e.dir ? { icon: "open_in_new", text: "Open externally", act: function() { files.openExternally(e) } } : null,
-            one && !e.dir ? { icon: "visibility", text: "View", key: "Space", act: function() { viewer.show(e) } } : null,
+            one && !e.dir && k !== "archive" ? { icon: "visibility", text: "View", key: "Space", act: function() { viewer.show(e) } } : null,
             { sep: true },
             { icon: "content_cut", text: "Cut", key: "Ctrl+X", act: function() { files.clip("cut") } },
             { icon: "content_copy", text: "Copy", key: "Ctrl+C", act: function() { files.clip("copy") } },
@@ -538,7 +549,7 @@ Item {
         else if (k.key === Qt.Key_Home) { move(-count); k.accepted = true }
         else if (k.key === Qt.Key_End) { move(count); k.accepted = true }
         else if (k.key === Qt.Key_Return || k.key === Qt.Key_Enter) { openSel(); k.accepted = true }
-        else if (k.key === Qt.Key_Space && selN === 1) { viewer.show(focusE); k.accepted = true }
+        else if (k.key === Qt.Key_Space && selN === 1) { openE(focusE); k.accepted = true }
         else if (k.key === Qt.Key_Delete) { if (shift) deleteSel(); else trashSel(); k.accepted = true }
         else if (k.key === Qt.Key_F2) { renameSel(); k.accepted = true }
         else if (k.key === Qt.Key_Menu || (shift && k.key === Qt.Key_F10)) { keyMenu(); k.accepted = true }
@@ -550,14 +561,14 @@ Item {
         else if (ctrl && k.key === Qt.Key_V) { paste(); k.accepted = true }
         else if (ctrl && k.key === Qt.Key_H) { hidden = !hidden; k.accepted = true }
         else if (ctrl && k.key === Qt.Key_L) { bar.editPath(); k.accepted = true }
-        else if (ctrl && k.key === Qt.Key_F) { bar.openSearch(""); k.accepted = true }
+        else if (ctrl && k.key === Qt.Key_F) { SoundFX.tab(); bar.openSearch(""); k.accepted = true }
         else if (ctrl && shift && k.key === Qt.Key_N) { newFolder(); k.accepted = true }
         else if (ctrl && k.key === Qt.Key_N) { Sys.app("files", [cur]); k.accepted = true }
         else if (ctrl && k.key === Qt.Key_1) { view = "grid"; k.accepted = true }
         else if (ctrl && k.key === Qt.Key_2) { view = "list"; k.accepted = true }
         else if (ctrl && (k.key === Qt.Key_Plus || k.key === Qt.Key_Equal)) { zoom = Math.min(220, zoom + 16); k.accepted = true }
         else if (ctrl && k.key === Qt.Key_Minus) { zoom = Math.max(72, zoom - 16); k.accepted = true }
-        else if (!ctrl && !alt && k.text !== "" && k.text.charCodeAt(0) > 32) { bar.openSearch(k.text); k.accepted = true }
+        else if (!ctrl && !alt && k.text !== "" && k.text.charCodeAt(0) > 32) { SoundFX.key(); bar.openSearch(k.text); k.accepted = true }
     }
 
     // ---------------------------------------------------------------- the window

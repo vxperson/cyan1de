@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // A segmented button: `options` [{key, icon, text}], `value` the key that is on.
 Rectangle {
@@ -37,7 +38,8 @@ Rectangle {
                     T { visible: !!modelData.text; text: modelData.text || ""; role: "label"
                         color: on ? Theme.inkSecondaryC : Theme.inkVar; anchors.verticalCenter: parent.verticalCenter }
                 }
-                MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: s.picked(modelData.key) }
+                MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: { SoundFX.radio(); s.picked(modelData.key) } }
             }
         }
     }

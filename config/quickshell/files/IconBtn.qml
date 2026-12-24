@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // A round icon button. `kind`: standard (no fill), tonal, filled, outlined. `toggled` fills a standard one.
 Rectangle {
@@ -9,9 +10,24 @@ Rectangle {
     property bool toggled: false
     property bool enabledBtn: true
     property real iconSize: 22
+    property string sound: "button"
     property color ink: kind === "filled" ? Theme.inkPrimary : (kind === "tonal" || toggled ? Theme.inkSecondaryC : Theme.inkVar)
     signal clicked(var mouse)
     signal rightClicked(var mouse)
+    function playSound() {
+        switch (b.sound) {
+        case "none": break
+        case "tab": SoundFX.tab(); break
+        case "radio": SoundFX.radio(); break
+        case "enter": SoundFX.enter(); break
+        case "apply": SoundFX.apply(); break
+        case "backspace": SoundFX.backspace(); break
+        case "key": SoundFX.key(); break
+        case "toggleOn": SoundFX.toggle(true); break
+        case "toggleOff": SoundFX.toggle(false); break
+        default: SoundFX.button()
+        }
+    }
     implicitWidth: 36
     implicitHeight: 36
     radius: Theme.sq ? 0 : (ma.pressed ? Math.min(width, height) * 0.32 : Math.min(width, height) / 2)
@@ -31,7 +47,11 @@ Rectangle {
         enabled: b.enabledBtn
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: function(m) { Ui.untip(b); if (m.button === Qt.RightButton) b.rightClicked(m); else b.clicked(m) }
+        onClicked: function(m) {
+            Ui.untip(b)
+            if (m.button === Qt.RightButton) b.rightClicked(m)
+            else { if (m.button === Qt.LeftButton) b.playSound(); b.clicked(m) }
+        }
         onContainsMouseChanged: if (b.tip !== "") { if (containsMouse) Ui.tip(b, b.tip); else Ui.untip(b) }
     }
 }

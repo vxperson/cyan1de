@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Files: one file in the grid.
 Item {
@@ -92,7 +93,7 @@ Item {
         preventStealing: true
         drag.target: ghost
         drag.threshold: 8
-        onPressed: function(m) { c.fv.press(c.index, m); if (m.button === Qt.LeftButton) tile.grabToImage(function(r) { ghost.Drag.imageSource = r.url }, Qt.size(64, 56)) }
+        onPressed: function(m) { if (m.button === Qt.LeftButton) SoundFX.button(); c.fv.press(c.index, m); if (m.button === Qt.LeftButton) tile.grabToImage(function(r) { ghost.Drag.imageSource = r.url }, Qt.size(64, 56)) }
         onReleased: function(m) { c.fv.release(c.index, m, drag.active) }
         onClicked: function(m) {
             if (m.button === Qt.RightButton) c.fv.menuAt(c.index, ma, m)

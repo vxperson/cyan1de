@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // One place in the drawer: a full pill when it is the one you are in. In a rail: the icon in a small pill, the name
 // under it. Folders and drives take files dropped on them.
@@ -78,7 +79,7 @@ Item {
             Ui.untip(n)
             if (m.button === Qt.RightButton) n.menu(n)
             else if (m.button === Qt.MiddleButton) { if (n.path !== "") Sys.app("files", [n.path]) }
-            else n.clicked()
+            else { SoundFX.tab(); n.clicked() }
         }
         onContainsMouseChanged: if (n.rail) { if (containsMouse) Ui.tip(n, n.text); else Ui.untip(n) }
     }

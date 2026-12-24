@@ -113,153 +113,26 @@ ShellRoot {
             anchors.fill: parent
             color: Theme.surface
 
-            // ---------------------------------------------------- window title bar
-            Rectangle {
-                id: titleBar
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: 44
-                color: Theme.surfaceLow
-                z: 10
-
-                MouseArea {
-                    id: titleDrag
-                    property real pressX: 0
-                    property real pressY: 0
-                    property bool moving: false
-                    anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton
-                    onPressed: function(m) {
-                        titleDrag.pressX = m.x;
-                        titleDrag.pressY = m.y;
-                        titleDrag.moving = false;
-                    }
-                    onPositionChanged: function(m) {
-                        if (!pressed || titleDrag.moving)
-                            return;
-                        if (Math.abs(m.x - titleDrag.pressX) + Math.abs(m.y - titleDrag.pressY) > 4) {
-                            titleDrag.moving = true;
-                            window.startSystemMove();
-                        }
-                    }
-                    onReleased: titleDrag.moving = false
-                    onDoubleClicked: window.maximized = !window.maximized
-                }
-
-                Row {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 10
-
-                    Item {
-                        width: 24
-                        height: 24
-                        anchors.verticalCenter: parent.verticalCenter
-                        FolderGlyph {
-                            anchors.centerIn: parent
-                            width: 22
-                            height: 18
-                        }
-                    }
-                    T {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: loader.item ? loader.item.title : "cyan1de Files"
-                        role: "title"
-                        font.pixelSize: 14
-                        font.weight: 550
-                        color: Theme.ink
-                    }
-                }
-
-                Row {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
-
-                    WinBtn {
-                        glyph: "window_minimize"
-                        label: "Minimize"
-                        onActivated: window.minimized = true
-                    }
-                    WinBtn {
-                        glyph: window.maximized ? "window_restore" : "window_maximize"
-                        label: window.maximized ? "Restore" : "Maximize"
-                        onActivated: window.maximized = !window.maximized
-                    }
-                    WinBtn {
-                        glyph: "window_close"
-                        label: "Close"
-                        danger: true
-                        onActivated: root.close()
-                    }
-                }
-
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    height: 1
-                    color: Theme.outlineVariant
-                }
-            }
-
-            Item {
-                id: content
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: titleBar.bottom
-                anchors.bottom: parent.bottom
-
-                Loader {
-                    id: loader
-                    anchors.fill: parent
-                    asynchronous: true
-                    source: "FilesApp.qml"
-                    onLoaded: {
-                        item.start(root.startPath !== "" ? [root.startPath] : []);
-                        if (root.pendingPath !== "") {
-                            const target = root.pendingPath;
-                            root.pendingPath = "";
-                            root.goTo(target);
-                        }
-                        item.forceActiveFocus();
-                    }
-                }
-
-                Overlay {
-                    anchors.fill: parent
-                    z: 1000
-                }
-            }
-        }
-
-        component WinBtn: Rectangle {
-            id: wb
-            property string glyph: ""
-            property string label: ""
-            property bool danger: false
-            signal activated()
-            width: 32
-            height: 32
-            radius: Theme.sq ? 0 : 16
-            color: ma.containsMouse
-                ? (wb.danger ? Theme.withAlpha(Theme.error, 0.18) : Theme.surfaceHigh)
-                : "transparent"
-            Behavior on color { ColorAnimation { duration: 120 } }
-            Ic {
-                anchors.centerIn: parent
-                name: wb.glyph
-                size: 16
-                color: ma.containsMouse && wb.danger ? Theme.error : Theme.inkVar
-            }
-            MouseArea {
-                id: ma
+            Loader {
+                id: loader
                 anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: wb.activated()
+                asynchronous: true
+                source: "FilesApp.qml"
+                onLoaded: {
+                    item.closeRequested.connect(root.close);
+                    item.start(root.startPath !== "" ? [root.startPath] : []);
+                    if (root.pendingPath !== "") {
+                        const target = root.pendingPath;
+                        root.pendingPath = "";
+                        root.goTo(target);
+                    }
+                    item.forceActiveFocus();
+                }
+            }
+
+            Overlay {
+                anchors.fill: parent
+                z: 1000
             }
         }
     }

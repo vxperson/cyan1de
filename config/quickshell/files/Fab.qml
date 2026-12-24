@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // A floating action button: 56 high, the primary container; with `text` it is an extended one.
 Rectangle {
@@ -25,7 +26,8 @@ Rectangle {
         T { text: f.text; role: "label"; color: Theme.inkPrimaryC; anchors.verticalCenter: parent.verticalCenter
             opacity: f.expanded ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 160 } } }
     }
-    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: f.clicked() }
+    MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+        onClicked: { SoundFX.button(); f.clicked() } }
     scale: ma.pressed ? 0.95 : 1
     Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
 }

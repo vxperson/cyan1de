@@ -1,6 +1,6 @@
 [package]
 name = "cyanctl"
-version = "0.2.4"
+version = "0.2.5"
 edition = "2021"
 description = "Installer and manager for the cyan1de Hyprland + Quickshell desktop"
 license = "MIT"

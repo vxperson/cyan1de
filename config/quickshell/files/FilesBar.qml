@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Files: the top bar. Back, forward, up; where you are as a row of pieces you can click (a click on the empty end,
 // or Ctrl + L, lets you type a path); search; grid or list; sort; the details pane.
@@ -24,6 +25,7 @@ Item {
         fa.forceActiveFocus()
     }
     function editPath() {
+        SoundFX.tab()
         searching = false; editing = true
         pf.text = fa.mode === "folder" ? fa.cur : Theme.home
         pf.forceActiveFocus(); pf.selectAll()
@@ -105,7 +107,7 @@ Item {
                     }
                     MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                        onClicked: function(m) { if (modelData.p === "") return; if (m.button === Qt.MiddleButton) Sys.app("files", [modelData.p]); else bar.fa.go(modelData.p) } }
+                        onClicked: function(m) { if (modelData.p === "") return; if (m.button === Qt.MiddleButton) { SoundFX.button(); Sys.app("files", [modelData.p]) } else { SoundFX.tab(); bar.fa.go(modelData.p) } } }
                     DropArea { id: sda; anchors.fill: parent; enabled: modelData.p !== ""; onDropped: function(d) { bar.fa.dropInto(modelData.p, d) } }
                 }
             }
@@ -124,8 +126,13 @@ Item {
             selectByMouse: true
             clip: true
             onActiveFocusChanged: if (!activeFocus) bar.editing = false
-            Keys.onEscapePressed: { bar.editing = false; bar.fa.forceActiveFocus() }
+            Keys.onEscapePressed: { SoundFX.button(); bar.editing = false; bar.fa.forceActiveFocus() }
+            Keys.onPressed: function(e) {
+                if (e.key === Qt.Key_Backspace || e.key === Qt.Key_Delete) SoundFX.backspace()
+                else if (e.text && e.text.length > 0) SoundFX.key()
+            }
             onAccepted: {
+                SoundFX.enter()
                 let p = text.trim().replace(/^~(?=\/|$)/, Theme.home)
                 if (p.length > 1) p = p.replace(/\/+$/, "")
                 bar.editing = false
@@ -162,8 +169,9 @@ Item {
             options: [{ key: "grid", icon: "grid_view" }, { key: "list", icon: "view_list" }]
             onPicked: function(k) { bar.fa.view = k }
         }
-        IconBtn { id: sortB; icon: "sort"; tip: "Sort"; onClicked: bar.fa.sortMenu(sortB) }
+        IconBtn { id: sortB; icon: "sort"; tip: "Sort"; sound: "none"; onClicked: bar.fa.sortMenu(sortB) }
         IconBtn { icon: "info"; tip: "Details (Alt + Enter)"; toggled: bar.fa.details; onClicked: bar.fa.details = !bar.fa.details }
-        IconBtn { id: moreB; icon: "more_vert"; onClicked: Ui.menu(bar.fa.folderMenu().concat([{ sep: true }, { icon: "open_in_new", text: "New window", key: "Ctrl+N", act: function() { Sys.app("files", [bar.fa.cur]) } }]), moreB, -150, moreB.height) }
+        IconBtn { id: moreB; icon: "more_vert"; sound: "none"; onClicked: Ui.menu(bar.fa.folderMenu().concat([{ sep: true }, { icon: "open_in_new", text: "New window", key: "Ctrl+N", act: function() { Sys.app("files", [bar.fa.cur]) } }]), moreB, -150, moreB.height) }
+        IconBtn { icon: "window_close"; tip: "Close"; sound: "none"; onClicked: bar.fa.closeRequested() }
     }
 }

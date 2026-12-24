@@ -31,9 +31,11 @@ Item {
     readonly property bool playing:
         mediaPlayer.playbackState === MediaPlayer.PlayingState
 
-    function show(file) {
+    function show(file, silent) {
         if (!file || file.dir)
             return;
+        if (!silent)
+            SoundFX.enter();
         root.e = file;
         root.open = true;
         root.zoom = 1;
@@ -42,6 +44,8 @@ Item {
         root.load();
     }
     function close() {
+        if (root.open)
+            SoundFX.button();
         root.open = false;
         mediaPlayer.stop();
         mediaPlayer.source = "";
@@ -55,8 +59,9 @@ Item {
             index = (index + delta + root.fa.count) % root.fa.count;
             const entry = root.fa.at(index);
             if (entry && !entry.dir) {
+                SoundFX.tab();
                 root.fa.selectOnly(index);
-                root.show(entry);
+                root.show(entry, true);
                 return;
             }
         }
@@ -64,6 +69,7 @@ Item {
     function togglePlay() {
         if (!root.mediaKind)
             return;
+        SoundFX.toggle(!root.playing);
         if (root.playing)
             mediaPlayer.pause();
         else
@@ -342,6 +348,7 @@ Item {
                             icon: "chevron_left"
                             tip: "Previous file"
                             iconSize: 19
+                            sound: "none"
                             onClicked: root.step(-1)
                         }
                         IconBtn {
@@ -350,12 +357,14 @@ Item {
                             tip: root.playing ? "Pause" : "Play"
                             iconSize: 22
                             kind: "filled"
+                            sound: "none"
                             onClicked: root.togglePlay()
                         }
                         IconBtn {
                             icon: "chevron_right"
                             tip: "Next file"
                             iconSize: 19
+                            sound: "none"
                             onClicked: root.step(1)
                         }
                         IconBtn {
@@ -400,6 +409,7 @@ Item {
                             icon: "close"
                             tip: "Close viewer (Esc)"
                             iconSize: 18
+                            sound: "none"
                             onClicked: root.close()
                         }
                     }

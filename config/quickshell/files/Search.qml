@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // A Material 3 search bar: a full pill, a leading icon, the text, and a clear button.
 Rectangle {
@@ -26,8 +27,12 @@ Rectangle {
         selectedTextColor: Theme.ink
         clip: true
         selectByMouse: true
-        onAccepted: s.accepted()
-        Keys.onEscapePressed: s.escaped()
+        onAccepted: { SoundFX.enter(); s.accepted() }
+        Keys.onEscapePressed: { SoundFX.button(); s.escaped() }
+        Keys.onPressed: function(e) {
+            if (e.key === Qt.Key_Backspace || e.key === Qt.Key_Delete) SoundFX.backspace()
+            else if (e.text && e.text.length > 0) SoundFX.key()
+        }
         T { visible: input.text === ""; text: s.hint; color: Theme.inkVar; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter; width: parent.width }
     }
     MouseArea { anchors.fill: parent; z: -1; cursorShape: Qt.IBeamCursor; onClicked: input.forceActiveFocus() }

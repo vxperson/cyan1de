@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Everything that floats over an app: the menus, the dialogs, the snackbar and the tooltips. One per window; it puts
 // itself into Ui.host, so any part reaches it with Ui.menu(...), Ui.ask(...), Ui.snack(...), Ui.tip(...).
@@ -34,6 +35,7 @@ Item {
         menu.cur = -1
         menu.open = true
         menu.forceActiveFocus()
+        SoundFX.topbarPopupOpen()
     }
     function closeMenu() { if (menu.open) { menu.open = false; giveBack() } }
     MouseArea {
@@ -120,6 +122,7 @@ Item {
     }
     function run(it) {
         if (!it || it.sep || it.enabled === false) return
+        SoundFX.button()
         closeMenu()
         if (typeof it.act === "function") Qt.callLater(it.act)
     }
@@ -132,6 +135,7 @@ Item {
         field.text = o.field !== undefined ? String(o.field) : ""
         keep()
         dlg.open = true
+        SoundFX.topbarPopupOpen()
         if (o.field !== undefined) {
             field.forceActiveFocus()
             const s = o.select || [0, field.text.length]
@@ -168,8 +172,8 @@ Item {
         scale: open ? 1 : 0.92
         Behavior on opacity { NumberAnimation { duration: Theme.d(180) } }
         Behavior on scale { NumberAnimation { duration: Theme.d(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emph } }
-        Keys.onEscapePressed: ov.answer(false)
-        Keys.onReturnPressed: ov.answer(true)
+        Keys.onEscapePressed: { SoundFX.button(); ov.answer(false) }
+        Keys.onReturnPressed: { SoundFX.enter(); ov.answer(true) }
         MouseArea { anchors.fill: parent }
         Column {
             id: dc
@@ -197,8 +201,12 @@ Item {
                     selectedTextColor: Theme.ink
                     selectByMouse: true
                     clip: true
-                    Keys.onEscapePressed: ov.answer(false)
-                    onAccepted: ov.answer(true)
+                    Keys.onEscapePressed: { SoundFX.button(); ov.answer(false) }
+                    Keys.onPressed: function(e) {
+                        if (e.key === Qt.Key_Backspace || e.key === Qt.Key_Delete) SoundFX.backspace()
+                        else if (e.text && e.text.length > 0) SoundFX.key()
+                    }
+                    onAccepted: { SoundFX.enter(); ov.answer(true) }
                 }
             }
             Row {
@@ -241,7 +249,7 @@ Item {
             T { text: ov.snackText; color: Theme.dark ? "#303034" : "#e3e2e6"; width: Math.min(implicitWidth, ov.width - 180); anchors.verticalCenter: parent.verticalCenter }
             T { visible: ov.snackAct !== ""; text: ov.snackAct; role: "label"; color: Theme.mix(Theme.primary, "#000000", Theme.dark ? 0.45 : 0); anchors.verticalCenter: parent.verticalCenter
                 MouseArea { anchors.fill: parent; anchors.margins: -10; cursorShape: Qt.PointingHandCursor
-                    onClicked: { sb.open = false; if (typeof ov.snackFn === "function") ov.snackFn() } } }
+                    onClicked: { SoundFX.button(); sb.open = false; if (typeof ov.snackFn === "function") ov.snackFn() } } }
         }
         Rectangle {
             visible: ov.prog > -2
