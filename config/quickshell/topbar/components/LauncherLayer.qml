@@ -326,6 +326,19 @@ Item {
         }
     }
 
+    function resolveIconPath(name) {
+        const raw = String(name || "");
+        if (raw.indexOf("cyan1de-") === 0) {
+            // Resolve bundled cyan1de icons directly so a long-running topbar
+            // does not keep a stale icon-theme lookup after an update.
+            const path = root.home
+                + "/.local/share/icons/hicolor/256x256/apps/" + raw + ".png";
+            return "file://" + path.split("/").map(encodeURIComponent).join("/");
+        }
+        return Quickshell.iconPath(raw, "application-x-executable")
+            || root.iconFallback;
+    }
+
     function resolveIconChunk() {
         const queue = root.iconQueue || [];
         if (queue.length === 0) {
@@ -337,8 +350,7 @@ Item {
         let budget = 8;
         while (budget-- > 0 && next.length > 0) {
             const name = next.shift();
-            cache[name] = Quickshell.iconPath(name,
-                "application-x-executable") || root.iconFallback;
+            cache[name] = root.resolveIconPath(name);
         }
         root.iconCache = cache;
         root.iconQueue = next;

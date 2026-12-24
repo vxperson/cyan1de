@@ -15,14 +15,19 @@ Item {
 
     readonly property string resolved: {
         let p = "";
-        if (root.icon !== "")
-            p = Quickshell.iconPath(root.icon, "");
-        if (p === "" && root.icon !== "")
-            p = Quickshell.env("HOME") + "/.local/share/icons/hicolor/256x256/apps/"
-                + root.icon + ".png";
+        if (root.icon !== "") {
+            if (root.icon.indexOf("cyan1de-") === 0) {
+                p = Quickshell.env("HOME")
+                    + "/.local/share/icons/hicolor/256x256/apps/"
+                    + root.icon + ".png";
+            } else {
+                p = Quickshell.iconPath(root.icon, "");
+            }
+        }
         if (p === "")
             return "";
-        return p.indexOf("://") >= 0 ? p : "file://" + p;
+        return p.indexOf("://") >= 0 ? p
+            : "file://" + p.split("/").map(encodeURIComponent).join("/");
     }
 
     Rectangle {
