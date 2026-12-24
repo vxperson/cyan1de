@@ -34,9 +34,9 @@ The shipped defaults use JetBrainsMono Nerd Font, a dark surface palette, and a 
 
 ## Requirements
 
-This is designed for **Arch Linux** or a derivative because `install.sh` installs packages with `pacman`.
+cyan1de targets **Arch Linux** or a derivative because `cyanctl` installs packages with `pacman` and updates itself from an Arch package. It uses `sudo` for privileged operations, `systemctl` for optional service setup, and `xdg-mime` (from `xdg-utils`) for default applications.
 
-The installer handles packages such as:
+`cyanctl install` handles packages such as:
 
 - `hyprland`, `quickshell`, `alacritty`
 - `nautilus`, `firefox`, `gnome-text-editor`, `loupe`, `papers`
@@ -53,27 +53,59 @@ The installer handles packages such as:
 - `flatpak`, `base-devel`, `git` for the package store
 - `fontconfig` (`fc-list`, `fc-cache`, `fc-scan`) and `python` for the Font Switcher and Google Sans provisioning
 
-You can decline package installation and install them yourself.
+You can decline package installation with `--no-packages` (or answer `n` to the prompt) and install them yourself.
 
 ---
 
 ## Installation
 
-Simply run these commands in your terminal:
+`cyanctl` is the installer and manager for cyan1de. The Arch package installs one binary, `/usr/bin/cyanctl`, with the configuration embedded; installing or repairing the dotfiles does not need a git checkout.
+
+### Install from a release package
+
+Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from the [GitHub releases](https://github.com/vxperson/cyan1de/releases), then run:
+
+```bash
+cd ~/Downloads
+sha256sum -c cyanctl-0.1.0-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-0.1.0-1-x86_64.pkg.tar.zst
+cyanctl install
+```
+
+`cyanctl install` asks whether to install the required packages with `pacman` (use `--packages` or `--no-packages` to choose non-interactively). It:
+
+1. Optionally installs the required packages, sets default apps only when their desktop files are present, and best-effort enables `fprintd.service`, `bluetooth.service`, `power-profiles-daemon.service`, and `NetworkManager.service`, plus the PipeWire user units.
+2. Backs up existing `~/.config/hypr` and `~/.config/quickshell` directories with a timestamp (`.bak.YYYYMMDDHHMMSS`).
+3. Copies the embedded `hypr`, `quickshell`, and `cyan1de-store.desktop` files into `~/.config/hypr`, `~/.config/quickshell`, and `~/.local/share/applications`.
+4. Makes all shipped Quickshell helper scripts executable.
+
+After installation, reload Hyprland or log out and back in.
+
+### Build from source
 
 ```bash
 git clone https://github.com/vxperson/cyan1de
 cd cyan1de
-chmod +x install.sh
-./install.sh
+makepkg -si
+cyanctl install
 ```
 
-The installer:
+`makepkg` builds the `cyanctl` package from tag `v<version>` of this repository; the binary embeds the `config/` tree, so the checkout is not needed after installation.
 
-1. Backs up existing `~/.config/hypr` and `~/.config/quickshell` directories with a timestamp.
-2. Optionally installs the required packages with `pacman`.
-3. Sets default apps only when their desktop files are present.
-4. Best-effort enables `fprintd.service`, `bluetooth.service`, `power-profiles-daemon.service`, and `NetworkManager.service`, plus the PipeWire user units.
+### Managing cyan1de
+
+| Command | What it does |
+| --- | --- |
+| `cyanctl install [--packages\|--no-packages] [--yes]` | Install the dotfiles, backing up existing config directories. Prompts before installing packages unless a flag is given. |
+| `cyanctl update [--check] [--force] [--no-config]` | Fetch the latest GitHub release, download its `.pkg.tar.zst` asset, verify a published checksum, install it with `pacman -U`, then refresh the installed dotfiles without touching user settings. `--check` only reports. |
+| `cyanctl repair [--dry-run]` | Verify the installation and restore missing or changed program files while preserving user settings (`settings.json`, Hyprland files, `game-presence.conf`). |
+| `cyanctl backup [FILE] [--force]` | Save all cyan1de settings to a `.cyanset` file (defaults to `cyan1de-<timestamp>.cyanset` in the current directory). |
+| `cyanctl import FILE` | Restore all cyan1de settings from a `.cyanset` backup. `restore` is an alias for `import`. |
+| `cyanctl remove [--packages\|--no-packages] [--yes] [--dry-run]` | Remove the installed dotfiles. Optionally also removes the cyan1de packages with `pacman -Rns` after a prompt. |
+
+`cyanctl backup` captures the Quickshell settings, themes, store and Discord game-presence settings, calendar/timetable events, emoji data, notification/welcome/state files, the whole `~/.config/hypr` tree, Alacritty and Qt6CT configs, the custom GTK themes, Fontconfig/GTK settings, and the cyan1de-managed Firefox profile files. Each file is checksummed inside the `.cyanset` archive and paths are validated on import.
+
+`cyanctl update` requires a published GitHub release with a `*.pkg.tar.zst` asset. Use `--check` to compare versions without installing anything.
 
 ### New features
 
@@ -83,18 +115,12 @@ The installer:
 - Screen recording: `Super + Alt + R` starts and stops an MP4 recording. Desktop sound and the real microphone are mixed from separate, independently adjustable capture channels; without audio support it falls back to video only.
 - Replay clips: a rolling buffer runs in the background; `Super + Alt + V` saves the last minute to an MP4 clip, and `Super + Alt + B` toggles the buffer on or off. The action section has a small status cluster before Bluetooth with the gray replay pill, the red recording chip, and a coffee icon while the idle inhibitor is active.
 - Screen Capturing settings: control recording and clip folders, display, resolution, frame rate, quality, separate desktop/microphone levels and mutes, clip length, screenshot behavior, and optional app-name subfolders in one page.
-5. Copies `config/hypr` and `config/quickshell` into `~/.config`.
-6. Makes all shipped Quickshell helper scripts executable.
-
-After installation, reload Hyprland or log out and back in.
-
-To remove the installed config directories later, run `./install.sh` and choose **Remove**. This does not uninstall packages.
 
 ---
 
 ## Default applications
 
-The installer sets these defaults when available:
+`cyanctl install` sets these defaults when package installation is enabled and the desktop files are present:
 
 | Type | Application |
 | --- | --- |
@@ -375,9 +401,14 @@ Screenshots are captured natively in Quickshell with `ScreencopyView` and open i
 
 ```text
 cyan1de/
-├── install.sh
+├── PKGBUILD
 ├── README.md
+├── cli/
+│   ├── Cargo.toml
+│   ├── build.rs
+│   └── src/
 ├── demopics/
+├── demosite/
 └── config/
     ├── applications/
     │   └── cyan1de-store.desktop
@@ -417,7 +448,7 @@ The package store lives in `config/quickshell/store/`: `shell.qml` and its QML c
 - Use a Wayland session with Hyprland.
 - JetBrainsMono Nerd Font and Noto Emoji are expected; without them, glyphs may fall back.
 - Quickshell panels are intentionally opaque. The available blur options are **Hyprland blur** and **Alacritty blur** in Settings.
-- If a panel looks wrong after upgrading, remove the old `~/.config/quickshell` and `~/.config/hypr` directories and reinstall; the installer backs them up first.
+- If a panel looks wrong after upgrading, run `cyanctl repair` (or `cyanctl install`, which backs up old `~/.config/quickshell` and `~/.config/hypr` directories first).
 - Popup content uses a shared fixed size; the calendar has its own fixed height to keep month switching stable.
 - Discord Rich Presence uses `~/.config/quickshell/discord/game-presence.conf`; set `enabled=false` to turn it off, disable `use_discord_game_ids` to always use the fallback app, or replace `client_id` with your own Discord application. Recognized games use Discord's official name and icon via its cached detectable-game list.
 - Demo screenshots live in `demopics/`.

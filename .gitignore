@@ -1,2 +1,8 @@
 __pycache__/
 *.pyc
+/cli/target/
+/dist/
+/pkg/
+/src/
+*.pkg.tar.zst
+*.pkg.tar.zst.sha256

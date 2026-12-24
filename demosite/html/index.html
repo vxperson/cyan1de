@@ -219,23 +219,25 @@
                 <p class="kicker"> setup </p>
                 <h2> Get cyan1de </h2>
                 <p class="lead">
-                    Made for Arch-based systems. The installer backs up what you had, offers to install the packages
-                    you need, then hands you a complete config.
+                    Made for Arch-based systems. <code>cyanctl</code> ships as a single Arch package with the
+                    configuration embedded. It backs up what you had, offers to install the packages you need,
+                    and keeps your settings when updating or repairing.
                 </p>
 
                 <div class="install-card">
                     <div class="install-title"> terminal </div>
-<pre><code>git clone https://github.com/lnxperson/cyan1de
-cd cyan1de
-chmod +x install.sh
-./install.sh</code></pre>
+<pre><code># download cyanctl-*.pkg.tar.zst from the latest GitHub release
+sha256sum -c cyanctl-*.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-*.pkg.tar.zst
+cyanctl install</code></pre>
                 </div>
 
                 <ul class="check-list">
+                    <li> One <code>cyanctl</code> package with the Hyprland and Quickshell configuration embedded </li>
                     <li> Timestamped backups of existing <code>~/.config/hypr</code> and <code>~/.config/quickshell</code> </li>
-                    <li> Optional <code>pacman</code> package installation, with defaults set only when apps are present </li>
-                    <li> Best-effort setup for Bluetooth, NetworkManager, power profiles, fingerprint, and PipeWire services </li>
-                    <li> Reload Hyprland or log out and back in when the installer finishes </li>
+                    <li> <code>cyanctl update</code> installs the latest GitHub release; <code>cyanctl repair</code> restores program files without touching your settings </li>
+                    <li> <code>cyanctl backup</code> and <code>cyanctl import</code> save and restore all settings with <code>.cyanset</code> files </li>
+                    <li> <code>cyanctl remove</code> removes the dotfiles and optionally the cyan1de packages </li>
                 </ul>
 
                 <p class="install-link">
