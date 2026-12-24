@@ -165,12 +165,12 @@ Item {
 
                 Keys.onReturnPressed: {
                     event.accepted = true;
-                    SoundFX.button();
+                    SoundFX.enter();
                     root.close();
                 }
                 Keys.onEnterPressed: {
                     event.accepted = true;
-                    SoundFX.button();
+                    SoundFX.enter();
                     root.close();
                 }
                 Keys.onSpacePressed: {

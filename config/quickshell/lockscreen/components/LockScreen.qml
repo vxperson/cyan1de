@@ -47,6 +47,7 @@ Item {
 
     Component.onCompleted: {
         opacity = 1;
+        SoundFX.lock();
         revealTimer.start();
         input.forceActiveFocus();
     }
@@ -56,6 +57,7 @@ Item {
             return;
 
         unlocking = true;
+        SoundFX.unlock();
         message = "Unlocking…";
         messageError = false;
         fpProc.running = false;
@@ -324,7 +326,7 @@ Item {
                 clip: true
 
                 onAccepted: {
-                    SoundFX.button();
+                    SoundFX.enter();
                     root.submitPassword();
                 }
                 Keys.onEscapePressed: {

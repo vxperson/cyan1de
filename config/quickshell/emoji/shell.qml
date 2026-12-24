@@ -1037,6 +1037,7 @@ ShellRoot {
         root.closing = false;
         closeTimer.stop();
         root.shown = true;
+        SoundFX.openCloseApplet();
         // Keep the card hidden until one clean backdrop frame is captured.
         if (Theme.glassEnabled && !root.glassCaptured) {
             root.beginGlass();
@@ -1103,6 +1104,7 @@ ShellRoot {
         root.glassCaptured = false;
         root.reveal = 0;
         focusTimer.stop();
+        SoundFX.openCloseApplet();
         closeTimer.restart();
     }
 
@@ -1373,10 +1375,7 @@ ShellRoot {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: {
-                SoundFX.button();
-                root.close();
-            }
+            onClicked: root.close()
         }
 
         Rectangle {
@@ -1444,8 +1443,8 @@ ShellRoot {
 
             Keys.onPressed: function (event) {
                 if (event.key === Qt.Key_Escape) {
-                    SoundFX.button();
                     if (root.query !== "") {
+                        SoundFX.button();
                         field.text = "";
                         root.query = "";
                         root.selected = 0;
@@ -1507,14 +1506,14 @@ ShellRoot {
                         }
                         onAccepted: {
                             if (root.results.length > 0) {
-                                SoundFX.button();
+                                SoundFX.enter();
                                 root.insert(root.results[root.selected]);
                             }
                         }
                         Keys.onEscapePressed: function (event) {
                             event.accepted = true;
-                            SoundFX.button();
                             if (root.query !== "") {
+                                SoundFX.button();
                                 text = "";
                                 root.query = "";
                             } else {
@@ -1596,7 +1595,7 @@ ShellRoot {
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
-                            SoundFX.button();
+                            SoundFX.enter();
                             root.clearClipboard();
                         }
                         Keys.onSpacePressed: {
@@ -1606,8 +1605,8 @@ ShellRoot {
                         }
                         Keys.onEscapePressed: function (event) {
                             event.accepted = true;
-                            SoundFX.button();
                             if (root.query !== "") {
+                                SoundFX.button();
                                 field.text = "";
                                 root.query = "";
                             } else {
@@ -1740,7 +1739,6 @@ ShellRoot {
                                             field.forceActiveFocus();
                                             event.accepted = true;
                                         } else if (event.key === Qt.Key_Escape) {
-                                            SoundFX.button();
                                             root.close();
                                             event.accepted = true;
                                         }
@@ -1909,13 +1907,13 @@ ShellRoot {
                                     || event.key === Qt.Key_Enter
                                     || event.key === Qt.Key_Space) {
                                 if (root.results.length > 0) {
-                                    SoundFX.button();
+                                    SoundFX.enter();
                                     root.insert(root.results[root.selected]);
                                 }
                                 event.accepted = true;
                             } else if (event.key === Qt.Key_Escape) {
-                                SoundFX.button();
                                 if (root.query !== "") {
+                                    SoundFX.button();
                                     field.text = "";
                                     root.query = "";
                                     root.focusFilterOrSelf();

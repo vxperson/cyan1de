@@ -183,6 +183,7 @@ Item {
         }
         root.closing = false;
         root.shown = true;
+        SoundFX.openCloseApplet();
         // Never scan the desktop database or icon theme on the hot path:
         // if the cache is not ready yet it warms just after this frame; stale
         // caches refresh in the background without delaying the open.
@@ -235,7 +236,7 @@ Item {
         root.animateReveal(1);
     }
 
-    function close() {
+    function close(quiet) {
         if (!root.shown || root.closing)
             return;
         root.closing = true;
@@ -244,6 +245,8 @@ Item {
         root.glassCaptured = false;
         root.animateReveal(0);
         focusTimer.stop();
+        if (quiet !== true)
+            SoundFX.openCloseApplet();
         exitTimer.interval = Theme.m3Expressive && !Theme.motionOff
             ? Theme.m3eSpringFast : Theme.motionFast + 20;
         exitTimer.restart();
@@ -676,7 +679,6 @@ Item {
         if (!entry)
             return;
 
-        SoundFX.button();
         root.close();
 
         if (entry.isWeb) {
@@ -892,10 +894,7 @@ Item {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: {
-                SoundFX.button();
-                root.close();
-            }
+            onClicked: root.close()
         }
 
         // Liquid glass backdrop. The launcher window covers the whole output,
@@ -1014,8 +1013,8 @@ Item {
 
             Keys.onPressed: function (event) {
                 if (event.key === Qt.Key_Escape) {
-                    SoundFX.button();
                     if (field.text.length > 0 || root.query.length > 0) {
+                        SoundFX.button();
                         field.text = "";
                         root.query = "";
                         root.selected = 0;
@@ -1093,8 +1092,8 @@ Item {
                         onAccepted: root.launchCurrent()
 
                         Keys.onEscapePressed: function (event) {
-                            SoundFX.button();
                             if (field.text.length > 0 || root.query.length > 0) {
+                                SoundFX.button();
                                 field.text = "";
                                 root.query = "";
                                 root.selected = 0;
@@ -1136,16 +1135,18 @@ Item {
 
                     LauncherToolButton {
                         icon: "󰏗"
+                        silent: true
                         onClicked: {
-                            root.close();
+                            root.close(true);
                             Quickshell.execDetached([root.home + "/.config/quickshell/store/toggle.sh"]);
                         }
                     }
 
                     LauncherToolButton {
                         icon: "󰒓"
+                        silent: true
                         onClicked: {
-                            root.close();
+                            root.close(true);
                             Quickshell.execDetached([root.home + "/.config/quickshell/settings/toggle.sh"]);
                         }
                     }

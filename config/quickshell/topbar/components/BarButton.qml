@@ -8,6 +8,8 @@ Item {
     property string badgeText: ""
     property string label: ""
     property bool active: false
+    // Set when the owning action plays its own open/close sound instead.
+    property bool silent: false
     // When the bar owns a sliding active pill, individual buttons keep their
     // fill transparent so only the gliding pill is visible.
     property bool externalActiveFill: false
@@ -672,7 +674,8 @@ Item {
             }
         }
         onClicked: {
-            SoundFX.button();
+            if (!root.silent)
+                SoundFX.button();
             root.clicked();
         }
     }

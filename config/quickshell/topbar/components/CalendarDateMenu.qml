@@ -236,7 +236,7 @@ Rectangle {
                     }
 
                     function keyboardActivate() {
-                        SoundFX.button();
+                        SoundFX.enter();
                         root.closeMenu();
                     }
 
@@ -327,7 +327,7 @@ Rectangle {
 
                         function keyboardActivate() {
                             if (root.store) {
-                                SoundFX.button();
+                                SoundFX.enter();
                                 root.store.removeMark(root.dateKey);
                             }
                         }
@@ -376,7 +376,7 @@ Rectangle {
                     clip: true
 
                     function keyboardActivate() {
-                        SoundFX.button();
+                        SoundFX.enter();
                         root.editEventRequested(root.dateKey, eventRow.ev.id);
                     }
                     function keyboardEnsureVisible() {
@@ -496,7 +496,7 @@ Rectangle {
                             }
 
                             function keyboardActivate() {
-                                SoundFX.button();
+                                SoundFX.enter();
                                 root.editEventRequested(root.dateKey, eventRow.ev.id);
                             }
 
@@ -550,7 +550,7 @@ Rectangle {
 
                             function keyboardActivate() {
                                 if (root.store) {
-                                    SoundFX.button();
+                                    SoundFX.enter();
                                     root.store.deleteEvent(eventRow.ev.id);
                                 }
                             }

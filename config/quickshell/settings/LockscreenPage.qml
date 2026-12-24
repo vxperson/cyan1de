@@ -140,6 +140,7 @@ ColumnLayout {
             icon: "󰄬"
             text: "Apply all settings"
             primary: true
+            sound: "apply"
             onClicked: root.app.applyAll()
         }
     }

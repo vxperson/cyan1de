@@ -311,7 +311,7 @@ Rectangle {
                     : (doneMouse.containsMouse ? Theme.accent : Theme.border)
 
                 function keyboardActivate() {
-                    SoundFX.button();
+                    SoundFX.enter();
                     root.closeRequested();
                 }
 
@@ -375,7 +375,7 @@ Rectangle {
                 }
 
                 function keyboardActivate() {
-                    SoundFX.button();
+                    SoundFX.enter();
                     root.closeRequested();
                 }
 
@@ -577,12 +577,12 @@ Rectangle {
                     }
                     Keys.onReturnPressed: {
                         event.accepted = true;
-                        SoundFX.button();
+                        SoundFX.enter();
                         root.submitForm();
                     }
                     Keys.onEnterPressed: {
                         event.accepted = true;
-                        SoundFX.button();
+                        SoundFX.enter();
                         root.submitForm();
                     }
                 }
@@ -638,12 +638,12 @@ Rectangle {
                         }
                         Keys.onReturnPressed: {
                             event.accepted = true;
-                            SoundFX.button();
+                            SoundFX.enter();
                             root.submitForm();
                         }
                         Keys.onEnterPressed: {
                             event.accepted = true;
-                            SoundFX.button();
+                            SoundFX.enter();
                             root.submitForm();
                         }
                     }
@@ -707,12 +707,12 @@ Rectangle {
                         }
                         Keys.onReturnPressed: {
                             event.accepted = true;
-                            SoundFX.button();
+                            SoundFX.enter();
                             root.submitForm();
                         }
                         Keys.onEnterPressed: {
                             event.accepted = true;
-                            SoundFX.button();
+                            SoundFX.enter();
                             root.submitForm();
                         }
                     }
@@ -823,12 +823,12 @@ Rectangle {
                             }
                             Keys.onReturnPressed: {
                                 event.accepted = true;
-                                SoundFX.button();
+                                SoundFX.enter();
                                 root.submitForm();
                             }
                             Keys.onEnterPressed: {
                                 event.accepted = true;
-                                SoundFX.button();
+                                SoundFX.enter();
                                 root.submitForm();
                             }
                         }
@@ -920,12 +920,12 @@ Rectangle {
                             }
                             Keys.onReturnPressed: {
                                 event.accepted = true;
-                                SoundFX.button();
+                                SoundFX.enter();
                                 root.submitForm();
                             }
                             Keys.onEnterPressed: {
                                 event.accepted = true;
-                                SoundFX.button();
+                                SoundFX.enter();
                                 root.submitForm();
                             }
                         }
@@ -1017,12 +1017,12 @@ Rectangle {
                             }
                             Keys.onReturnPressed: {
                                 event.accepted = true;
-                                SoundFX.button();
+                                SoundFX.enter();
                                 root.submitForm();
                             }
                             Keys.onEnterPressed: {
                                 event.accepted = true;
-                                SoundFX.button();
+                                SoundFX.enter();
                                 root.submitForm();
                             }
                         }
@@ -1409,7 +1409,7 @@ Rectangle {
                             clip: true
 
                             function keyboardActivate() {
-                                SoundFX.button();
+                                SoundFX.enter();
                                 root.beginEdit(entryDelegate.entry);
                             }
                             function keyboardKey(event) {
@@ -1519,7 +1519,7 @@ Rectangle {
                                     }
 
                                     function keyboardActivate() {
-                                        SoundFX.button();
+                                        SoundFX.enter();
                                         root.beginEdit(entryDelegate.entry);
                                     }
                                     function keyboardEnsureVisible() { root.ensureVisible(editSlotButton); }
@@ -1576,7 +1576,7 @@ Rectangle {
                                     }
 
                                     function keyboardActivate() {
-                                        SoundFX.button();
+                                        SoundFX.enter();
                                         root.toggleDuplicate(entryDelegate.entry);
                                     }
                                     function keyboardEnsureVisible() { root.ensureVisible(dupSlotButton); }
@@ -1634,7 +1634,7 @@ Rectangle {
                                     }
 
                                     function keyboardActivate() {
-                                        SoundFX.button();
+                                        SoundFX.enter();
                                         if (root.editingId === entryDelegate.entry.id)
                                             root.resetForm();
                                         root.store.deleteTimetableEntry(

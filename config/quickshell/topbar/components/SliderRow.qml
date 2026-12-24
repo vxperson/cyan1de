@@ -118,15 +118,17 @@ ColumnLayout {
 
         onMoved: root.moved(value)
         onPressedChanged: {
-            if (!pressed)
+            if (!pressed) {
                 root.committed(value);
+                SoundFX.sliderSnap();
+            }
         }
 
         function adjust(delta) {
             const next = Math.max(0, Math.min(1, Number(slider.value) + delta));
             if (Math.abs(next - slider.value) < 0.00001)
                 return;
-            SoundFX.key();
+            SoundFX.sliderSnap();
             slider.value = next;
             root.moved(next);
             root.committed(next);

@@ -531,14 +531,14 @@ Rectangle {
 
                 function keyboardActivate() {
                     if (clearButton.shown) {
-                        SoundFX.button();
+                        SoundFX.enter();
                         root.clearAll();
                     }
                 }
                 Keys.onReturnPressed: {
                     event.accepted = true;
                     if (clearButton.shown) {
-                        SoundFX.button();
+                        SoundFX.enter();
                         root.clearAll();
                     }
                 }
@@ -790,7 +790,7 @@ Rectangle {
 
                                 function keyboardActivate() {
                                     if (!root.clearing) {
-                                        SoundFX.button();
+                                        SoundFX.enter();
                                         root.removeEntry(entryId);
                                     }
                                 }

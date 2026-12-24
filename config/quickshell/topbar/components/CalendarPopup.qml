@@ -164,6 +164,7 @@ PopupWindow {
         if (!popup.store)
             return;
         if (popup.timetableOpen) {
+            SoundFX.button();
             popup.closeTimetableSetup();
             return;
         }
@@ -172,6 +173,7 @@ PopupWindow {
         popup.closeDateMenu();
         popup.closeUpcomingDropdown();
         popup.timetableOpen = true;
+        SoundFX.timetable();
         if (timetableSetup)
             timetableSetup.openSetup();
     }
@@ -199,6 +201,7 @@ PopupWindow {
             }
         }
         popup.timetableOpen = true;
+        SoundFX.timetable();
         if (!timetableSetup)
             return;
         if (entry) {
@@ -311,6 +314,7 @@ PopupWindow {
         if (!popup.store || !dateMenuOverlay || !dayGrid)
             return;
         popup.closeUpcomingDropdown();
+        SoundFX.calendarActionOpen();
         if (editId && String(editId).length > 0) {
             popup.openEventEditorForDate(dateKey, editId);
             return;
@@ -428,6 +432,7 @@ PopupWindow {
                 active: popup.visible
                 onActivated: function (dateKey, entryId) {
                     if (popup.timetableOpen) {
+                        SoundFX.button();
                         popup.closeTimetableSetup();
                         return;
                     }
@@ -608,10 +613,8 @@ PopupWindow {
                             property bool keyboardFocused: false
 
                             function keyboardActivate() {
-                                if (dayCell.hasDay) {
-                                    SoundFX.button();
+                                if (dayCell.hasDay)
                                     popup.openDateMenuForDate(dayCell.dateKey, "");
-                                }
                             }
 
                             function keyboardKey(event) {
@@ -777,10 +780,8 @@ PopupWindow {
                                 hoverEnabled: dayCell.hasDay
                                 cursorShape: dayCell.hasDay
                                     ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: {
-                                    SoundFX.button();
-                                    popup.openDateMenuForDate(dayCell.dateKey, "");
-                                }
+                                onClicked:
+                                    popup.openDateMenuForDate(dayCell.dateKey, "")
                             }
                         }
                     }

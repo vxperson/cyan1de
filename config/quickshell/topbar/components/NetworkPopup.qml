@@ -414,7 +414,7 @@ Item {
 
                     onActiveFocusChanged: popup.popupSurface.keyboardPassthrough = passwordField.activeFocus
                     onAccepted: {
-                        SoundFX.button();
+                        SoundFX.enter();
                         popup.connectSelected();
                     }
                     Keys.onEscapePressed: {

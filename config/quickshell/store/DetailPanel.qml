@@ -136,12 +136,12 @@ Item {
 
                 Keys.onReturnPressed: {
                     event.accepted = true;
-                    SoundFX.button();
+                    SoundFX.enter();
                     root.close();
                 }
                 Keys.onEnterPressed: {
                     event.accepted = true;
-                    SoundFX.button();
+                    SoundFX.enter();
                     root.close();
                 }
                 Keys.onSpacePressed: {
@@ -487,12 +487,12 @@ Item {
 
                     Keys.onReturnPressed: {
                         event.accepted = true;
-                        SoundFX.button();
+                        SoundFX.enter();
                         root.openUrlExternally(root.app.url);
                     }
                     Keys.onEnterPressed: {
                         event.accepted = true;
-                        SoundFX.button();
+                        SoundFX.enter();
                         root.openUrlExternally(root.app.url);
                     }
                     Keys.onSpacePressed: {

@@ -276,12 +276,12 @@ Rectangle {
             }
             Keys.onReturnPressed: {
                 event.accepted = true;
-                SoundFX.button();
+                SoundFX.enter();
                 root.submitForm();
             }
             Keys.onEnterPressed: {
                 event.accepted = true;
-                SoundFX.button();
+                SoundFX.enter();
                 root.submitForm();
             }
         }
@@ -338,12 +338,12 @@ Rectangle {
                 }
                 Keys.onReturnPressed: {
                     event.accepted = true;
-                    SoundFX.button();
+                    SoundFX.enter();
                     root.submitForm();
                 }
                 Keys.onEnterPressed: {
                     event.accepted = true;
-                    SoundFX.button();
+                    SoundFX.enter();
                     root.submitForm();
                 }
             }

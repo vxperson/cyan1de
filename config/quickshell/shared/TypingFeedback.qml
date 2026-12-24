@@ -62,6 +62,7 @@ Item {
     property var glyphItems: []
     property var ghostItems: []
     property string lastText: ""
+    property string soundText: ""
     property int pendingAnimations: 0
     property int nextGlyphId: 0
     property bool overlayActive: false
@@ -411,6 +412,12 @@ Item {
         if (!root.input)
             return;
         const newText = root.input.text || "";
+        // Programmatic text swaps fire textChanged but not textEdited; sync the
+        // edit baseline once the current edit event finishes.
+        Qt.callLater(function () {
+            if (root.input && root.soundText !== (root.input.text || ""))
+                root.soundText = root.input.text || "";
+        });
         const oldText = root.lastText;
         const len = newText.length;
 
@@ -493,7 +500,14 @@ Item {
 
         function onTextChanged() { root.onTextChanged() }
         function onTextEdited() {
-            if (root.active && root.focused && !root.composing)
+            const newText = root.input ? (root.input.text || "") : "";
+            const oldText = root.soundText;
+            root.soundText = newText;
+            if (!root.active || !root.focused || root.composing)
+                return;
+            if (newText.length < oldText.length)
+                SoundFX.backspace();
+            else
                 SoundFX.key();
         }
         function onCursorPositionChanged() {
@@ -563,6 +577,7 @@ Item {
         root.lastLength = root.input && root.input.text
             ? root.input.text.length : 0;
         root.lastText = root.input && root.input.text ? root.input.text : "";
+        root.soundText = root.input && root.input.text ? root.input.text : "";
         root.placeholderAlpha = root.lastLength === 0 ? 1 : 0;
         root.placeholderShift = root.lastLength === 0 ? 0 : -6;
         root.refreshFocus();
@@ -598,6 +613,7 @@ Item {
         root.lastLength = root.input && root.input.text
             ? root.input.text.length : 0;
         root.lastText = root.input && root.input.text ? root.input.text : "";
+        root.soundText = root.input && root.input.text ? root.input.text : "";
         root.placeholderAlpha = root.lastLength === 0 ? 1 : 0;
         root.placeholderShift = root.lastLength === 0 ? 0 : -6;
         root.refreshFocus();

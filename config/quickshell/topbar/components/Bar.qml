@@ -1315,6 +1315,7 @@ PanelWindow {
         BarButton {
             id: appMenu
             vertical: bar.vertical
+            silent: true
             icon: "󰀻"
 
             Component.onCompleted: bar.registerElement("appMenu", appMenu)
@@ -1368,6 +1369,7 @@ PanelWindow {
             id: clockBtn
             anchors.centerIn: parent
             vertical: bar.vertical
+            silent: true
             active: calendarPopup !== null && calendarPopup.visible
 
             icon: ""
@@ -1550,10 +1552,7 @@ PanelWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    SoundFX.button();
-                    bar.toggleCalendar();
-                }
+                onClicked: bar.toggleCalendar()
             }
 
             Component.onCompleted: bar.registerElement("clock", clockBtn)
@@ -1603,6 +1602,7 @@ PanelWindow {
 
         BarButton {
             id: bluetoothBtn
+            silent: true
             externalActiveFill: true
             vertical: bar.vertical
             active: bluetoothPopup.visible
@@ -1638,6 +1638,7 @@ PanelWindow {
 
         BarButton {
             id: networkBtn
+            silent: true
             externalActiveFill: true
             vertical: bar.vertical
             active: networkPopup.visible
@@ -1666,6 +1667,7 @@ PanelWindow {
 
         BarButton {
             id: volumeBtn
+            silent: true
             externalActiveFill: true
             vertical: bar.vertical
             active: volumePopup.visible
@@ -1715,6 +1717,7 @@ PanelWindow {
 
         BarButton {
             id: brightnessBtn
+            silent: true
             externalActiveFill: true
             vertical: bar.vertical
             active: brightnessPopup.visible
@@ -1753,6 +1756,7 @@ PanelWindow {
 
         BarButton {
             id: batteryBtn
+            silent: true
             externalActiveFill: true
             vertical: bar.vertical
             active: batteryPopup.visible
@@ -1813,6 +1817,7 @@ PanelWindow {
 
             BarButton {
                 id: powerBtn
+                silent: true
 
                 width: implicitWidth
                 height: implicitHeight
@@ -1843,6 +1848,7 @@ PanelWindow {
 
         BarButton {
             id: overflowBtn
+            silent: true
             externalActiveFill: true
             vertical: bar.vertical
             active: overflowPopup && overflowPopup.visible

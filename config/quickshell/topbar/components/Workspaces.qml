@@ -27,6 +27,7 @@ Item {
     property rect workspaceHighlightRect: Qt.rect(0, 0, 0, 0)
     property bool workspaceHighlightVisible: false
     property bool workspaceHighlightAnimate: false
+    property bool workspaceSoundReady: false
 
     function workspaceFor(id) {
         const list = Hyprland.workspaces.values;
@@ -78,12 +79,19 @@ Item {
         root.workspaceHighlightRect = rect;
     }
 
-    onFocusedIndexChanged: root.syncWorkspaceHighlight(true)
+    onFocusedIndexChanged: {
+        root.syncWorkspaceHighlight(true);
+        if (root.workspaceSoundReady && root.focusedIndex >= 0)
+            SoundFX.workspaceSwitch();
+    }
     onVerticalChanged: root.syncWorkspaceHighlight(false)
     onCountChanged: root.syncWorkspaceHighlight(false)
 
     Component.onCompleted: {
-        Qt.callLater(function () { root.syncWorkspaceHighlight(false) });
+        Qt.callLater(function () {
+            root.syncWorkspaceHighlight(false);
+            root.workspaceSoundReady = true;
+        });
     }
 
     // Single active-workspace marker that slides between cells.
@@ -260,11 +268,9 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                     onClicked: {
-                        SoundFX.tab();
                         Hyprland.dispatch("hl.dsp.focus({ workspace = " + button.wsId + " })");
                     }
                     onWheel: function (event) {
-                        SoundFX.tab();
                         Hyprland.dispatch(event.angleDelta.y > 0
                             ? "hl.dsp.focus({ workspace = 'e-1' })"
                             : "hl.dsp.focus({ workspace = 'e+1' })");

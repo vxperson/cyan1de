@@ -21,6 +21,8 @@ Item {
     property bool enabled: true
     property real volume: 0.8
     property real lastKeyMs: 0
+    property real lastBackspaceMs: 0
+    property real lastWorkspaceMs: 0
 
     function loadSettings() {
         let text = "";
@@ -59,70 +61,126 @@ Item {
     }
 
     SoundEffect {
-        id: buttonpressEffect
-        source: root.soundDir + "buttonpress.mp3"
+        id: genericButtonPressEffect
+        source: root.soundDir + "genericbuttonpress.wav"
         volume: root.volume
     }
 
     SoundEffect {
-        id: eventtimetableEffect
-        source: root.soundDir + "eventtimetable.mp3"
+        id: typeEffect
+        source: root.soundDir + "type.wav"
         volume: root.volume
     }
 
     SoundEffect {
-        id: keypressEffect
-        source: root.soundDir + "keypress.mp3"
+        id: backspaceEffect
+        source: root.soundDir + "backspace.wav"
         volume: root.volume
     }
 
     SoundEffect {
-        id: lowbatteryEffect
-        source: root.soundDir + "lowbattery.mp3"
+        id: tabSelectEffect
+        source: root.soundDir + "tabselect.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: toggleOnEffect
+        source: root.soundDir + "toggleon-and-enter.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: toggleOffEffect
+        source: root.soundDir + "toggleoff.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: checkUncheckEffect
+        source: root.soundDir + "checkuncheck.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: applyEffect
+        source: root.soundDir + "apply.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: calendarActionOpenEffect
+        source: root.soundDir + "calendaractionopen.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: calendarTimetableEffect
+        source: root.soundDir + "calendartimetable.wav"
         volume: root.volume
     }
 
     SoundEffect {
         id: notificationEffect
-        source: root.soundDir + "notification.mp3"
+        source: root.soundDir + "notification.wav"
         volume: root.volume
     }
 
     SoundEffect {
-        id: radiotoggleEffect
-        source: root.soundDir + "radiotoggle.mp3"
+        id: lowBatteryEffect
+        source: root.soundDir + "lowbattery.mp3"
         volume: root.volume
     }
 
     SoundEffect {
-        id: tabselectEffect
-        source: root.soundDir + "tabselect.mp3"
+        id: lockEffect
+        source: root.soundDir + "lock.wav"
         volume: root.volume
     }
 
     SoundEffect {
-        id: toggleoffEffect
-        source: root.soundDir + "toggleoff.mp3"
+        id: unlockEffect
+        source: root.soundDir + "unlock.wav"
         volume: root.volume
     }
 
     SoundEffect {
-        id: toggleonEffect
-        source: root.soundDir + "toggleon.mp3"
+        id: openCloseAppletEffect
+        source: root.soundDir + "opencloseqsapplet.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: sliderSnapEffect
+        source: root.soundDir + "slidersnap.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: workspaceSwitchEffect
+        source: root.soundDir + "workspaceswitch.wav"
         volume: root.volume
     }
 
     function effectFor(name) {
         switch (String(name)) {
-        case "buttonpress": return buttonpressEffect;
-        case "eventtimetable": return eventtimetableEffect;
-        case "keypress": return keypressEffect;
-        case "lowbattery": return lowbatteryEffect;
+        case "genericbuttonpress": return genericButtonPressEffect;
+        case "type": return typeEffect;
+        case "backspace": return backspaceEffect;
+        case "tabselect": return tabSelectEffect;
+        case "toggleon": return toggleOnEffect;
+        case "toggleoff": return toggleOffEffect;
+        case "checkuncheck": return checkUncheckEffect;
+        case "apply": return applyEffect;
+        case "calendaractionopen": return calendarActionOpenEffect;
+        case "calendartimetable": return calendarTimetableEffect;
         case "notification": return notificationEffect;
-        case "radiotoggle": return radiotoggleEffect;
-        case "tabselect": return tabselectEffect;
-        case "toggleoff": return toggleoffEffect;
-        case "toggleon": return toggleonEffect;
+        case "lowbattery": return lowBatteryEffect;
+        case "lock": return lockEffect;
+        case "unlock": return unlockEffect;
+        case "opencloseqsapplet": return openCloseAppletEffect;
+        case "slidersnap": return sliderSnapEffect;
+        case "workspaceswitch": return workspaceSwitchEffect;
         }
         return null;
     }
@@ -144,7 +202,7 @@ Item {
     }
 
     function button() {
-        root.play("buttonpress");
+        root.play("genericbuttonpress");
     }
 
     function key() {
@@ -152,7 +210,20 @@ Item {
         if (root.lastKeyMs > 0 && now - root.lastKeyMs < 22)
             return;
         root.lastKeyMs = now;
-        root.play("keypress");
+        root.play("type");
+    }
+
+    function backspace() {
+        const now = Date.now();
+        if (root.lastBackspaceMs > 0 && now - root.lastBackspaceMs < 22)
+            return;
+        root.lastBackspaceMs = now;
+        root.play("backspace");
+    }
+
+    // Enter/Return confirmation shares the toggle-on clip.
+    function enter() {
+        root.play("toggleon");
     }
 
     function tab() {
@@ -164,19 +235,55 @@ Item {
     }
 
     function radio() {
-        root.play("radiotoggle");
+        root.play("checkuncheck");
+    }
+
+    function apply() {
+        root.play("apply");
+    }
+
+    function calendarActionOpen() {
+        root.play("calendaractionopen");
+    }
+
+    function timetable() {
+        root.play("calendartimetable");
+    }
+
+    function lock() {
+        root.play("lock");
+    }
+
+    function unlock() {
+        root.play("unlock");
+    }
+
+    function openCloseApplet() {
+        root.play("opencloseqsapplet");
+    }
+
+    function sliderSnap() {
+        root.play("slidersnap");
+    }
+
+    function workspaceSwitch() {
+        const now = Date.now();
+        if (root.lastWorkspaceMs > 0 && now - root.lastWorkspaceMs < 60)
+            return;
+        root.lastWorkspaceMs = now;
+        root.play("workspaceswitch");
     }
 
     // Notification sounds are chosen by app/source:
-    // Battery low warnings get lowbattery, calendar events/timetable reminders
-    // get eventtimetable, everything else gets the generic notification chime.
+    // Battery low warnings get lowbattery, calendar/timetable events get
+    // calendartimetable, everything else gets the generic notification chime.
     function notify(appName, summary) {
         const app = String(appName || "").toLowerCase();
         const text = String(summary || "").toLowerCase();
         if (app.indexOf("battery") !== -1 || text.indexOf("low battery") !== -1)
             root.play("lowbattery");
-        else if (app.indexOf("calendar") !== -1)
-            root.play("eventtimetable");
+        else if (app.indexOf("calendar") !== -1 || app.indexOf("timetable") !== -1)
+            root.play("calendartimetable");
         else
             root.play("notification");
     }

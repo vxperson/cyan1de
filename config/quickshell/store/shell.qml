@@ -902,6 +902,7 @@ ShellRoot {
         if (root.apps.length === 0)
             root.loadPopular(false);
         root.loadInstalled(false);
+        SoundFX.openCloseApplet();
         focusTimer.restart();
     }
 
@@ -914,6 +915,7 @@ ShellRoot {
         root.passwordOpen = false;
         root.confirmOpen = false;
         root.passwordText = "";
+        SoundFX.openCloseApplet();
         exitTimer.restart();
     }
 
@@ -938,25 +940,29 @@ ShellRoot {
     }
 
     function handleEscape() {
-        SoundFX.button();
         if (root.passwordOpen) {
+            SoundFX.button();
             root.passwordOpen = false;
             root.pendingAction = null;
             return;
         }
         if (root.confirmOpen) {
+            SoundFX.button();
             root.confirmOpen = false;
             return;
         }
         if (root.detailOpen) {
+            SoundFX.button();
             root.closeDetail();
             return;
         }
         if (root.consoleOpen) {
+            SoundFX.button();
             root.consoleOpen = false;
             return;
         }
         if (root.query.length > 0) {
+            SoundFX.button();
             field.text = "";
             root.query = "";
             root.focusSearch();
@@ -1169,10 +1175,7 @@ ShellRoot {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: {
-                SoundFX.button();
-                root.close();
-            }
+            onClicked: root.close()
         }
 
         // Liquid glass is optional. The live desktop is reconstructed by the
@@ -1411,7 +1414,7 @@ ShellRoot {
                             }
 
                             onAccepted: {
-                                SoundFX.button();
+                                SoundFX.enter();
                                 if (root.view === "settings") {
                                     root.view = "browse";
                                     searchDebounce.stop();
@@ -1469,7 +1472,7 @@ ShellRoot {
                                     if (event.modifiers & Qt.ControlModifier) {
                                         if (root.visibleApps.length > 0) {
                                             const app = root.visibleApps[root.selected];
-                                            SoundFX.button();
+                                            SoundFX.enter();
                                             if (app.installed)
                                                 root.requestAction("update", app);
                                             else
@@ -1546,7 +1549,7 @@ ShellRoot {
 
                             Keys.onReturnPressed: {
                                 event.accepted = true;
-                                SoundFX.button();
+                                SoundFX.enter();
                                 field.text = "";
                                 root.query = "";
                                 root.focusSearch();
@@ -1659,7 +1662,7 @@ ShellRoot {
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
-                            SoundFX.button();
+                            SoundFX.enter();
                             if (!root.actionRunning)
                                 root.requestAction("refresh",
                                     { "source": "pacman", "id": "pacman",
@@ -1709,20 +1712,15 @@ ShellRoot {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                SoundFX.button();
-                                root.close();
-                            }
+                            onClicked: root.close()
                         }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
-                            SoundFX.button();
                             root.close();
                         }
                         Keys.onSpacePressed: {
                             event.accepted = true;
-                            SoundFX.button();
                             root.close();
                         }
 
@@ -2547,7 +2545,7 @@ ShellRoot {
                                         || event.key === Qt.Key_Space) {
                                     if (root.visibleApps.length > 0 && root.selected >= 0
                                             && root.selected < root.visibleApps.length) {
-                                        SoundFX.button();
+                                        SoundFX.enter();
                                         root.openDetail(root.visibleApps[root.selected]);
                                     }
                                     event.accepted = true;
@@ -2842,7 +2840,7 @@ ShellRoot {
                                                     Keys.onReturnPressed: {
                                                         event.accepted = true;
                                                         if (priorityCard.index > 0) {
-                                                            SoundFX.button();
+                                                            SoundFX.enter();
                                                             root.moveSourcePriority(
                                                                 priorityCard.index, -1);
                                                         }
@@ -2903,7 +2901,7 @@ ShellRoot {
                                                         event.accepted = true;
                                                         if (priorityCard.index
                                                                 < root.sourcePriority.length - 1) {
-                                                            SoundFX.button();
+                                                            SoundFX.enter();
                                                             root.moveSourcePriority(
                                                                 priorityCard.index, 1);
                                                         }
@@ -3625,7 +3623,7 @@ ShellRoot {
                                 activeFocusOnTab: true
 
                                 onAccepted: {
-                                    SoundFX.button();
+                                    SoundFX.enter();
                                     submitPassword();
                                 }
                                 Keys.onEscapePressed: function (event) {

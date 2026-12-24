@@ -506,12 +506,12 @@ ColumnLayout {
                                     }
 
                                     function keyboardActivate() {
-                                        SoundFX.button();
+                                        SoundFX.enter();
                                         root.app.deleteTheme(modelData);
                                     }
                                     Keys.onReturnPressed: {
                                         event.accepted = true;
-                                        SoundFX.button();
+                                        SoundFX.enter();
                                         root.app.deleteTheme(modelData);
                                     }
                                     Keys.onSpacePressed: {

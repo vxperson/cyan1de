@@ -11,8 +11,17 @@ Rectangle {
     property bool primary: false
     property bool danger: false
     property real press: 0
+    // "button" for the standard click, "apply" for Apply actions, "none" to mute.
+    property string sound: "button"
 
     signal clicked()
+
+    function playClickSound() {
+        if (root.sound === "apply")
+            SoundFX.apply();
+        else if (root.sound !== "none")
+            SoundFX.button();
+    }
 
     activeFocusOnTab: true
 
@@ -103,24 +112,26 @@ Rectangle {
         onPressedChanged: root.press = containsPress ? 1 : 0
         onClicked: {
             root.forceActiveFocus();
-            SoundFX.button();
+            root.playClickSound();
             root.clicked();
         }
     }
 
     Keys.onReturnPressed: {
         event.accepted = true;
-        SoundFX.button();
+        if (root.sound !== "none")
+            SoundFX.enter();
         root.clicked();
     }
     Keys.onEnterPressed: {
         event.accepted = true;
-        SoundFX.button();
+        if (root.sound !== "none")
+            SoundFX.enter();
         root.clicked();
     }
     Keys.onSpacePressed: {
         event.accepted = true;
-        SoundFX.button();
+        root.playClickSound();
         root.clicked();
     }
 

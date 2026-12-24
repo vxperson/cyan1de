@@ -22,7 +22,7 @@ Item {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter
                 || event.key === Qt.Key_Space) {
             if (root.enabled) {
-                SoundFX.button();
+                SoundFX.enter();
                 root.clicked();
             }
             event.accepted = true;

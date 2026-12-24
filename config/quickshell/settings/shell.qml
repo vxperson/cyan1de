@@ -4006,6 +4006,7 @@ ShellRoot {
 
         closing = false;
         shown = true;
+        SoundFX.openCloseApplet();
         // The live backdrop is available as soon as the window maps.
         reveal = 1;
         Qt.callLater(root.focusInitial);
@@ -4055,6 +4056,7 @@ ShellRoot {
         }
         closing = true;
         reveal = 0;
+        SoundFX.openCloseApplet();
         hideTimer.restart();
     }
 
@@ -4699,10 +4701,7 @@ ShellRoot {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: {
-                SoundFX.button();
-                root.close();
-            }
+            onClicked: root.close()
         }
 
         Rectangle {
@@ -5048,7 +5047,7 @@ ShellRoot {
 
                                 Keys.onReturnPressed: {
                                     event.accepted = true;
-                                    SoundFX.button();
+                                    SoundFX.enter();
                                     searchInput.text = "";
                                     root.clearSearch();
                                     root.focusSearch();
@@ -5081,6 +5080,7 @@ ShellRoot {
                     SettingsButton {
                         icon: "󰅙"
                         tooltip: "Close Settings"
+                        sound: "none"
                         onClicked: root.close()
                     }
                 }
@@ -5402,6 +5402,7 @@ ShellRoot {
                         text: "Apply"
                         primary: true
                         tooltip: "Write Hyprland settings and reload the compositor"
+                        sound: "apply"
                         onClicked: root.applyAll()
                     }
                 }

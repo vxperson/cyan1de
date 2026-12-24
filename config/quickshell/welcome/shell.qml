@@ -107,6 +107,7 @@ ShellRoot {
         root.quitting = false;
         root.closing = false;
         root.showWindow();
+        SoundFX.openCloseApplet();
     }
 
     function showWindow() {
@@ -162,6 +163,7 @@ ShellRoot {
         glassCapture.end();
         root.glassCaptured = false;
         root.reveal = 0;
+        SoundFX.openCloseApplet();
         // Give the exit animation and any pending state-file write a moment to
         // land before the process exits.
         quitTimer.restart();
@@ -290,10 +292,7 @@ ShellRoot {
         // Clicking outside the card dismisses the guide.
         MouseArea {
             anchors.fill: parent
-            onClicked: {
-                SoundFX.button();
-                root.close();
-            }
+            onClicked: root.close()
         }
 
         // Shortcuts must live inside the window's item tree, not directly
@@ -451,20 +450,15 @@ ShellRoot {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                SoundFX.button();
-                                root.close();
-                            }
+                            onClicked: root.close()
                         }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
-                            SoundFX.button();
                             root.close();
                         }
                         Keys.onSpacePressed: {
                             event.accepted = true;
-                            SoundFX.button();
                             root.close();
                         }
 
@@ -696,25 +690,19 @@ ShellRoot {
 
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: {
-                                SoundFX.button();
-                                root.close();
-                            }
+                            onClicked: root.close()
                         }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
-                            SoundFX.button();
                             root.close();
                         }
                         Keys.onEnterPressed: {
                             event.accepted = true;
-                            SoundFX.button();
                             root.close();
                         }
                         Keys.onSpacePressed: {
                             event.accepted = true;
-                            SoundFX.button();
                             root.close();
                         }
 

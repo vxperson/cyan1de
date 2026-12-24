@@ -286,15 +286,23 @@ mod tests {
     #[test]
     fn embeds_all_ui_sound_effects() {
         for name in [
-            "buttonpress.mp3",
-            "eventtimetable.mp3",
-            "keypress.mp3",
+            "apply.wav",
+            "backspace.wav",
+            "calendaractionopen.wav",
+            "calendartimetable.wav",
+            "checkuncheck.wav",
+            "genericbuttonpress.wav",
+            "lock.wav",
             "lowbattery.mp3",
-            "notification.mp3",
-            "radiotoggle.mp3",
-            "tabselect.mp3",
-            "toggleoff.mp3",
-            "toggleon.mp3",
+            "notification.wav",
+            "opencloseqsapplet.wav",
+            "slidersnap.wav",
+            "tabselect.wav",
+            "toggleoff.wav",
+            "toggleon-and-enter.wav",
+            "type.wav",
+            "unlock.wav",
+            "workspaceswitch.wav",
         ] {
             let path = format!("quickshell/shared/sfx/{name}");
             let asset = ASSETS

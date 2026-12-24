@@ -121,7 +121,7 @@ Rectangle {
 
     function keyboardActivate() {
         if (root.enabled) {
-            SoundFX.button();
+            SoundFX.enter();
             root.clicked();
         }
     }
@@ -129,7 +129,7 @@ Rectangle {
     Keys.onReturnPressed: {
         event.accepted = true;
         if (root.enabled) {
-            SoundFX.button();
+            SoundFX.enter();
             root.clicked();
         }
     }

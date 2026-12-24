@@ -77,7 +77,7 @@ Item {
             event.accepted = true;
             if (!root.item)
                 return;
-            SoundFX.button();
+            SoundFX.enter();
             if (root.item.onlyMenu && root.item.hasMenu)
                 root.showMenu();
             else
@@ -110,7 +110,7 @@ Item {
 
     function keyboardActivate() {
         if (root.item) {
-            SoundFX.button();
+            SoundFX.enter();
             root.item.activate();
         }
     }

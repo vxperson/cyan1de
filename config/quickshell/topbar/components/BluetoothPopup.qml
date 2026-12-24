@@ -313,13 +313,13 @@ Item {
                     }
 
                     function keyboardActivate() {
-                        SoundFX.button();
+                        SoundFX.enter();
                         popup.activateDevice(deviceRow.device);
                     }
 
                     Keys.onReturnPressed: {
                         event.accepted = true;
-                        SoundFX.button();
+                        SoundFX.enter();
                         popup.activateDevice(deviceRow.device);
                     }
 
@@ -367,13 +367,13 @@ Item {
                         }
 
                         function keyboardActivate() {
-                            SoundFX.button();
+                            SoundFX.enter();
                             deviceRow.device.forget();
                         }
 
                         Keys.onReturnPressed: {
                             event.accepted = true;
-                            SoundFX.button();
+                            SoundFX.enter();
                             deviceRow.device.forget();
                         }
 

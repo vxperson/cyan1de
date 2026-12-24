@@ -29,6 +29,7 @@ The shipped defaults use JetBrainsMono Nerd Font, a dark surface palette, and a 
 - Graphical settings app that rewrites the managed Hyprland Lua files
 - Quickshell liquid glass for the bar, launcher, settings and store, with a solid fallback; Hyprland and Alacritty blur remain configurable
 - Material 3 Expressive style with tonal surfaces, expressive shapes, wavy progress bars and spring motion, plus a system-wide Font Switcher with `.ttf`/`.otf` drag-and-drop
+- Low-latency Quickshell UI sound effects for buttons, typing, sliders, toggles, applets, calendar actions, notifications and workspace/lock transitions, with enable and volume controls
 
 ---
 
@@ -68,8 +69,8 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.1.1-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./cyanctl-0.1.1-1-x86_64.pkg.tar.zst
+sha256sum -c cyanctl-0.1.2-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-0.1.2-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
 

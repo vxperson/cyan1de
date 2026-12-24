@@ -412,7 +412,6 @@ Rectangle {
                 event.accepted = true;
                 return;
             }
-            SoundFX.button();
             root.closeOwner();
             event.accepted = true;
             return;
@@ -560,6 +559,7 @@ Rectangle {
         root.syncPopupOrigin();
         root.reveal = 1;
         root.refreshWallpaper();
+        SoundFX.openCloseApplet();
         openFocusTimer.restart();
     }
 
@@ -571,6 +571,7 @@ Rectangle {
         root.hideDelay = Theme.motionFast + 20;
         root.reveal = 0;
         root.clearKeyboardFocus();
+        SoundFX.openCloseApplet();
         hideTimer.start();
     }
 

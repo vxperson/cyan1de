@@ -114,7 +114,7 @@ RowLayout {
                 Number(slider.value) + delta));
             if (Math.abs(next - slider.value) < 0.000001)
                 return;
-            SoundFX.key();
+            SoundFX.sliderSnap();
             slider.value = next;
             root.moved(next);
         }
@@ -155,6 +155,10 @@ RowLayout {
         }
 
         onMoved: if (root.enabled) root.moved(value)
+        onPressedChanged: {
+            if (root.enabled && !pressed)
+                SoundFX.sliderSnap();
+        }
 
         FocusRing {
             anchors.fill: parent

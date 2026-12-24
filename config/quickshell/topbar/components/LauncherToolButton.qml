@@ -5,6 +5,7 @@ Item {
     id: root
 
     property string icon: ""
+    property bool silent: false
     signal clicked()
 
     width: 30
@@ -46,24 +47,28 @@ Item {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            SoundFX.button();
+            if (!root.silent)
+                SoundFX.button();
             root.clicked();
         }
     }
 
     Keys.onReturnPressed: {
         event.accepted = true;
-        SoundFX.button();
+        if (!root.silent)
+            SoundFX.enter();
         root.clicked();
     }
     Keys.onEnterPressed: {
         event.accepted = true;
-        SoundFX.button();
+        if (!root.silent)
+            SoundFX.enter();
         root.clicked();
     }
     Keys.onSpacePressed: {
         event.accepted = true;
-        SoundFX.button();
+        if (!root.silent)
+            SoundFX.button();
         root.clicked();
     }
 }
