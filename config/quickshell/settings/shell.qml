@@ -1092,12 +1092,14 @@ ShellRoot {
     property real deviceSensitivity: 0
 
     // programs.lua (raw Lua value expressions)
+    readonly property string filesProgramExpr: "os.getenv(\"HOME\") .. \"/.config/quickshell/files/toggle.sh\""
+    readonly property string filesProgramDisplay: "~/.config/quickshell/files/toggle.sh"
     property string progTerminal: "\"alacritty\""
-    property string progFileManager: "\"nautilus\""
+    property string progFileManager: filesProgramExpr
     property string progMenu: "os.getenv(\"HOME\") .. \"/.config/quickshell/launcher/toggle.sh\""
     property string progBrowser: "\"firefox\""
     property string progTextEditor: "\"gnome-text-editor\""
-    property string progImageViewer: "\"loupe\""
+    property string progImageViewer: filesProgramExpr
     property string progPdfViewer: "\"papers\""
 
     // Screen capturing. Paths stay portable (~/...) and scripts expand them.
@@ -2886,6 +2888,12 @@ ShellRoot {
         return s;
     }
 
+    function isFilesProgram(raw) {
+        return root.displayProgram(raw) === root.filesProgramDisplay;
+    }
+    function setFilesProgram(field) {
+        root[field] = root.filesProgramExpr;
+    }
     function setProgram(field, value) {
         const raw = String(root[field] == null ? "" : root[field]);
         const homeExpr = /os\.getenv\("HOME"\)/.test(raw);
@@ -3035,11 +3043,11 @@ ShellRoot {
     function parsePrograms() {
         const t = programsText;
         progTerminal = luaFieldRaw(t, "M.terminal") || "\"alacritty\"";
-        progFileManager = luaFieldRaw(t, "M.fileManager") || "\"nautilus\"";
+        progFileManager = luaFieldRaw(t, "M.fileManager") || root.filesProgramExpr;
         progMenu = luaFieldRaw(t, "M.menu") || "os.getenv(\"HOME\") .. \"/.config/quickshell/launcher/toggle.sh\"";
         progBrowser = luaFieldRaw(t, "M.browser") || "\"firefox\"";
         progTextEditor = luaFieldRaw(t, "M.textEditor") || "\"gnome-text-editor\"";
-        progImageViewer = luaFieldRaw(t, "M.imageViewer") || "\"loupe\"";
+        progImageViewer = luaFieldRaw(t, "M.imageViewer") || root.filesProgramExpr;
         progPdfViewer = luaFieldRaw(t, "M.pdfViewer") || "\"papers\"";
     }
 

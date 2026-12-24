@@ -38,6 +38,7 @@ Item {
     property var cutSet: ({})
     property var thumbs: ({})
     property string pendingSelect: ""
+    property string pendingOpen: ""
     property real mx: 0
     property real my: 0
     property bool prefsLoaded: false
@@ -64,7 +65,11 @@ Item {
             Sys.run(["stat", a], function(r) {
                 if (!r || r.length === 0) return
                 if (r[0].fileIsDir) go(r[0].filePath, true)
-                else { pendingSelect = r[0].filePath; go(r[0].filePath.replace(/\/[^\/]*$/, "") || "/", true) }
+                else {
+                    pendingSelect = r[0].filePath
+                    pendingOpen = r[0].filePath
+                    go(r[0].filePath.replace(/\/[^\/]*$/, "") || "/", true)
+                }
             })
         }
         loadPlaces()
@@ -146,9 +151,16 @@ Item {
         if (pendingSelect === "") return
         const i = indexOf(pendingSelect)
         if (i < 0) return
+        const p = pendingSelect
         pendingSelect = ""
         selectOnly(i)
         Qt.callLater(function() { view_.cur.positionViewAtIndex(i, GridView.Contain) })
+        if (pendingOpen === p) {
+            pendingOpen = ""
+            const e = files.at(i)
+            if (files.previewable(e))
+                viewer.show(e)
+        }
     }
 
     // ---------------------------------------------------------------- going places
@@ -451,6 +463,23 @@ Item {
     }
     function terminalHere(p) { Sys.sh('cd "$1" && exec alacritty', [p || cur]) }
     function copyPaths() { const ps = selPaths(); Quickshell.execDetached(["wl-copy", ps.length > 0 ? ps.join("\n") : cur]); Ui.snack(ps.length > 1 ? "Paths copied" : "Path copied") }
+    function openTerminalHere() {
+        let rect
+        if (viewer.open) {
+            const pos = viewer.mapToItem(files, 0, 0)
+            rect = { x: pos.x, y: pos.y, w: viewer.width, h: viewer.height }
+        } else {
+            const pos = body.mapToItem(files, 0, 0)
+            const h = Math.round(body.height * 0.5)
+            rect = { x: pos.x, y: pos.y + body.height - h, w: body.width, h: h }
+        }
+        SoundFX.enter()
+        Sys.run(["term", String(Quickshell.processId), String(files.width), String(files.height),
+                 String(rect.x), String(rect.y), String(rect.w), String(rect.h), cur], function(r) {
+            if (!r || r.ok !== true)
+                Ui.snack((r && r.error) ? r.error : "Could not open the terminal")
+        })
+    }
     function takeOwnership(paths) {
         const ps = paths && paths.length > 0 ? paths : selPaths()
         if (ps.length === 0 && mode === "folder") ps.push(cur)
@@ -487,6 +516,7 @@ Item {
             if (!r) return
             const apps = r.apps || []
             const mime = r.mime || ""
+            const others = r.others || []
             if (!forceChooser) {
                 if (r.executable === true) {
                     Ui.ask({
@@ -503,8 +533,9 @@ Item {
                 const saved = (files.assoc && files.assoc[mime]) ? files.assoc[mime] : ""
                 if (saved !== "") {
                     let app = null
-                    for (let i = 0; i < apps.length; i++) {
-                        if (apps[i].id === saved) { app = apps[i]; break }
+                    const allApps = apps.concat(others)
+                    for (let i = 0; i < allApps.length; i++) {
+                        if (allApps[i].id === saved) { app = allApps[i]; break }
                     }
                     if (app) {
                         Sys.run(["launch", app.file, e.path], function(y) { files.done(y) })
@@ -517,6 +548,7 @@ Item {
                 name: e.name,
                 mime: mime,
                 apps: apps,
+                others: others,
                 onOpen: function(a, always) {
                     function launch() {
                         Sys.run(["launch", a.file, e.path], function(y) { files.done(y) })
@@ -642,6 +674,7 @@ Item {
         else if (k.key === Qt.Key_Space && selN === 1) { openE(focusE); k.accepted = true }
         else if (k.key === Qt.Key_Delete) { if (shift) deleteSel(); else trashSel(); k.accepted = true }
         else if (k.key === Qt.Key_F2) { renameSel(); k.accepted = true }
+        else if (k.key === Qt.Key_F6) { openTerminalHere(); k.accepted = true }
         else if (k.key === Qt.Key_Menu || (shift && k.key === Qt.Key_F10)) { keyMenu(); k.accepted = true }
         else if (k.key === Qt.Key_F5) { if (model === fm) { const c = cur; cur = ""; cur = c } else reloadList(); loadPlaces(); k.accepted = true }
         else if (k.key === Qt.Key_Escape) { if (query !== "" || bar.searching) bar.closeSearch(); else clearSel(); k.accepted = true }

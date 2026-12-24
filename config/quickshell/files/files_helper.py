@@ -13,6 +13,7 @@
   files_helper.py run PROGRAM                 run an executable file directly
   files_helper.py own PATH...                 pkexec chmod 777 a file or folder (recursively for folders)
   files_helper.py owner PATH...               whether files are owned by the current user
+  files_helper.py term PID QW QH X Y W H DIR  open a terminal floating over the viewer rect
   files_helper.py search DIR TEXT            names with TEXT in them, in DIR and below (400 at most)
   files_helper.py stat PATH...               what Files shows of these (the starred ones)
   files_helper.py info PATH                  size of a folder, the free space, the type
@@ -730,6 +731,57 @@ def take_ownership(paths):
     out({"ok": False, "n": 0, "error": msg})
 
 
+def open_terminal(pid, qw, qh, lx, ly, lw, lh, cwd):
+    try:
+        pid = int(pid); qw = float(qw); qh = float(qh)
+        lx = float(lx); ly = float(ly); lw = float(lw); lh = float(lh)
+        clients = json.loads(subprocess.check_output(["hyprctl", "clients", "-j"], text=True, timeout=4))
+    except Exception:
+        return out({"ok": False, "error": "Could not read the window geometry"})
+    me = next((c for c in clients if int(c.get("pid", -1)) == pid), None)
+    if not me:
+        return out({"ok": False, "error": "Could not find the Files window"})
+    at = me.get("at") or [0, 0]
+    size = me.get("size") or [qw, qh]
+    sx = float(size[0]) / qw if qw > 0 else 1.0
+    sy = float(size[1]) / qh if qh > 0 else 1.0
+    gx = int(round(at[0] + lx * sx))
+    gy = int(round(at[1] + ly * sy))
+    gw = max(200, int(round(lw * sx)))
+    gh = max(120, int(round(lh * sy)))
+    cls = "cyan1de-files-term-%d" % int(time.time() * 1000)
+    work = os.path.abspath(cwd) if cwd and os.path.isdir(cwd) else HOME
+    try:
+        subprocess.Popen(["alacritty", "--class", cls, "--title", "cyan1de Files Terminal",
+                          "--working-directory", work], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, cwd=work)
+    except Exception as er:
+        return out({"ok": False, "error": str(er)})
+    addr = ""
+    for _ in range(70):
+        time.sleep(0.05)
+        try:
+            cs = json.loads(subprocess.check_output(["hyprctl", "clients", "-j"], text=True, timeout=4))
+        except Exception:
+            continue
+        match = next((c for c in cs if c.get("class") == cls), None)
+        if match:
+            addr = match.get("address", "")
+            break
+    if not addr:
+        return out({"ok": False, "error": "The terminal window did not appear"})
+    expr = ('local w = hl.get_window("%s"); '
+            'hl.dispatch(hl.dsp.window.float({ action = "enable", window = w })); '
+            'hl.dispatch(hl.dsp.window.resize({ x = %d, y = %d, window = w })); '
+            'hl.dispatch(hl.dsp.window.move({ x = %d, y = %d, window = w })); '
+            'hl.dispatch(hl.dsp.focus({ window = w }))') % (addr, gw, gh, gx, gy)
+    rc, o, er = run(["hyprctl", "eval", expr], timeout=5)
+    if rc != 0:
+        return out({"ok": False, "error": (er or o).strip() or "Could not place the terminal"})
+    out({"ok": True, "address": addr, "x": gx, "y": gy, "w": gw, "h": gh})
+
+
 def owner(paths):
     me = os.getuid()
     def one(raw):
@@ -767,7 +819,7 @@ def apps(p):
     if shutil.which("xdg-mime"):
         rc, o, _ = run(["xdg-mime", "query", "default", m], 3)
         dflt = o.strip()
-    res, seen = [], set()
+    relevant, others, seen = [], [], set()
     for d in desktop_dirs():
         try:
             names = sorted(os.listdir(d))
@@ -780,12 +832,20 @@ def apps(p):
             e = read_desktop(os.path.join(d, n))
             if not e or e.get("NoDisplay", "false") == "true" or e.get("Hidden") == "true":
                 continue
+            if e.get("Type", "Application") != "Application" or not e.get("Exec"):
+                continue
             ms = [x for x in e.get("MimeType", "").split(";") if x]
+            item = {"id": n, "file": os.path.join(d, n), "name": e.get("Name", n),
+                    "icon": e.get("Icon", ""), "default": n == dflt}
             if m in ms or top in ms:
-                res.append({"id": n, "file": os.path.join(d, n), "name": e.get("Name", n), "icon": e.get("Icon", ""),
-                            "default": n == dflt})
-    res.sort(key=lambda x: (not x["default"], x["name"].lower()))
-    out({"mime": m, "apps": res, "executable": bool(ek), "exec_kind": ek})
+                item["relevant"] = True
+                relevant.append(item)
+            else:
+                item["relevant"] = False
+                others.append(item)
+    relevant.sort(key=lambda x: (not x["default"], x["name"].lower()))
+    others.sort(key=lambda x: x["name"].lower())
+    out({"mime": m, "apps": relevant, "others": others, "executable": bool(ek), "exec_kind": ek})
 
 
 def launch(df, paths):
@@ -1250,6 +1310,8 @@ def main():
         take_ownership(a[1:])
     elif c == "owner" and len(a) >= 2:
         owner(a[1:])
+    elif c == "term" and len(a) >= 9:
+        open_terminal(*a[1:9])
     elif c == "search" and len(a) == 3:
         search(a[1], a[2])
     elif c == "stat":

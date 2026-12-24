@@ -95,10 +95,10 @@ Item {
 
     // Defaults mirror Settings -> Programs; refreshed from programs.lua on open.
     property string terminalCmd: "alacritty"
-    property string fileManagerCmd: "nautilus"
+    property string fileManagerCmd: Quickshell.env("HOME") + "/.config/quickshell/files/toggle.sh"
     property string browserCmd: "firefox"
     property string textEditorCmd: "gnome-text-editor"
-    property string imageViewerCmd: "loupe"
+    property string imageViewerCmd: Quickshell.env("HOME") + "/.config/quickshell/files/toggle.sh"
     property string pdfViewerCmd: "papers"
 
     readonly property var results: {
@@ -612,10 +612,10 @@ Item {
     function parsePrograms(text) {
         const t = String(text || "");
         root.terminalCmd = root.luaValue(root.luaField(t, "M.terminal"), "alacritty");
-        root.fileManagerCmd = root.luaValue(root.luaField(t, "M.fileManager"), "nautilus");
+        root.fileManagerCmd = root.luaValue(root.luaField(t, "M.fileManager"), root.home + "/.config/quickshell/files/toggle.sh");
         root.browserCmd = root.luaValue(root.luaField(t, "M.browser"), "firefox");
         root.textEditorCmd = root.luaValue(root.luaField(t, "M.textEditor"), "gnome-text-editor");
-        root.imageViewerCmd = root.luaValue(root.luaField(t, "M.imageViewer"), "loupe");
+        root.imageViewerCmd = root.luaValue(root.luaField(t, "M.imageViewer"), root.home + "/.config/quickshell/files/toggle.sh");
         root.pdfViewerCmd = root.luaValue(root.luaField(t, "M.pdfViewer"), "papers");
     }
 

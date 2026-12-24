@@ -13,8 +13,13 @@ RowLayout {
     property int labelWidth: 132
     property bool monoValue: true
     property string tooltip: ""
+    property var choiceOptions: []
+    property var choiceLabels: ({})
+    property string choice: ""
+    property bool fieldEnabled: true
 
     signal edited(string value)
+    signal choicePicked(string value)
 
     spacing: 10
 
@@ -31,7 +36,9 @@ RowLayout {
         Layout.fillWidth: true
         Layout.preferredHeight: 28
         text: root.value
-        color: root.monoValue ? Theme.accentSoft : Theme.text
+        enabled: root.fieldEnabled
+        opacity: root.fieldEnabled ? 1 : 0.45
+        color: root.fieldEnabled ? (root.monoValue ? Theme.accentSoft : Theme.text) : Theme.dim
         font.family: Theme.mono
         font.pixelSize: 11
         selectByMouse: true
@@ -69,6 +76,17 @@ RowLayout {
             if (text !== root.value)
                 root.edited(text);
         }
+    }
+
+    OptionCombo {
+        visible: root.choiceOptions.length > 0
+        Layout.preferredWidth: 148
+        Layout.preferredHeight: 28
+        Layout.alignment: Qt.AlignVCenter
+        options: root.choiceOptions
+        labels: root.choiceLabels
+        selected: root.choice
+        onPicked: function(value) { root.choicePicked(value) }
     }
 
     onValueChanged: {

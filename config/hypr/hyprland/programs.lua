@@ -6,11 +6,11 @@
 local M = {}
 
 M.terminal = "alacritty"
-M.fileManager = "nautilus"
+M.fileManager = os.getenv("HOME") .. "/.config/quickshell/files/toggle.sh"
 M.menu = os.getenv("HOME") .. "/.config/quickshell/launcher/toggle.sh"
 M.browser = "firefox"
 M.textEditor = "gnome-text-editor"
-M.imageViewer = "loupe"
+M.imageViewer = os.getenv("HOME") .. "/.config/quickshell/files/toggle.sh"
 M.pdfViewer = "papers"
 
 return M

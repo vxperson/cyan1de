@@ -228,12 +228,25 @@ Item {
     // ---------------------------------------------------------------- open with
     property var chooserO: ({})
     property var chooserApps: []
+    property var chooserModel: []
     property int chooserSel: -1
     property bool chooserOpen: false
     function chooseApp(o) {
         closeMenu()
         chooserO = o
-        chooserApps = o.apps || []
+        const rel = (o.apps || []).map(function(a) { return Object.assign({}, a, { relevant: true }) })
+        const oth = (o.others || []).map(function(a) { return Object.assign({}, a, { relevant: false }) })
+        chooserApps = rel.concat(oth)
+        const model = []
+        if (rel.length > 0) {
+            model.push({ isHeader: true, header: "Relevant" })
+            for (let i = 0; i < rel.length; i++) model.push({ isHeader: false, appIndex: i, app: rel[i] })
+        }
+        if (oth.length > 0) {
+            model.push({ isHeader: true, header: "All apps" })
+            for (let j = 0; j < oth.length; j++) model.push({ isHeader: false, appIndex: rel.length + j, app: oth[j] })
+        }
+        chooserModel = model
         chooserSel = -1
         for (let i = 0; i < chooserApps.length; i++) {
             if (chooserApps[i].default === true) { chooserSel = i; break }
@@ -258,7 +271,16 @@ Item {
         let i = chooserSel
         for (let n = 0; n < chooserApps.length; n++) {
             i = (i + d + chooserApps.length) % chooserApps.length
-            if (i >= 0 && i < chooserApps.length) { chooserSel = i; return }
+            if (i >= 0 && i < chooserApps.length) {
+                chooserSel = i
+                for (let k = 0; k < chooserModel.length; k++) {
+                    if (!chooserModel[k].isHeader && chooserModel[k].appIndex === i) {
+                        chooserList.positionViewAtIndex(k, ListView.Contain)
+                        break
+                    }
+                }
+                return
+            }
         }
     }
     function chooserOpenOnce() {
@@ -335,31 +357,48 @@ Item {
                 anchors.margins: 6
                 clip: true
                 spacing: 4
-                model: ov.chooserOpen ? ov.chooserApps : []
-                delegate: Rectangle {
-                    id: chRow
+                model: ov.chooserOpen ? ov.chooserModel : []
+                delegate: Item {
+                    id: chItem
                     required property var modelData
                     required property int index
-                    readonly property bool on: ov.chooserSel === index
+                    readonly property bool isHeader: modelData.isHeader === true
+                    readonly property int appIndex: isHeader ? -1 : modelData.appIndex
+                    readonly property bool on: !isHeader && ov.chooserSel === appIndex
                     width: chooserList.width
-                    height: 52
-                    radius: Theme.sq ? 0 : (Theme.rS)
-                    color: on ? Theme.secondaryContainer : (chMouse.containsMouse ? Theme.surfaceHigh : "transparent")
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 10
-                        Ic { name: "apps"; size: 20; color: chRow.on ? Theme.inkSecondaryC : Theme.inkVar; anchors.verticalCenter: parent.verticalCenter }
-                        T { text: chRow.modelData.name || ""; role: "label"; color: chRow.on ? Theme.inkSecondaryC : Theme.ink; anchors.verticalCenter: parent.verticalCenter }
-                        T { visible: chRow.modelData.default === true; text: "Default"; role: "small"; color: chRow.on ? Theme.inkSecondaryC : Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+                    height: isHeader ? 34 : 52
+                    T {
+                        visible: chItem.isHeader
+                        x: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: chItem.modelData.header || ""
+                        role: "small"
+                        font.weight: 650
+                        font.letterSpacing: 0.6
+                        color: Theme.inkVar
+                    }
+                    Rectangle {
+                        visible: !chItem.isHeader
+                        anchors.fill: parent
+                        radius: Theme.sq ? 0 : (Theme.rS)
+                        color: chItem.on ? Theme.secondaryContainer : (chMouse.containsMouse ? Theme.surfaceHigh : "transparent")
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 10
+                            Ic { name: "apps"; size: 20; color: chItem.on ? Theme.inkSecondaryC : Theme.inkVar; anchors.verticalCenter: parent.verticalCenter }
+                            T { text: (chItem.modelData.app && chItem.modelData.app.name) || ""; role: "label"; color: chItem.on ? Theme.inkSecondaryC : Theme.ink; anchors.verticalCenter: parent.verticalCenter }
+                            T { visible: chItem.modelData.app && chItem.modelData.app.default === true; text: "Default"; role: "small"; color: chItem.on ? Theme.inkSecondaryC : Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+                        }
                     }
                     MouseArea {
                         id: chMouse
+                        visible: !chItem.isHeader
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: { SoundFX.radio(); ov.chooserSel = chRow.index }
-                        onDoubleClicked: { SoundFX.radio(); ov.chooserSel = chRow.index; ov.chooserOpenOnce() }
+                        onClicked: { SoundFX.radio(); ov.chooserSel = chItem.appIndex }
+                        onDoubleClicked: { SoundFX.radio(); ov.chooserSel = chItem.appIndex; ov.chooserOpenOnce() }
                     }
                 }
             }

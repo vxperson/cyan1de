@@ -7,6 +7,20 @@ ColumnLayout {
 
     property var app
 
+    readonly property var programModes: ["cyan1de-files", "custom"]
+    readonly property var programModeLabels: ({ "cyan1de-files": "cyan1de Files", "custom": "Custom" })
+
+    function programMode(raw) {
+        return root.app.isFilesProgram(raw) ? "cyan1de-files" : "custom"
+    }
+    function pickProgramMode(field, value) {
+        if (value === "cyan1de-files") {
+            root.app.setFilesProgram(field)
+        } else if (root.app.isFilesProgram(root.app[field])) {
+            root.app.setProgram(field, "")
+        }
+    }
+
     spacing: 14
 
     Text {
@@ -41,7 +55,12 @@ ColumnLayout {
             label: "File manager"
             value: root.app.displayProgram(root.app.progFileManager)
             placeholder: "nautilus --no-default-window"
+            choiceOptions: root.programModes
+            choiceLabels: root.programModeLabels
+            choice: root.programMode(root.app.progFileManager)
+            fieldEnabled: root.programMode(root.app.progFileManager) === "custom"
             onEdited: value => root.app.setProgram("progFileManager", value)
+            onChoicePicked: value => root.pickProgramMode("progFileManager", value)
         }
 
         TextFieldRow {
@@ -73,7 +92,12 @@ ColumnLayout {
             label: "Image viewer"
             value: root.app.displayProgram(root.app.progImageViewer)
             placeholder: "loupe"
+            choiceOptions: root.programModes
+            choiceLabels: root.programModeLabels
+            choice: root.programMode(root.app.progImageViewer)
+            fieldEnabled: root.programMode(root.app.progImageViewer) === "custom"
             onEdited: value => root.app.setProgram("progImageViewer", value)
+            onChoicePicked: value => root.pickProgramMode("progImageViewer", value)
         }
 
         TextFieldRow {

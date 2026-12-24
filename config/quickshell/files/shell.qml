@@ -48,6 +48,7 @@ ShellRoot {
             return;
         root.startPath = target;
         loader.item.pendingSelect = target;
+        loader.item.pendingOpen = target;
         const slash = target.replace(/\/+$/, "").lastIndexOf("/");
         const dir = target.indexOf("/") === 0 && slash >= 0
             ? (slash === 0 ? "/" : target.substring(0, slash)) : root.home;
