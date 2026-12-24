@@ -11,6 +11,7 @@
   files_helper.py mkdir DIR NAME | newfile DIR NAME | rename PATH NEWNAME
   files_helper.py extract ARCHIVE | compress OUT.zip SRC...
   files_helper.py run PROGRAM                 run an executable file directly
+  files_helper.py own PATH...                 chmod 777 a file or folder (recursively for folders)
   files_helper.py search DIR TEXT            names with TEXT in them, in DIR and below (400 at most)
   files_helper.py stat PATH...               what Files shows of these (the starred ones)
   files_helper.py info PATH                  size of a folder, the free space, the type
@@ -716,6 +717,33 @@ def exec_kind(p):
     return ""
 
 
+def take_ownership(paths):
+    done, errors = 0, []
+    def set777(p):
+        nonlocal done
+        try:
+            os.chmod(p, 0o777)
+            done += 1
+        except OSError as e:
+            errors.append(str(e))
+    for raw in paths:
+        p = os.path.abspath(raw)
+        try:
+            if os.path.isdir(p) and not os.path.islink(p):
+                for root, ds, fs in os.walk(p):
+                    set777(root)
+                    for name in fs:
+                        fp = os.path.join(root, name)
+                        if not os.path.islink(fp):
+                            set777(fp)
+            else:
+                os.chmod(p, 0o777)
+                done += 1
+        except Exception as e:
+            errors.append(str(e))
+    out({"ok": len(errors) == 0, "n": done, "error": errors[0] if errors else ""})
+
+
 def run_program(p):
     p = os.path.abspath(p)
     try:
@@ -1217,6 +1245,8 @@ def main():
         compress(a[1], a[2:])
     elif c == "run" and len(a) == 2:
         run_program(a[1])
+    elif c == "own" and len(a) >= 2:
+        take_ownership(a[1:])
     elif c == "search" and len(a) == 3:
         search(a[1], a[2])
     elif c == "stat":

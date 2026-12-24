@@ -51,7 +51,7 @@ Text {
         "fit_screen": "󱣴", "search_off": "󰍉",
         "window_minimize": "󰖰", "window_maximize": "󰖯",
         "window_restore": "󰖲", "window_close": "󰖭",
-        "pin": "󰐃", "pin_off": "󰐄",
+        "pin": "󰐃", "pin_off": "󰐄", "lock_open": "󰌿",
         "error": "󰅚", "folder_open_outline": "󰷏"
     })
     text: root.glyphs[root.name] || "•"

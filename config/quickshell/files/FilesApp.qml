@@ -451,6 +451,14 @@ Item {
     }
     function terminalHere(p) { Sys.sh('cd "$1" && exec alacritty', [p || cur]) }
     function copyPaths() { const ps = selPaths(); Quickshell.execDetached(["wl-copy", ps.length > 0 ? ps.join("\n") : cur]); Ui.snack(ps.length > 1 ? "Paths copied" : "Path copied") }
+    function takeOwnership(paths) {
+        const ps = paths && paths.length > 0 ? paths : selPaths()
+        if (ps.length === 0 && mode === "folder") ps.push(cur)
+        if (ps.length === 0) return
+        Sys.run(["own"].concat(ps), function(r) {
+            if (files.done(r, "Set chmod 777 on " + files.plural(r && r.n ? r.n : ps.length, "item", "items"))) { }
+        })
+    }
     function openWith(e, forceChooser) {
         if (!e || e.dir) return
         Sys.run(["apps", e.path], function(r) {
@@ -542,6 +550,7 @@ Item {
             one && e.dir ? { icon: "bookmark_add", text: "Bookmark", act: function() { files.mark(e.path) } } : null,
             one && e.dir ? { icon: "terminal", text: "Open a terminal here", act: function() { files.terminalHere(e.path) } } : null,
             { icon: "link", text: l.length > 1 ? "Copy the paths" : "Copy the path", act: copyPaths },
+            { icon: "lock_open", text: "Take ownership", act: function() { files.takeOwnership() } },
             { sep: true },
             { icon: "info", text: "Details", act: function() { files.details = true } },
             { icon: "delete", text: "Move to the trash", key: "Delete", danger: true, act: trashSel }]
@@ -565,7 +574,8 @@ Item {
             { icon: "terminal", text: "Open a terminal here", act: function() { files.terminalHere() } },
             { icon: files.isPinned(files.cur) ? "pin_off" : "pin", text: files.isPinned(files.cur) ? "Unpin from Folders" : "Pin this folder to Folders", enabled: !files.inDefaultFolders(files.cur), act: function() { files.togglePin(files.cur) } },
             { icon: "bookmark_add", text: "Bookmark this folder", act: function() { files.mark(files.cur) } },
-            { icon: "link", text: "Copy the path", act: function() { Quickshell.execDetached(["wl-copy", files.cur]); Ui.snack("Path copied") } }]
+            { icon: "link", text: "Copy the path", act: function() { Quickshell.execDetached(["wl-copy", files.cur]); Ui.snack("Path copied") } },
+            { icon: "lock_open", text: "Take ownership", act: function() { files.takeOwnership([files.cur]) } }]
     }
     function sortMenu(src, mx, my) {
         function it(k, icon, text) { return { icon: files.sortBy === k ? "check" : icon, text: text, act: function() { files.sortBy = k } } }
