@@ -23,6 +23,7 @@ Item {
     property real lastKeyMs: 0
     property real lastBackspaceMs: 0
     property real lastWorkspaceMs: 0
+    property int sliderSnapVoiceIndex: 0
 
     function loadSettings() {
         let text = "";
@@ -150,8 +151,41 @@ Item {
         volume: root.volume
     }
 
+    // A small voice pool for the quick slider tick: snapping while dragging
+    // can start a new tick before the previous 88 ms clip has finished. Each
+    // voice plays independently so a new snap never cuts the previous one off.
     SoundEffect {
-        id: sliderSnapEffect
+        id: sliderSnapEffect0
+        source: root.soundDir + "slidersnap.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: sliderSnapEffect1
+        source: root.soundDir + "slidersnap.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: sliderSnapEffect2
+        source: root.soundDir + "slidersnap.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: sliderSnapEffect3
+        source: root.soundDir + "slidersnap.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: sliderSnapEffect4
+        source: root.soundDir + "slidersnap.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
+        id: sliderSnapEffect5
         source: root.soundDir + "slidersnap.wav"
         volume: root.volume
     }
@@ -179,7 +213,7 @@ Item {
         case "lock": return lockEffect;
         case "unlock": return unlockEffect;
         case "opencloseqsapplet": return openCloseAppletEffect;
-        case "slidersnap": return sliderSnapEffect;
+        case "slidersnap": return sliderSnapEffect0;
         case "workspaceswitch": return workspaceSwitchEffect;
         }
         return null;
@@ -191,9 +225,41 @@ Item {
         return root.enabled;
     }
 
+    function playSliderSnap() {
+        if (!root.enabled || root.volume <= 0.0001)
+            return;
+        const voices = [
+            sliderSnapEffect0, sliderSnapEffect1, sliderSnapEffect2,
+            sliderSnapEffect3, sliderSnapEffect4, sliderSnapEffect5
+        ];
+        const count = voices.length;
+        for (let i = 0; i < count; i++) {
+            const idx = (root.sliderSnapVoiceIndex + i) % count;
+            const voice = voices[idx];
+            if (voice && voice.status !== SoundEffect.Error
+                    && !voice.playing) {
+                root.sliderSnapVoiceIndex = (idx + 1) % count;
+                voice.play();
+                return;
+            }
+        }
+        // Every voice is busy (an extremely fast drag): recycle the oldest
+        // voice in round-robin order rather than stopping all sound.
+        const fallback = voices[root.sliderSnapVoiceIndex % count];
+        root.sliderSnapVoiceIndex = (root.sliderSnapVoiceIndex + 1) % count;
+        if (!fallback || fallback.status === SoundEffect.Error)
+            return;
+        fallback.stop();
+        fallback.play();
+    }
+
     function play(name) {
         if (!root.enabled || root.volume <= 0.0001)
             return;
+        if (String(name) === "slidersnap") {
+            root.playSliderSnap();
+            return;
+        }
         const effect = root.effectFor(name);
         if (!effect || effect.status === SoundEffect.Error)
             return;
