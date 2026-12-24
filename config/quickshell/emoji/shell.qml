@@ -1389,6 +1389,7 @@ ShellRoot {
             color: Theme.panelFill(Theme.surface, "popups")
             border.width: Theme.glassEnabled ? 0 : 1
             border.color: Theme.border
+            clip: true
 
             Rectangle {
                 anchors.fill: parent
@@ -1431,10 +1432,10 @@ ShellRoot {
                 visible: Theme.m3Expressive
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.rightMargin: -34
-                anchors.topMargin: -34
-                width: 150
-                height: 150
+                anchors.rightMargin: 24
+                anchors.topMargin: 20
+                width: 144
+                height: 144
                 opacity: 0.5
                 kinds: ["cookie", "flower", "clover", "daisy", "scallop",
                     "blob"]

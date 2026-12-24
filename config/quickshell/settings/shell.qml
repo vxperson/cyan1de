@@ -4870,10 +4870,10 @@ ShellRoot {
                 visible: Theme.m3Expressive
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.rightMargin: 8
-                anchors.topMargin: 8
-                width: 172
-                height: 172
+                anchors.rightMargin: 24
+                anchors.topMargin: 20
+                width: 150
+                height: 150
                 opacity: 0.38
                 kinds: ["cookie", "flower", "clover", "daisy", "scallop",
                     "blob"]
@@ -4896,10 +4896,10 @@ ShellRoot {
                 visible: Theme.m3Expressive
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
-                anchors.leftMargin: 10
-                anchors.bottomMargin: 8
-                width: 96
-                height: 96
+                anchors.leftMargin: 26
+                anchors.bottomMargin: 24
+                width: 88
+                height: 88
                 opacity: 0.30
                 kinds: ["clover8", "star4", "sun8", "daisy"]
                 cycleInterval: 8200

@@ -958,6 +958,7 @@ Item {
             color: Theme.panelFill(Theme.surface, "launcher")
             border.width: Theme.glassEnabled ? 0 : 1
             border.color: Theme.border
+            clip: true
 
             // Flat pane while the shader compiles or the capture is missing.
             Rectangle {
@@ -1001,10 +1002,10 @@ Item {
                 visible: Theme.m3Expressive
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.rightMargin: -34
-                anchors.topMargin: -34
-                width: 168
-                height: 168
+                anchors.rightMargin: 28
+                anchors.topMargin: 22
+                width: 140
+                height: 140
                 opacity: 0.55
                 kinds: ["cookie", "flower", "clover", "daisy", "scallop",
                     "blob"]
@@ -1027,10 +1028,10 @@ Item {
                 visible: Theme.m3Expressive
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
-                anchors.leftMargin: -30
-                anchors.bottomMargin: -28
-                width: 112
-                height: 112
+                anchors.leftMargin: 20
+                anchors.bottomMargin: 18
+                width: 104
+                height: 104
                 opacity: 0.45
                 kinds: ["clover8", "star4", "sun8", "puffy"]
                 cycleInterval: 8200

@@ -677,10 +677,10 @@ Rectangle {
         visible: Theme.m3Expressive && root.reveal > 0.01
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.rightMargin: 8
-        anchors.topMargin: 8
-        width: 112
-        height: 112
+        anchors.rightMargin: 22
+        anchors.topMargin: 20
+        width: 96
+        height: 96
         opacity: 0.46 * Math.min(1, root.reveal)
         kinds: ["cookie", "flower", "clover", "daisy", "scallop",
             "blob", "star4"]
@@ -704,10 +704,10 @@ Rectangle {
         visible: Theme.m3Expressive && root.reveal > 0.01
         anchors.left: parent.left
         anchors.bottom: parent.bottom
-        anchors.leftMargin: 10
-        anchors.bottomMargin: 8
-        width: 72
-        height: 72
+        anchors.leftMargin: 26
+        anchors.bottomMargin: 26
+        width: 60
+        height: 60
         opacity: 0.38 * Math.min(1, root.reveal)
         kinds: ["clover8", "star4", "sun8", "puffy", "diamond"]
         cycleInterval: 7600

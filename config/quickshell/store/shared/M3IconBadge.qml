@@ -24,6 +24,7 @@ Item {
 
     implicitWidth: 36
     implicitHeight: 36
+    clip: true
 
     M3AnimatedShape {
         anchors.fill: parent
