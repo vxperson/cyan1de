@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=cyan1de Settings
+GenericName=Desktop Settings
+Comment=Configure cyan1de wallpaper, theme, programs, keybindings and Hyprland
+Exec=sh -c "exec ~/.config/quickshell/settings/toggle.sh"
+Icon=cyan1de-settings
+Terminal=false
+Categories=Settings;DesktopSettings;System;
+Keywords=settings;preferences;configuration;desktop;cyan1de;
+StartupNotify=false
+StartupWMClass=org.quickshell

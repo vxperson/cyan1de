@@ -333,21 +333,12 @@ Rectangle {
             RowLayout {
                 anchors.fill: parent
                 spacing: 8
-                Rectangle {
-                    width: 30
-                    height: 30
-                    radius: Theme.sq ? 0 : (root.m3 ? 10 : 15)
-                    color: Theme.primaryContainer
-                    border.width: root.m3 ? 0 : 1
-                    border.color: Theme.primary
-                    Text {
-                        anchors.centerIn: parent
-                        text: "="
-                        color: Theme.inkPrimaryC
-                        font.family: Theme.mono
-                        font.pixelSize: 17
-                        font.weight: 700
-                    }
+                CyanIcon {
+                    icon: "cyan1de-calculator"
+                    size: 32
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
+                    Layout.alignment: Qt.AlignVCenter
                 }
                 Text {
                     Layout.fillWidth: true

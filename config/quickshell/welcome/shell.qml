@@ -412,43 +412,12 @@ ShellRoot {
                     Layout.fillWidth: true
                     spacing: 12
 
-                    Rectangle {
-                        Layout.preferredWidth: Theme.m3Expressive ? 40 : 38
-                        Layout.preferredHeight: Theme.m3Expressive ? 40 : 38
-                        radius: Theme.m3Expressive ? 14 : Theme.controlRadius
-                        color: Theme.m3Expressive ? "transparent" : Theme.active
-                        border.width: Theme.m3Expressive ? 0 : 1
-                        border.color: Theme.border
-
-                        M3AnimatedShape {
-                            anchors.fill: parent
-                            visible: Theme.m3Expressive
-                            kinds: ["cookie", "flower", "clover", "daisy",
-                                "scallop", "blob"]
-                            cycleInterval: 5600
-                            animate: Theme.m3Expressive && root.shown
-                                && !Theme.motionOff
-                            color: Theme.primaryContainer
-                            line: Theme.withAlpha(Theme.primary, 0.35)
-                            lineWidth: 1
-                            RotationAnimator on rotation {
-                                from: 0
-                                to: 360
-                                duration: 90000
-                                loops: Animation.Infinite
-                                running: Theme.m3Expressive && root.shown
-                                    && !Theme.motionOff
-                            }
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "󰒓"
-                            font.family: Theme.font
-                            font.pixelSize: 20
-                            color: Theme.m3Expressive
-                                ? Theme.onPrimaryContainer : Theme.accent
-                        }
+                    CyanIcon {
+                        icon: "cyan1de-logo"
+                        size: 42
+                        Layout.preferredWidth: 42
+                        Layout.preferredHeight: 42
+                        Layout.alignment: Qt.AlignVCenter
                     }
 
                     ColumnLayout {

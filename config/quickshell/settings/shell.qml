@@ -4950,32 +4950,12 @@ ShellRoot {
                     Layout.fillWidth: true
                     spacing: 12
 
-                    M3IconBadge {
-                        visible: Theme.m3Expressive
+                    CyanIcon {
+                        icon: "cyan1de-settings"
+                        size: 38
                         Layout.preferredWidth: 38
                         Layout.preferredHeight: 38
-                        glyph: "󰒓"
-                        kinds: ["cookie", "flower", "clover", "daisy",
-                            "scallop", "blob"]
-                        cycleInterval: 4800
-                        animate: Theme.m3Expressive && root.shown
-                            && !Theme.motionOff
-                        spinDuration: 38000
-                        color: Theme.primaryContainer
-                        line: Theme.withAlpha(Theme.primary, 0.35)
-                        lineWidth: 1.2
-                        iconColor: Theme.onPrimaryContainer
-                        iconSize: 20
-                        fontFamily: Theme.font
-                        iconFont: Theme.iconFont
-                    }
-
-                    Text {
-                        visible: !Theme.m3Expressive
-                        text: "󰒓"
-                        font.family: Theme.font
-                        font.pixelSize: 22
-                        color: Theme.accent
+                        Layout.alignment: Qt.AlignVCenter
                     }
 
                     ColumnLayout {
@@ -5276,14 +5256,25 @@ ShellRoot {
                             color: Theme.border
                         }
 
-                        Text {
+                        RowLayout {
                             Layout.fillWidth: true
                             Layout.topMargin: 4
-                            text: "cyan1de\npowered by Quickshell + Hyprland"
-                            font.family: Theme.mono
-                            font.pixelSize: 9
-                            color: Theme.dim
-                            lineHeight: 1.35
+                            spacing: 8
+                            CyanIcon {
+                                icon: "cyan1de-logo"
+                                size: 26
+                                Layout.preferredWidth: 26
+                                Layout.preferredHeight: 26
+                                Layout.alignment: Qt.AlignTop
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: "cyan1de\npowered by Quickshell + Hyprland"
+                                font.family: Theme.mono
+                                font.pixelSize: 9
+                                color: Theme.dim
+                                lineHeight: 1.35
+                            }
                         }
                     }
 

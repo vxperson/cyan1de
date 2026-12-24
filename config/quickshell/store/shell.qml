@@ -1232,46 +1232,10 @@ ShellRoot {
                         height: parent.height
                         spacing: 11
 
-                        M3IconBadge {
-                            visible: Theme.m3Expressive
-                            width: 38
-                            height: 38
+                        CyanIcon {
+                            icon: "cyan1de-store"
+                            size: 40
                             anchors.verticalCenter: parent.verticalCenter
-                            glyph: "󰏗"
-                            kinds: ["cookie", "flower", "clover", "daisy",
-                                "scallop", "blob"]
-                            cycleInterval: 4800
-                            animate: Theme.m3Expressive && root.shown
-                                && !Theme.motionOff
-                            spinDuration: 38000
-                            color: Theme.primaryContainer
-                            line: Theme.withAlpha(Theme.primary, 0.35)
-                            lineWidth: 1.2
-                            iconColor: Theme.onPrimaryContainer
-                            iconSize: 19
-                            fontFamily: Theme.font
-                            iconFont: Theme.iconFont
-                        }
-
-                        Rectangle {
-                            visible: !Theme.m3Expressive
-                            width: 36
-                            height: 36
-                            radius: 11
-                            anchors.verticalCenter: parent.verticalCenter
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0; color: Theme.accent }
-                                GradientStop { position: 1; color: Theme.accentTeal }
-                            }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "󰏗"
-                                font.family: Theme.font
-                                font.pixelSize: 18
-                                color: Theme.accentInk
-                            }
                         }
 
                         Column {

@@ -39,6 +39,9 @@ pub fn asset_destination(home: &Path, asset_path: &str) -> Option<PathBuf> {
     if let Some(rest) = asset_path.strip_prefix("dbus/") {
         return Some(home.join(".local/share/dbus-1/services").join(rest));
     }
+    if let Some(rest) = asset_path.strip_prefix("icons/") {
+        return Some(home.join(".local/share/icons").join(rest));
+    }
     None
 }
 

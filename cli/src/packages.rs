@@ -270,6 +270,13 @@ pub fn set_mime_defaults(home: &Path) {
             .arg(xdg_data_home.join("applications"))
             .status();
     }
+    if command_available("gtk-update-icon-cache") {
+        let _ = Command::new("gtk-update-icon-cache")
+            .arg("-f")
+            .arg("-t")
+            .arg(xdg_data_home.join("icons/hicolor"))
+            .status();
+    }
     let browser_handlers = home.join(".config/quickshell/files/browser_file_handlers.py");
     if browser_handlers.is_file() {
         let _ = Command::new("python3").arg(&browser_handlers).status();

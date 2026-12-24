@@ -52,33 +52,10 @@ Item {
                 Row {
                     x: 12; anchors.verticalCenter: parent.verticalCenter
                     spacing: 10
-                    M3IconBadge {
-                        visible: Theme.m3Expressive
-                        width: 32
-                        height: 32
+                    CyanIcon {
+                        icon: "cyan1de-files"
+                        size: 34
                         anchors.verticalCenter: parent.verticalCenter
-                        glyph: "󰉋"
-                        kinds: ["cookie", "flower", "clover", "daisy", "scallop"]
-                        cycleInterval: 5200
-                        animate: Theme.m3Expressive && !Theme.motionOff
-                        spinDuration: 38000
-                        color: Theme.primaryContainer
-                        line: Theme.withAlpha(Theme.primary, 0.35)
-                        lineWidth: 1.1
-                        iconColor: Theme.onPrimaryContainer
-                        iconSize: 16
-                        fontFamily: Theme.font
-                        iconFont: Theme.iconFont
-                    }
-                    Item {
-                        visible: !Theme.m3Expressive
-                        width: 32
-                        height: 32
-                        anchors.verticalCenter: parent.verticalCenter
-                        FolderGlyph {
-                            width: 28; height: 23
-                            anchors.centerIn: parent
-                        }
                     }
                     T { text: "cyan1de Files"; role: "headline"; font.pixelSize: 22; anchors.verticalCenter: parent.verticalCenter }
                 }
