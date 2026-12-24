@@ -69,8 +69,8 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.1.3-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./cyanctl-0.1.3-1-x86_64.pkg.tar.zst
+sha256sum -c cyanctl-0.1.4-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-0.1.4-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
 
@@ -104,10 +104,13 @@ cyanctl install
 | `cyanctl backup [FILE] [--force]` | Save all cyan1de settings to a `.cyanset` file (defaults to `cyan1de-<timestamp>.cyanset` in the current directory). |
 | `cyanctl import FILE` | Restore all cyan1de settings from a `.cyanset` backup. `restore` is an alias for `import`. |
 | `cyanctl remove [--packages\|--no-packages] [--yes] [--dry-run]` | Remove the installed dotfiles. Optionally also removes the cyan1de packages with `pacman -Rns` after a prompt. |
+| `cyanctl setup-autologin` | Configure passwordless autologin on tty1 for the current user with a systemd `getty@tty1` drop-in, and add a guarded `exec start-hyprland` block to the detected login shell's startup file (bash, zsh, fish, sh/dash/ksh). |
 
 `cyanctl backup` captures the Quickshell settings, themes, store and Discord game-presence settings, calendar/timetable events, emoji data, notification/welcome/state files, the whole `~/.config/hypr` tree, Alacritty and Qt6CT configs, the custom GTK themes, Fontconfig/GTK settings, and the cyan1de-managed Firefox profile files. Each file is checksummed inside the `.cyanset` archive and paths are validated on import.
 
 `cyanctl update` requires a published GitHub release with a `*.pkg.tar.zst` asset. Use `--check` to compare versions without installing anything. After updating, it runs `cyanctl repair`, which also installs missing `quickshell` and `qt6-multimedia` packages so the Quickshell components and UI sound effects can start.
+
+`cyanctl setup-autologin` writes `/etc/systemd/system/getty@tty1.service.d/autologin.conf` using `sudo` (or directly when run as root), reloads systemd and enables `getty@tty1.service`. It then detects the user's login shell from the account database and adds an idempotent marked block to the matching startup file (`~/.bash_profile`/`~/.profile`, `~/.zprofile`, `~/.config/fish/config.fish`, or `~/.profile`) that runs `start-hyprland` only on `/dev/tty1` when no graphical session is already active.
 
 ### New features
 

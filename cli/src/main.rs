@@ -1,4 +1,5 @@
 mod assets;
+mod autologin;
 mod backup;
 mod install;
 mod packages;
@@ -17,7 +18,7 @@ use clap::{Args, Parser, Subcommand};
     name = "cyanctl",
     version,
     about = "Manage the cyan1de Hyprland + Quickshell desktop",
-    long_about = "Install, update, repair, remove and back up the cyan1de desktop configuration on Arch Linux."
+    long_about = "Install, update, repair, remove, back up and configure the cyan1de desktop on Arch Linux."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -40,6 +41,9 @@ enum Commands {
     /// Import a .cyanset backup and restore all cyan1de settings
     #[command(alias = "restore")]
     Import(ImportArgs),
+    /// Set up passwordless autologin on tty1 and start Hyprland from the login shell
+    #[command(name = "setup-autologin")]
+    SetupAutologin,
 }
 
 #[derive(Args)]
@@ -146,6 +150,7 @@ fn run(cli: Cli) -> Result<()> {
             backup::import_settings(&home, &args.file)?;
             Ok(())
         }
+        Commands::SetupAutologin => autologin::setup_autologin(&home),
     }
 }
 
