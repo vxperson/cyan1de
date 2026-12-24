@@ -36,6 +36,7 @@ local closeWindowBind = hl.bind(mainMod .. " + Q", hl.dsp.window.close(), { desc
 
 
 hl.bind(mainMod .. " + E",     hl.dsp.exec_cmd(fileManager), { description = "Open file manager" })
+hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/files/toggle.sh"), { description = "Open cyan1de Files" })
 hl.bind(mainMod .. " + V",     hl.dsp.window.float({ action = "toggle" }), { description = "Toggle Floating state" }) -- Toggle Floating state
 hl.bind(mainMod .. " + F",     toggleFullscreen, { description = "Toggle fullscreen" })
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu), { description = "Open app launcher" })                     -- Open app launcher

@@ -1,0 +1,29 @@
+singleton Theme 1.0 Theme.qml
+singleton Ui 1.0 Ui.qml
+singleton Sys 1.0 Sys.qml
+AppIcon 1.0 AppIcon.qml
+Band 1.0 Band.qml
+Btn 1.0 Btn.qml
+Cell 1.0 Cell.qml
+Fab 1.0 Fab.qml
+FilesApp 1.0 FilesApp.qml
+FilesBar 1.0 FilesBar.qml
+FilesDetails 1.0 FilesDetails.qml
+FilesSide 1.0 FilesSide.qml
+FilesView 1.0 FilesView.qml
+FilesViewer 1.0 FilesViewer.qml
+FileTile 1.0 FileTile.qml
+FolderGlyph 1.0 FolderGlyph.qml
+Ic 1.0 Ic.qml
+IconBtn 1.0 IconBtn.qml
+Job 1.0 Job.qml
+Layer 1.0 Layer.qml
+Line 1.0 Line.qml
+NavItem 1.0 NavItem.qml
+Overlay 1.0 Overlay.qml
+Pic 1.0 Pic.qml
+Search 1.0 Search.qml
+Seg 1.0 Seg.qml
+Slider 1.0 Slider.qml
+T 1.0 T.qml
+VScroll 1.0 VScroll.qml

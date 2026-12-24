@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=cyan1de Files
+GenericName=File Manager
+Comment=All-in-one file manager and viewer for cyan1de
+Exec=sh -c "exec ~/.config/quickshell/files/toggle.sh"
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileTools;Utility;
+Keywords=files;explorer;manager;viewer;documents;downloads;
+StartupNotify=false

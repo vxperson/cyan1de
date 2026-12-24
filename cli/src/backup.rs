@@ -25,6 +25,7 @@ const QUICKSHELL_SETTINGS_FILES: &[&str] = &[
     ".config/quickshell/soft-brightness.json",
     ".config/quickshell/nightlight.json",
     ".config/quickshell/welcome.json",
+    ".config/quickshell/files-prefs.json",
     ".config/quickshell/timetable.json",
     ".config/quickshell/calendar_events.json",
     ".config/quickshell/notification-history.json",
