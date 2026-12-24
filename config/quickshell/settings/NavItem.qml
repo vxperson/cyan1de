@@ -10,6 +10,7 @@ Rectangle {
     property bool active: false
     property bool hovered: false
     property real press: 0
+    property int shapeOffset: 0
 
     signal clicked()
 
@@ -54,17 +55,42 @@ Rectangle {
     Row {
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
-        anchors.leftMargin: 12
-        spacing: 10
+        anchors.leftMargin: Theme.m3Expressive ? 9 : 12
+        spacing: Theme.m3Expressive ? 8 : 10
+
+        M3IconBadge {
+            visible: Theme.m3Expressive
+            width: 26
+            height: 26
+            anchors.verticalCenter: parent.verticalCenter
+            glyph: root.icon
+            shapeOffset: root.shapeOffset
+            kinds: root.active
+                ? ["cookie", "flower", "clover", "daisy", "blob"]
+                : ["cookie", "clover", "scallop", "blob"]
+            cycleInterval: root.active ? 3600 : 6400
+            animate: root.active && !Theme.motionOff
+            spin: true
+            spinDuration: root.active ? 24000 : 72000
+            color: root.active
+                ? Theme.primaryContainer : Theme.surfaceContainerHigh
+            line: root.active
+                ? Theme.withAlpha(Theme.primary, 0.35) : Theme.outlineVariant
+            lineWidth: 1
+            iconColor: root.active
+                ? Theme.onPrimaryContainer : Theme.subtext
+            iconSize: 14
+            fontFamily: Theme.font
+            iconFont: Theme.iconFont
+        }
 
         Text {
             id: iconText
+            visible: !Theme.m3Expressive
             text: root.icon
             font.family: Theme.font
             font.pixelSize: 16
-            color: root.active
-                ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.accent)
-                : Theme.subtext
+            color: root.active ? Theme.accent : Theme.subtext
             anchors.verticalCenter: parent.verticalCenter
         }
 

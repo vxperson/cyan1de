@@ -84,7 +84,27 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
 
+                M3IconBadge {
+                    visible: Theme.m3Expressive
+                    width: 26
+                    height: 26
+                    anchors.verticalCenter: parent.verticalCenter
+                    glyph: "󰈈"
+                    kinds: ["cookie", "flower", "clover", "daisy", "blob"]
+                    cycleInterval: 4600
+                    animate: Theme.m3Expressive && !Theme.motionOff
+                    spinDuration: 38000
+                    color: Theme.primaryContainer
+                    line: Theme.withAlpha(Theme.primary, 0.35)
+                    lineWidth: 1
+                    iconColor: Theme.onPrimaryContainer
+                    iconSize: 13
+                    fontFamily: Theme.font
+                    iconFont: Theme.iconFont
+                }
+
                 Text {
+                    visible: !Theme.m3Expressive
                     text: "󰈈"
                     font.family: Theme.font
                     font.pixelSize: 13

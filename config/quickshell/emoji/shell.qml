@@ -1427,6 +1427,32 @@ ShellRoot {
                 }
             }
 
+            M3AnimatedShape {
+                visible: Theme.m3Expressive
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.rightMargin: -34
+                anchors.topMargin: -34
+                width: 150
+                height: 150
+                opacity: 0.5
+                kinds: ["cookie", "flower", "clover", "daisy", "scallop",
+                    "blob"]
+                cycleInterval: 7600
+                animate: Theme.m3Expressive && root.shown && !Theme.motionOff
+                color: Theme.withAlpha(Theme.primary, 0.07)
+                line: Theme.withAlpha(Theme.primary, 0.14)
+                lineWidth: 1.4
+                RotationAnimator on rotation {
+                    from: 0
+                    to: 360
+                    duration: 130000
+                    loops: Animation.Infinite
+                    running: Theme.m3Expressive && root.shown
+                        && !root.closing && !Theme.motionOff
+                }
+            }
+
             opacity: root.reveal
             scale: Theme.motionEnterScale
                 + (1 - Theme.motionEnterScale) * root.reveal
@@ -1464,7 +1490,29 @@ ShellRoot {
                     Layout.fillWidth: true
                     spacing: 10
 
+                    M3IconBadge {
+                        visible: Theme.m3Expressive
+                        Layout.preferredWidth: 34
+                        Layout.preferredHeight: 34
+                        Layout.alignment: Qt.AlignVCenter
+                        glyph: "󰈸"
+                        kinds: ["cookie", "flower", "clover", "daisy",
+                            "scallop", "blob"]
+                        cycleInterval: 4600
+                        animate: Theme.m3Expressive && root.shown
+                            && !Theme.motionOff
+                        spinDuration: 36000
+                        color: Theme.primaryContainer
+                        line: Theme.withAlpha(Theme.primary, 0.35)
+                        lineWidth: 1.1
+                        iconColor: Theme.onPrimaryContainer
+                        iconSize: 17
+                        fontFamily: Theme.font
+                        iconFont: Theme.iconFont
+                    }
+
                     Text {
+                        visible: !Theme.m3Expressive
                         text: "󰈸"
                         font.family: Theme.font
                         font.pixelSize: 18

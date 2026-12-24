@@ -997,6 +997,57 @@ Item {
                 }
             }
 
+            M3AnimatedShape {
+                visible: Theme.m3Expressive
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.rightMargin: -34
+                anchors.topMargin: -34
+                width: 168
+                height: 168
+                opacity: 0.55
+                kinds: ["cookie", "flower", "clover", "daisy", "scallop",
+                    "blob"]
+                cycleInterval: 7200
+                animate: Theme.m3Expressive && root.shown && !Theme.motionOff
+                color: Theme.withAlpha(Theme.primary, 0.07)
+                line: Theme.withAlpha(Theme.primary, 0.14)
+                lineWidth: 1.5
+                RotationAnimator on rotation {
+                    from: 0
+                    to: 360
+                    duration: 120000
+                    loops: Animation.Infinite
+                    running: Theme.m3Expressive && root.shown
+                        && !root.closing && !Theme.motionOff
+                }
+            }
+
+            M3AnimatedShape {
+                visible: Theme.m3Expressive
+                anchors.left: parent.left
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: -30
+                anchors.bottomMargin: -28
+                width: 112
+                height: 112
+                opacity: 0.45
+                kinds: ["clover8", "star4", "sun8", "puffy"]
+                cycleInterval: 8200
+                animate: Theme.m3Expressive && root.shown && !Theme.motionOff
+                color: Theme.withAlpha(Theme.accentAlt, 0.07)
+                line: Theme.withAlpha(Theme.accentAlt, 0.14)
+                lineWidth: 1.3
+                RotationAnimator on rotation {
+                    from: 360
+                    to: 0
+                    duration: 150000
+                    loops: Animation.Infinite
+                    running: Theme.m3Expressive && root.shown
+                        && !root.closing && !Theme.motionOff
+                }
+            }
+
             opacity: Math.max(0, Math.min(1,
                 root.reveal * (Theme.m3Expressive ? 1.25 : 1.0)))
             scale: root.enterScale + (1 - root.enterScale) * root.reveal
@@ -1054,19 +1105,38 @@ Item {
                         anchors.rightMargin: Theme.m3Expressive ? 6 : 0
                         spacing: 10
 
-                        Text {
-                            id: searchIcon
-                            text: root.webMode
+                        M3IconBadge {
+                            visible: Theme.m3Expressive
+                            Layout.preferredWidth: 32
+                            Layout.preferredHeight: 32
+                            Layout.alignment: Qt.AlignVCenter
+                            glyph: root.webMode
                                 ? "󰖟"
                                 : (root.calcMode ? "󰓎"
                                     : (root.fileMode ? "󰱽" : "󰍉"))
-                            font.family: Theme.font
-                            font.pixelSize: 18
-                            color: Theme.m3Expressive ? Theme.primary : Theme.dim
+                            kinds: root.webMode
+                                ? ["star4", "cookie", "blob"]
+                                : (root.calcMode
+                                    ? ["cookie", "diamond", "star4"]
+                                    : (root.fileMode
+                                        ? ["clover", "scallop", "cookie"]
+                                        : ["cookie", "flower", "clover",
+                                            "daisy", "blob"]))
+                            cycleInterval: 4400
+                            animate: Theme.m3Expressive && root.shown
+                                && !Theme.motionOff
+                            spinDuration: 36000
+                            color: Theme.withAlpha(Theme.primary, 0.22)
+                            line: Theme.withAlpha(Theme.primary, 0.45)
+                            lineWidth: 1.1
+                            iconColor: Theme.primary
+                            iconSize: 15
+                            fontFamily: Theme.font
+                            iconFont: Theme.iconFont
                             rotation: Theme.m3Expressive
                                 && (root.webMode || root.calcMode
                                     || root.fileMode || root.query.length > 0)
-                                ? -12 : 0
+                                ? -10 : 0
                             Behavior on rotation {
                                 enabled: Theme.m3Expressive && !Theme.motionOff
                                 NumberAnimation {
@@ -1075,7 +1145,18 @@ Item {
                                     easing.overshoot: 1.3
                                 }
                             }
-                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                        }
+
+                        Text {
+                            id: searchIcon
+                            visible: !Theme.m3Expressive
+                            text: root.webMode
+                                ? "󰖟"
+                                : (root.calcMode ? "󰓎"
+                                    : (root.fileMode ? "󰱽" : "󰍉"))
+                            font.family: Theme.font
+                            font.pixelSize: 18
+                            color: Theme.dim
                         }
 
                     TextField {

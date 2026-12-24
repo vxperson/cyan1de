@@ -8,9 +8,10 @@ Item {
     property string label: ""
     property bool active: false
     property int badge: 0
+    property int shapeOffset: 0
     signal clicked()
 
-    implicitHeight: 44
+    implicitHeight: Theme.m3Expressive ? 46 : 44
     activeFocusOnTab: true
 
     function focusSibling(delta) {
@@ -91,21 +92,45 @@ Item {
 
     Row {
         anchors.left: parent.left
-        anchors.leftMargin: 12
+        anchors.leftMargin: Theme.m3Expressive ? 9 : 12
         anchors.right: parent.right
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 11
+        spacing: Theme.m3Expressive ? 8 : 11
+
+        M3IconBadge {
+            visible: Theme.m3Expressive
+            width: 28
+            height: 28
+            anchors.verticalCenter: parent.verticalCenter
+            glyph: root.icon
+            shapeOffset: root.shapeOffset
+            kinds: root.active
+                ? ["cookie", "flower", "clover", "daisy", "blob"]
+                : ["cookie", "clover", "scallop", "blob"]
+            cycleInterval: root.active ? 3600 : 6400
+            animate: root.active && !Theme.motionOff
+            spinDuration: root.active ? 24000 : 72000
+            color: root.active
+                ? Theme.primaryContainer : Theme.surfaceContainerHigh
+            line: root.active
+                ? Theme.withAlpha(Theme.primary, 0.35) : Theme.outlineVariant
+            lineWidth: 1
+            iconColor: root.active
+                ? Theme.onPrimaryContainer : Theme.subtext
+            iconSize: 14
+            fontFamily: Theme.font
+            iconFont: Theme.iconFont
+        }
 
         Text {
+            visible: !Theme.m3Expressive
             text: root.icon
             width: 20
             horizontalAlignment: Text.AlignHCenter
             font.family: Theme.font
             font.pixelSize: 16
-            color: root.active
-                ? (Theme.m3Expressive ? Theme.onSecondaryContainer : Theme.accent)
-                : Theme.dim
+            color: root.active ? Theme.accent : Theme.dim
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
 

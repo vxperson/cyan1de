@@ -180,7 +180,32 @@ Item {
             Layout.fillWidth: true
             spacing: 8
 
+            M3IconBadge {
+                visible: Theme.m3Expressive
+                Layout.preferredWidth: 36
+                Layout.preferredHeight: 36
+                Layout.alignment: Qt.AlignVCenter
+                glyph: popup.btOn ? "󰂯" : "󰂲"
+                kinds: popup.btOn
+                    ? ["cookie", "clover", "blob", "scallop"]
+                    : ["blob", "cookie", "clover"]
+                cycleInterval: 4600
+                animate: Theme.m3Expressive && surface.reveal > 0.01
+                    && !Theme.motionOff
+                spinDuration: 42000
+                color: Theme.withAlpha(popup.btOn ? Theme.accent : Theme.dim,
+                    0.21)
+                line: Theme.withAlpha(popup.btOn ? Theme.accent : Theme.dim,
+                    0.45)
+                lineWidth: 1.1
+                iconColor: popup.btOn ? Theme.accent : Theme.dim
+                iconSize: 17
+                fontFamily: Theme.font
+                iconFont: Theme.iconFont
+            }
+
             Text {
+                visible: !Theme.m3Expressive
                 text: popup.btOn ? "󰂯" : "󰂲"
                 font.family: Theme.font
                 font.pixelSize: 18

@@ -364,6 +364,31 @@ ShellRoot {
                 }
             }
 
+            M3AnimatedShape {
+                visible: Theme.m3Expressive
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: -42
+                anchors.bottomMargin: -42
+                width: 190
+                height: 190
+                opacity: 0.42
+                kinds: ["cookie", "flower", "clover", "daisy", "scallop",
+                    "blob"]
+                cycleInterval: 7800
+                animate: Theme.m3Expressive && root.shown && !Theme.motionOff
+                color: Theme.withAlpha(Theme.primary, 0.07)
+                line: Theme.withAlpha(Theme.primary, 0.14)
+                lineWidth: 1.5
+                RotationAnimator on rotation {
+                    from: 360
+                    to: 0
+                    duration: 150000
+                    loops: Animation.Infinite
+                    running: Theme.m3Expressive && root.shown && !Theme.motionOff
+                }
+            }
+
             opacity: root.reveal
             scale: Theme.motionEnterScale + (1 - Theme.motionEnterScale) * root.reveal
             transform: Translate {

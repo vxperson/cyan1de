@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import "shared"
 
 Item {
     id: popup
@@ -44,7 +45,28 @@ Item {
             Layout.fillWidth: true
             spacing: 8
 
+            M3IconBadge {
+                visible: Theme.m3Expressive
+                Layout.preferredWidth: 34
+                Layout.preferredHeight: 34
+                Layout.alignment: Qt.AlignVCenter
+                glyph: "󰃠"
+                kinds: ["sun8", "daisy", "star4", "scallop"]
+                cycleInterval: 4200
+                animate: Theme.m3Expressive && surface.reveal > 0.01
+                    && !Theme.motionOff
+                spinDuration: 42000
+                color: Theme.withAlpha(Theme.yellow, 0.21)
+                line: Theme.withAlpha(Theme.yellow, 0.45)
+                lineWidth: 1.1
+                iconColor: Theme.yellow
+                iconSize: 17
+                fontFamily: Theme.font
+                iconFont: Theme.iconFont
+            }
+
             Text {
+                visible: !Theme.m3Expressive
                 text: "󰃠"
                 font.family: Theme.font
                 font.pixelSize: 18

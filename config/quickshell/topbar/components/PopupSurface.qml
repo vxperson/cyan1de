@@ -673,6 +673,59 @@ Rectangle {
         }
     }
 
+    M3AnimatedShape {
+        visible: Theme.m3Expressive && root.reveal > 0.01
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.rightMargin: 8
+        anchors.topMargin: 8
+        width: 112
+        height: 112
+        opacity: 0.46 * Math.min(1, root.reveal)
+        kinds: ["cookie", "flower", "clover", "daisy", "scallop",
+            "blob", "star4"]
+        cycleInterval: 6800
+        animate: Theme.m3Expressive && root.reveal > 0.01
+            && !Theme.motionOff
+        color: Theme.withAlpha(Theme.primary, 0.08)
+        line: Theme.withAlpha(Theme.primary, 0.15)
+        lineWidth: 1.3
+        RotationAnimator on rotation {
+            from: 0
+            to: 360
+            duration: 110000
+            loops: Animation.Infinite
+            running: Theme.m3Expressive && root.reveal > 0.01
+                && !Theme.motionOff
+        }
+    }
+
+    M3AnimatedShape {
+        visible: Theme.m3Expressive && root.reveal > 0.01
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 10
+        anchors.bottomMargin: 8
+        width: 72
+        height: 72
+        opacity: 0.38 * Math.min(1, root.reveal)
+        kinds: ["clover8", "star4", "sun8", "puffy", "diamond"]
+        cycleInterval: 7600
+        animate: Theme.m3Expressive && root.reveal > 0.01
+            && !Theme.motionOff
+        color: Theme.withAlpha(Theme.accentAlt, 0.08)
+        line: Theme.withAlpha(Theme.accentAlt, 0.15)
+        lineWidth: 1.1
+        RotationAnimator on rotation {
+            from: 360
+            to: 0
+            duration: 140000
+            loops: Animation.Infinite
+            running: Theme.m3Expressive && root.reveal > 0.01
+                && !Theme.motionOff
+        }
+    }
+
     Flickable {
         id: flick
         visible: root.reveal > 0.35

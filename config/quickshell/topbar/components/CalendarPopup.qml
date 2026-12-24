@@ -395,6 +395,26 @@ PopupWindow {
             spacing: 10
             z: 20
 
+            M3IconBadge {
+                visible: Theme.m3Expressive
+                Layout.preferredWidth: 40
+                Layout.preferredHeight: 40
+                Layout.alignment: Qt.AlignVCenter
+                glyph: "󰃭"
+                kinds: ["cookie", "flower", "scallop", "daisy", "blob"]
+                cycleInterval: 5200
+                animate: Theme.m3Expressive && surface.reveal > 0.01
+                    && !Theme.motionOff
+                spinDuration: 38000
+                color: Theme.primaryContainer
+                line: Theme.withAlpha(Theme.primary, 0.35)
+                lineWidth: 1.2
+                iconColor: Theme.onPrimaryContainer
+                iconSize: 19
+                fontFamily: Theme.font
+                iconFont: Theme.iconFont
+            }
+
             ColumnLayout {
                 spacing: 0
 

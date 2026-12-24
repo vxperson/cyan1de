@@ -74,7 +74,47 @@ Item {
             Layout.fillWidth: true
             spacing: 8
 
+            M3IconBadge {
+                visible: Theme.m3Expressive
+                Layout.preferredWidth: 36
+                Layout.preferredHeight: 36
+                Layout.alignment: Qt.AlignVCenter
+                glyph: {
+                    if (!popup.battery)
+                        return "󰂑";
+                    if (popup.battery.state === UPowerDeviceState.Charging)
+                        return "󰂄";
+                    if (popup.percent < 20)
+                        return "󰁺";
+                    if (popup.percent < 50)
+                        return "󰁼";
+                    if (popup.percent < 80)
+                        return "󰁾";
+                    return "󰁹";
+                }
+                kinds: popup.battery && popup.percent < 20
+                    ? ["burst", "blob", "softburst"]
+                    : ["cookie", "clover", "blob", "daisy"]
+                cycleInterval: 4600
+                animate: Theme.m3Expressive && surface.reveal > 0.01
+                    && !Theme.motionOff
+                spinDuration: 42000
+                color: Theme.withAlpha(
+                    popup.battery && popup.percent < 20
+                        ? Theme.red : Theme.green, 0.21)
+                line: Theme.withAlpha(
+                    popup.battery && popup.percent < 20
+                        ? Theme.red : Theme.green, 0.45)
+                lineWidth: 1.1
+                iconColor: popup.battery && popup.percent < 20
+                    ? Theme.red : Theme.green
+                iconSize: 18
+                fontFamily: Theme.font
+                iconFont: Theme.iconFont
+            }
+
             Text {
+                visible: !Theme.m3Expressive
                 text: {
                     if (!popup.battery)
                         return "󰂑";

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "shared"
 
 // Titled surface used to group settings on the Hyprland tabs.
 // Cards are static surfaces: cached tab switches must not restart entrance
@@ -19,6 +20,31 @@ Rectangle {
     border.width: 1
     border.color: Theme.m3Expressive
         ? Theme.outlineVariant : Theme.border
+
+    M3AnimatedShape {
+        visible: Theme.m3Expressive
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.rightMargin: 10
+        anchors.topMargin: 8
+        width: 30
+        height: 30
+        opacity: 0.7
+        kinds: ["cookie", "flower", "clover", "daisy", "scallop",
+            "blob", "star4"]
+        cycleInterval: 5600
+        animate: Theme.m3Expressive && !Theme.motionOff
+        color: Theme.withAlpha(Theme.primary, 0.12)
+        line: Theme.withAlpha(Theme.primary, 0.26)
+        lineWidth: 1
+        RotationAnimator on rotation {
+            from: 0
+            to: 360
+            duration: 52000
+            loops: Animation.Infinite
+            running: Theme.m3Expressive && !Theme.motionOff
+        }
+    }
 
     ColumnLayout {
         id: body

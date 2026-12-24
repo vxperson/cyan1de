@@ -859,20 +859,45 @@ Rectangle {
                     }
                 }
 
-                Rectangle {
+                Item {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 46
-                    Layout.preferredHeight: 46
-                    radius: Theme.m3Expressive ? width / 2 : Theme.controlRadius
-                    color: Theme.m3Expressive
-                        ? Theme.surfaceContainerHighest : Theme.surface
+                    Layout.preferredWidth: 52
+                    Layout.preferredHeight: 52
+
+                    M3AnimatedShape {
+                        anchors.fill: parent
+                        visible: Theme.m3Expressive
+                        kinds: ["cookie", "flower", "clover", "daisy",
+                            "scallop", "blob"]
+                        cycleInterval: 5200
+                        animate: Theme.m3Expressive && !Theme.motionOff
+                        color: Theme.primaryContainer
+                        line: Theme.withAlpha(Theme.primary, 0.35)
+                        lineWidth: 1
+                        RotationAnimator on rotation {
+                            from: 0
+                            to: 360
+                            duration: 60000
+                            loops: Animation.Infinite
+                            running: Theme.m3Expressive && !Theme.motionOff
+                        }
+                    }
+
+                    Rectangle {
+                        visible: !Theme.m3Expressive
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        radius: Theme.controlRadius
+                        color: Theme.surface
+                    }
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰂚"
                         font.family: Theme.iconFont
                         font.pixelSize: 20
-                        color: Theme.m3Expressive ? Theme.outline : Theme.dim
+                        color: Theme.m3Expressive
+                            ? Theme.onPrimaryContainer : Theme.dim
                     }
                 }
 

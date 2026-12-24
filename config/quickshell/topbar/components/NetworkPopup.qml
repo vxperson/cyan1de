@@ -102,7 +102,32 @@ Item {
             Layout.fillWidth: true
             spacing: 8
 
+            M3IconBadge {
+                visible: Theme.m3Expressive
+                Layout.preferredWidth: 36
+                Layout.preferredHeight: 36
+                Layout.alignment: Qt.AlignVCenter
+                glyph: "󰤨"
+                kinds: Networking.wifiEnabled
+                    ? ["cookie", "scallop", "star4", "blob"]
+                    : ["blob", "clover", "cookie"]
+                cycleInterval: 4600
+                animate: Theme.m3Expressive && surface.reveal > 0.01
+                    && !Theme.motionOff
+                spinDuration: 42000
+                color: Theme.withAlpha(
+                    Networking.wifiEnabled ? Theme.accent : Theme.dim, 0.21)
+                line: Theme.withAlpha(
+                    Networking.wifiEnabled ? Theme.accent : Theme.dim, 0.45)
+                lineWidth: 1.1
+                iconColor: Networking.wifiEnabled ? Theme.accent : Theme.dim
+                iconSize: 17
+                fontFamily: Theme.font
+                iconFont: Theme.iconFont
+            }
+
             Text {
+                visible: !Theme.m3Expressive
                 text: "󰤨"
                 font.family: Theme.font
                 font.pixelSize: 18

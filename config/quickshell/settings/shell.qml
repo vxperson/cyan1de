@@ -4866,6 +4866,57 @@ ShellRoot {
                 z: -1
             }
 
+            M3AnimatedShape {
+                visible: Theme.m3Expressive
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.rightMargin: 8
+                anchors.topMargin: 8
+                width: 172
+                height: 172
+                opacity: 0.38
+                kinds: ["cookie", "flower", "clover", "daisy", "scallop",
+                    "blob"]
+                cycleInterval: 7400
+                animate: Theme.m3Expressive && root.shown && !Theme.motionOff
+                color: Theme.withAlpha(Theme.primary, 0.06)
+                line: Theme.withAlpha(Theme.primary, 0.12)
+                lineWidth: 1.5
+                RotationAnimator on rotation {
+                    from: 0
+                    to: 360
+                    duration: 130000
+                    loops: Animation.Infinite
+                    running: Theme.m3Expressive && root.shown
+                        && !Theme.motionOff
+                }
+            }
+
+            M3AnimatedShape {
+                visible: Theme.m3Expressive
+                anchors.left: parent.left
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: 10
+                anchors.bottomMargin: 8
+                width: 96
+                height: 96
+                opacity: 0.30
+                kinds: ["clover8", "star4", "sun8", "daisy"]
+                cycleInterval: 8200
+                animate: Theme.m3Expressive && root.shown && !Theme.motionOff
+                color: Theme.withAlpha(Theme.accentAlt, 0.07)
+                line: Theme.withAlpha(Theme.accentAlt, 0.13)
+                lineWidth: 1.3
+                RotationAnimator on rotation {
+                    from: 360
+                    to: 0
+                    duration: 150000
+                    loops: Animation.Infinite
+                    running: Theme.m3Expressive && root.shown
+                        && !Theme.motionOff
+                }
+            }
+
             ColumnLayout {
                 id: settingsLayout
 
@@ -4878,7 +4929,28 @@ ShellRoot {
                     Layout.fillWidth: true
                     spacing: 12
 
+                    M3IconBadge {
+                        visible: Theme.m3Expressive
+                        Layout.preferredWidth: 38
+                        Layout.preferredHeight: 38
+                        glyph: "󰒓"
+                        kinds: ["cookie", "flower", "clover", "daisy",
+                            "scallop", "blob"]
+                        cycleInterval: 4800
+                        animate: Theme.m3Expressive && root.shown
+                            && !Theme.motionOff
+                        spinDuration: 38000
+                        color: Theme.primaryContainer
+                        line: Theme.withAlpha(Theme.primary, 0.35)
+                        lineWidth: 1.2
+                        iconColor: Theme.onPrimaryContainer
+                        iconSize: 20
+                        fontFamily: Theme.font
+                        iconFont: Theme.iconFont
+                    }
+
                     Text {
+                        visible: !Theme.m3Expressive
                         text: "󰒓"
                         font.family: Theme.font
                         font.pixelSize: 22
@@ -4963,13 +5035,34 @@ ShellRoot {
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.topMargin: 7
-                            anchors.bottomMargin: 7
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
-                            spacing: 6
+                            anchors.topMargin: Theme.m3Expressive ? 4 : 7
+                            anchors.bottomMargin: Theme.m3Expressive ? 4 : 7
+                            anchors.leftMargin: Theme.m3Expressive ? 8 : 14
+                            anchors.rightMargin: Theme.m3Expressive ? 10 : 14
+                            spacing: Theme.m3Expressive ? 8 : 6
+
+                            M3IconBadge {
+                                visible: Theme.m3Expressive
+                                Layout.preferredWidth: 24
+                                Layout.preferredHeight: 24
+                                Layout.alignment: Qt.AlignVCenter
+                                glyph: "\uf002"
+                                kinds: ["cookie", "scallop", "clover", "blob"]
+                                cycleInterval: 4200
+                                animate: Theme.m3Expressive && root.shown
+                                    && !Theme.motionOff
+                                spinDuration: 34000
+                                color: Theme.withAlpha(Theme.primary, 0.20)
+                                line: Theme.withAlpha(Theme.primary, 0.42)
+                                lineWidth: 1
+                                iconColor: Theme.primary
+                                iconSize: 12
+                                fontFamily: Theme.font
+                                iconFont: Theme.iconFont
+                            }
 
                             Text {
+                                visible: !Theme.m3Expressive
                                 text: "\uf002"
                                 font.family: Theme.font
                                 font.pixelSize: 13
@@ -5143,9 +5236,10 @@ ShellRoot {
 
                                     NavItem {
                                         width: navColumn.width
-                                        height: 36
+                                        height: Theme.m3Expressive ? 40 : 36
                                         icon: modelData.icon
                                         label: modelData.title
+                                        shapeOffset: index
                                         active: root.page === index
                                         onClicked: root.setPage(index)
                                     }

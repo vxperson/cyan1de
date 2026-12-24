@@ -1313,7 +1313,29 @@ ShellRoot {
                         height: parent.height
                         spacing: 11
 
+                        M3IconBadge {
+                            visible: Theme.m3Expressive
+                            width: 38
+                            height: 38
+                            anchors.verticalCenter: parent.verticalCenter
+                            glyph: "󰏗"
+                            kinds: ["cookie", "flower", "clover", "daisy",
+                                "scallop", "blob"]
+                            cycleInterval: 4800
+                            animate: Theme.m3Expressive && root.shown
+                                && !Theme.motionOff
+                            spinDuration: 38000
+                            color: Theme.primaryContainer
+                            line: Theme.withAlpha(Theme.primary, 0.35)
+                            lineWidth: 1.2
+                            iconColor: Theme.onPrimaryContainer
+                            iconSize: 19
+                            fontFamily: Theme.font
+                            iconFont: Theme.iconFont
+                        }
+
                         Rectangle {
+                            visible: !Theme.m3Expressive
                             width: 36
                             height: 36
                             radius: 11
@@ -1361,20 +1383,51 @@ ShellRoot {
 
                         width: Math.min(560, Math.max(220,
                             header.width - 186 - 14 * 4 - 250))
-                        height: 38
-                        radius: 11
+                        height: Theme.m3Expressive ? 40 : 38
+                        radius: Theme.m3Expressive ? height / 2 : 11
                         anchors.verticalCenter: parent.verticalCenter
-                        color: root.query.length > 0 || field.activeFocus
-                            ? Theme.withAlpha(Theme.surfaceAlt, 0.9)
-                            : Theme.withAlpha(Theme.bg, 0.4)
+                        color: Theme.m3Expressive
+                            ? (field.activeFocus
+                                ? Theme.surfaceContainerHighest
+                                : Theme.surfaceContainerHigh)
+                            : (root.query.length > 0 || field.activeFocus
+                                ? Theme.withAlpha(Theme.surfaceAlt, 0.9)
+                                : Theme.withAlpha(Theme.bg, 0.4))
                         border.width: 1
-                        border.color: field.activeFocus
-                            ? Theme.withAlpha(Theme.accent, 0.62) : Theme.border
+                        border.color: Theme.m3Expressive
+                            ? (field.activeFocus
+                                ? Theme.primary : Theme.outlineVariant)
+                            : (field.activeFocus
+                                ? Theme.withAlpha(Theme.accent, 0.62)
+                                : Theme.border)
 
                         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
+                        M3IconBadge {
+                            visible: Theme.m3Expressive
+                            width: 28
+                            height: 28
+                            anchors.left: parent.left
+                            anchors.leftMargin: 7
+                            anchors.verticalCenter: parent.verticalCenter
+                            glyph: "󰍉"
+                            kinds: ["cookie", "scallop", "clover", "blob"]
+                            cycleInterval: 4400
+                            animate: Theme.m3Expressive && root.shown
+                                && !Theme.motionOff
+                            spinDuration: 36000
+                            color: Theme.withAlpha(Theme.primary, 0.20)
+                            line: Theme.withAlpha(Theme.primary, 0.42)
+                            lineWidth: 1
+                            iconColor: Theme.primary
+                            iconSize: 13
+                            fontFamily: Theme.font
+                            iconFont: Theme.iconFont
+                        }
+
                         Text {
+                            visible: !Theme.m3Expressive
                             x: 14
                             anchors.verticalCenter: parent.verticalCenter
                             text: "󰍉"
@@ -1387,7 +1440,7 @@ ShellRoot {
                             id: field
 
                             anchors.left: parent.left
-                            anchors.leftMargin: 14
+                            anchors.leftMargin: Theme.m3Expressive ? 4 : 14
                             anchors.right: clearButton.left
                             anchors.rightMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
@@ -1396,7 +1449,7 @@ ShellRoot {
                             clip: true
                             selectByMouse: true
                             activeFocusOnTab: true
-                            leftPadding: 24
+                            leftPadding: Theme.m3Expressive ? 38 : 24
                             rightPadding: 14
                             font.family: Theme.font
                             font.pixelSize: 12
@@ -1777,6 +1830,7 @@ ShellRoot {
                             x: 10
                             icon: "󰀻"
                             label: "Browse"
+                            shapeOffset: 0
                             active: root.view === "browse"
                             onClicked: root.selectView("browse")
                         }
@@ -1786,6 +1840,7 @@ ShellRoot {
                             x: 10
                             icon: "󰏗"
                             label: "Installed"
+                            shapeOffset: 1
                             active: root.view === "installed"
                             badge: root.installedApps.length
                             onClicked: root.selectView("installed")
@@ -1796,6 +1851,7 @@ ShellRoot {
                             x: 10
                             icon: "󰚰"
                             label: "Updates"
+                            shapeOffset: 2
                             active: root.view === "updates"
                             badge: root.updateCount
                             onClicked: root.selectView("updates")
@@ -1806,6 +1862,7 @@ ShellRoot {
                             x: 10
                             icon: "󰒓"
                             label: "Settings"
+                            shapeOffset: 3
                             active: root.view === "settings"
                             onClicked: root.selectView("settings")
                         }

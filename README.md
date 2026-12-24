@@ -69,8 +69,8 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.1.6-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./cyanctl-0.1.6-1-x86_64.pkg.tar.zst
+sha256sum -c cyanctl-0.1.7-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-0.1.7-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
 
@@ -276,6 +276,7 @@ The Settings header has a compact **Default | M3 Expressive** segmented toggle d
 - DarkShadow-inspired expressive details: a Canvas shape library (`cookie`, `clover`, `flower`, `daisy`, `scallop`, `blob`, `star4`, `sun8`, `burst` and more) rotates and morphs behind the lock-screen clock, welcome badge, notification icons, OSD, media artwork, launcher/store empty states; clocks roll their digits with an expressive overshoot; busy spinners use a wavy ring; buttons, chips, nav rows, app cards and toggles get Material state layers; segmented controls pop a check mark with a filled primary selection; and sliders morph into a thin vertical handle bar with an end-stop dot while dragging.
 - The launcher gains an M3 pill search bar with a tilting search icon, a clear button, a selected pill that pops from its middle, round tool buttons with spring press feedback, keycap-style footer hints and expressive empty-state shapes.
 - Pixel-style motion polish: lock-screen shapes cycle kinds with a spring pop, breathe slowly, bloom outward on unlock and make the UI shake on a wrong password; media artwork gets a morphing rotating shape halo while playing and state layers on its controls; store cards pop in with an overshoot; check marks animate in and out; and the OSD icon sits on a cycling shape badge.
+- M3 Expressive shape badges and corner shapes now run across the whole interface: Settings header, search box, active sidebar rows and section cards; Store brand, navigation rows, search box and package-detail header; every top-bar action popup header and popup surface; the calendar header; the emoji picker header and card; and the launcher search bar and window corners. Inactive badges stay calm while active/focused rows cycle and spin, matching the DarkShadow-style shell feel.
 
 ### Google Sans provisioning and the Font Switcher
 
