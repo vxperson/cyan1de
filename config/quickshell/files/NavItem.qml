@@ -15,7 +15,7 @@ Item {
     property real usage: -1
     property bool on: false
     signal clicked()
-    signal menu(var item)
+    signal menu(var item, real mx, real my)
     width: parent ? parent.width : 220
     height: rail ? 60 : (usage >= 0 ? 58 : 48)
     readonly property bool dropOn: da.containsDrag
@@ -77,7 +77,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: function(m) {
             Ui.untip(n)
-            if (m.button === Qt.RightButton) n.menu(n)
+            if (m.button === Qt.RightButton) n.menu(n, m.x, m.y)
             else if (m.button === Qt.MiddleButton) { if (n.path !== "") Sys.app("files", [n.path]) }
             else { SoundFX.tab(); n.clicked() }
         }

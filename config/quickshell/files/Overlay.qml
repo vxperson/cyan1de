@@ -8,7 +8,7 @@ Item {
     objectName: "overlay"
     anchors.fill: parent
     z: 1000
-    readonly property bool modal: menu.open || dlg.open
+    readonly property bool modal: menu.open || dlg.open || chooserOpen
     property var back: null           // what had the keyboard before a menu or a dialog took it
     Component.onCompleted: Ui.host = ov
     function keep() { back = Window.activeFocusItem }
@@ -51,12 +51,11 @@ Item {
         property real ox: 0
         property real oy: 0
         property int cur: -1
-        readonly property bool up: oy + col.implicitHeight + 16 > ov.height
-        readonly property bool toLeft: ox + width + 8 > ov.width
         width: Math.max(200, Math.min(ov.width - 16, 420, ov.menuW))
         height: col.implicitHeight + 12
-        x: Math.max(8, Math.min(ov.width - width - 8, left ? ox - width : ox))
-        y: Math.max(8, Math.min(ov.height - height - 8, up ? oy - height : oy + 4))
+        // Always grow from the cursor toward the top right.
+        x: Math.max(8, Math.min(ov.width - width - 8, ox + 2))
+        y: Math.max(8, Math.min(ov.height - height - 8, oy - height - 6))
         radius: Theme.sq ? 0 : (Theme.rL)
         color: Theme.surfaceC
         border.width: 1
@@ -64,7 +63,7 @@ Item {
         visible: opacity > 0.01
         opacity: open ? 1 : 0
         scale: open ? 1 : 0.9
-        transformOrigin: up ? (toLeft ? Item.BottomRight : Item.BottomLeft) : (toLeft ? Item.TopRight : Item.TopLeft)
+        transformOrigin: Item.BottomLeft
         Behavior on opacity { NumberAnimation { duration: Theme.d(menu.open ? 180 : 120) } }
         Behavior on scale { NumberAnimation { duration: Theme.d(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emph } }
         Rectangle { anchors.fill: parent; anchors.margins: -1; anchors.topMargin: 4; anchors.bottomMargin: -6; radius: Theme.sq ? 0 : (parent.radius + 2); color: Qt.rgba(0, 0, 0, 0.28); z: -1 }
@@ -154,10 +153,18 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.scrim
-        opacity: dlg.open ? 1 : 0
+        opacity: dlg.open || ov.chooserOpen ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: Theme.d(200) } }
-        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: ov.answer(false); onWheel: {} }
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onClicked: {
+                if (dlg.open) ov.answer(false)
+                else if (ov.chooserOpen) ov.closeChooser()
+            }
+            onWheel: {}
+        }
     }
     Rectangle {
         id: dlg
@@ -215,6 +222,172 @@ Item {
                 Btn { kind: "text"; text: ov.dlgO.cancel || "Cancel"; visible: ov.dlgO.cancel !== ""; onClicked: ov.answer(false) }
                 Btn { kind: ov.dlgO.danger ? "danger" : "filled"; text: ov.dlgO.ok || "OK"; onClicked: ov.answer(true) }
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- open with
+    property var chooserO: ({})
+    property var chooserApps: []
+    property int chooserSel: -1
+    property bool chooserOpen: false
+    function chooseApp(o) {
+        closeMenu()
+        chooserO = o
+        chooserApps = o.apps || []
+        chooserSel = -1
+        for (let i = 0; i < chooserApps.length; i++) {
+            if (chooserApps[i].default === true) { chooserSel = i; break }
+        }
+        if (chooserSel < 0 && chooserApps.length > 0)
+            chooserSel = 0
+        keep()
+        chooserOpen = true
+        chooser.forceActiveFocus()
+        SoundFX.topbarPopupOpen()
+    }
+    function closeChooser() {
+        if (!chooserOpen) return
+        chooserOpen = false
+        giveBack()
+    }
+    function chooserChosen() {
+        return chooserSel >= 0 && chooserSel < chooserApps.length ? chooserApps[chooserSel] : null
+    }
+    function chooserMove(d) {
+        if (chooserApps.length === 0) return
+        let i = chooserSel
+        for (let n = 0; n < chooserApps.length; n++) {
+            i = (i + d + chooserApps.length) % chooserApps.length
+            if (i >= 0 && i < chooserApps.length) { chooserSel = i; return }
+        }
+    }
+    function chooserOpenOnce() {
+        const a = chooserChosen()
+        if (!a) return
+        SoundFX.enter()
+        const o = chooserO
+        closeChooser()
+        if (typeof o.onOpen === "function") Qt.callLater(function() { o.onOpen(a, false) })
+    }
+    function chooserAlways() {
+        const a = chooserChosen()
+        if (!a) return
+        SoundFX.apply()
+        const o = chooserO
+        closeChooser()
+        if (typeof o.onOpen === "function") Qt.callLater(function() { o.onOpen(a, true) })
+    }
+    Rectangle {
+        id: chooser
+        width: Math.min(ov.width - 48, 560)
+        height: Math.min(ov.height - 48, 460)
+        anchors.centerIn: parent
+        radius: Theme.sq ? 0 : (Theme.rXL)
+        color: Theme.surfaceHigh
+        visible: opacity > 0.01
+        opacity: ov.chooserOpen ? 1 : 0
+        scale: ov.chooserOpen ? 1 : 0.92
+        focus: true
+        Behavior on opacity { NumberAnimation { duration: Theme.d(180) } }
+        Behavior on scale { NumberAnimation { duration: Theme.d(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emph } }
+        Keys.onEscapePressed: { SoundFX.button(); ov.closeChooser() }
+        Keys.onReturnPressed: ov.chooserOpenOnce()
+        Keys.onUpPressed: ov.chooserMove(-1)
+        Keys.onDownPressed: ov.chooserMove(1)
+        MouseArea { anchors.fill: parent }
+
+        Column {
+            id: chHead
+            anchors.top: parent.top
+            anchors.topMargin: 22
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 6
+            Ic { anchors.horizontalCenter: parent.horizontalCenter; name: "apps"; size: 26; color: Theme.primary }
+            T { anchors.horizontalCenter: parent.horizontalCenter; text: "Open with"; role: "headline" }
+            T {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(implicitWidth, chooser.width - 48)
+                horizontalAlignment: Text.AlignHCenter
+                text: ov.chooserO.name || ""
+                role: "small"
+                color: Theme.inkVar
+                elide: Text.ElideMiddle
+            }
+        }
+        Rectangle {
+            id: chListBg
+            anchors.top: chHead.bottom
+            anchors.topMargin: 14
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: chButtons.top
+            anchors.bottomMargin: 14
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
+            radius: Theme.sq ? 0 : (Theme.rL)
+            color: Theme.surfaceLow
+            border.width: 1
+            border.color: Theme.outlineVariant
+            clip: true
+            ListView {
+                id: chooserList
+                anchors.fill: parent
+                anchors.margins: 6
+                clip: true
+                spacing: 4
+                model: ov.chooserOpen ? ov.chooserApps : []
+                delegate: Rectangle {
+                    id: chRow
+                    required property var modelData
+                    required property int index
+                    readonly property bool on: ov.chooserSel === index
+                    width: chooserList.width
+                    height: 52
+                    radius: Theme.sq ? 0 : (Theme.rS)
+                    color: on ? Theme.secondaryContainer : (chMouse.containsMouse ? Theme.surfaceHigh : "transparent")
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 10
+                        Ic { name: "apps"; size: 20; color: chRow.on ? Theme.inkSecondaryC : Theme.inkVar; anchors.verticalCenter: parent.verticalCenter }
+                        T { text: chRow.modelData.name || ""; role: "label"; color: chRow.on ? Theme.inkSecondaryC : Theme.ink; anchors.verticalCenter: parent.verticalCenter }
+                        T { visible: chRow.modelData.default === true; text: "Default"; role: "small"; color: chRow.on ? Theme.inkSecondaryC : Theme.primary; anchors.verticalCenter: parent.verticalCenter }
+                    }
+                    MouseArea {
+                        id: chMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { SoundFX.radio(); ov.chooserSel = chRow.index }
+                        onDoubleClicked: { SoundFX.radio(); ov.chooserSel = chRow.index; ov.chooserOpenOnce() }
+                    }
+                }
+            }
+            T {
+                anchors.centerIn: parent
+                visible: ov.chooserApps.length === 0
+                text: "No apps found for this file type"
+                color: Theme.inkVar
+            }
+        }
+        Btn {
+            anchors.left: parent.left
+            anchors.leftMargin: 20
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 20
+            kind: "text"
+            text: "Cancel"
+            onClicked: ov.closeChooser()
+        }
+        Row {
+            id: chButtons
+            anchors.right: parent.right
+            anchors.rightMargin: 20
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 20
+            spacing: 8
+            Btn { kind: "tonal"; text: "Open"; enabledBtn: ov.chooserSel >= 0; onClicked: ov.chooserOpenOnce() }
+            Btn { kind: "filled"; text: "Always open with this"; enabledBtn: ov.chooserSel >= 0; onClicked: ov.chooserAlways() }
         }
     }
 

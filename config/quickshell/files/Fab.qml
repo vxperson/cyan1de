@@ -8,7 +8,7 @@ Rectangle {
     property string text: ""
     property bool small: false
     property bool expanded: true
-    signal clicked()
+    signal clicked(var mouse)
     implicitHeight: small ? 48 : 56
     implicitWidth: text !== "" && expanded ? row.implicitWidth + 40 : implicitHeight
     Behavior on implicitWidth { NumberAnimation { duration: Theme.d(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emph } }
@@ -27,7 +27,7 @@ Rectangle {
             opacity: f.expanded ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 160 } } }
     }
     MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-        onClicked: { SoundFX.button(); f.clicked() } }
+        onClicked: function(m) { SoundFX.button(); f.clicked(m) } }
     scale: ma.pressed ? 0.95 : 1
     Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
 }

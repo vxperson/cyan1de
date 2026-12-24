@@ -85,7 +85,6 @@ ShellRoot {
     Component.onCompleted: {
         SoundFX.openCloseApplet();
         focusTimer.restart();
-        focusWindow();
     }
 
     IpcHandler {

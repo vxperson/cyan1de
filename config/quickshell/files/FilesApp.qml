@@ -263,6 +263,11 @@ Item {
     function selSize() { let t = 0; const l = selected(); for (let i = 0; i < l.length; i++) if (!l[i].dir) t += Number(l[i].size) || 0; return t }
 
     // ---------------------------------------------------------------- doing things
+    function previewable(e) {
+        if (!e || e.dir) return false
+        const k = Theme.kind(e.name, false)
+        return k === "image" || k === "video" || k === "audio"
+    }
     function openE(e, newWin) {
         if (!e) return
         if (e.dir) {
@@ -271,11 +276,16 @@ Item {
             go(e.path)
             return
         }
-        if (Theme.kind(e.name) === "archive") {
+        const k = Theme.kind(e.name, false)
+        if (k === "archive") {
             extractE(e)
             return
         }
-        viewer.show(e)
+        if (k === "image" || k === "video" || k === "audio") {
+            viewer.show(e)
+            return
+        }
+        openWith(e)
     }
     function openExternally(e) {
         if (e && !e.dir) Sys.open(e.path)
@@ -443,18 +453,33 @@ Item {
     function terminalHere(p) { Sys.sh('cd "$1" && exec alacritty', [p || cur]) }
     function copyPaths() { const ps = selPaths(); Quickshell.execDetached(["wl-copy", ps.length > 0 ? ps.join("\n") : cur]); Ui.snack(ps.length > 1 ? "Paths copied" : "Path copied") }
     function openWith(e) {
+        if (!e || e.dir) return
         Sys.run(["apps", e.path], function(r) {
             if (!r) return
-            const items = (r.apps || []).map(function(a) {
-                return { icon: a.default ? "check_circle" : "apps", text: a.name, act: function() { Sys.run(["launch", a.file, e.path]) } }
+            Ui.appChooser({
+                path: e.path,
+                name: e.name,
+                mime: r.mime || "",
+                apps: r.apps || [],
+                onOpen: function(a, always) {
+                    function launch() {
+                        Sys.run(["launch", a.file, e.path], function(y) { files.done(y) })
+                    }
+                    if (always) {
+                        Sys.run(["default", a.id, e.path], function(x) {
+                            if (x && x.ok === true) {
+                                Ui.progress("", 1)
+                                Ui.snack(a.name + " opens " + (x.mime || "these files") + " now")
+                                launch()
+                            } else {
+                                files.done(x)
+                            }
+                        })
+                    } else {
+                        launch()
+                    }
+                }
             })
-            if (items.length === 0) items.push({ icon: "block", text: "No app opens " + r.mime, enabled: false })
-            items.push({ sep: true })
-            items.push({ icon: "star", text: "Choose the default …", enabled: (r.apps || []).length > 0, act: function() {
-                Ui.menu((r.apps || []).map(function(a) { return { icon: a.default ? "check_circle" : "radio_button_unchecked", text: a.name,
-                    act: function() { Sys.run(["default", a.id, e.path], function(x) { if (files.done(x)) Ui.snack(a.name + " opens " + x.mime + " now") }) } } }), null, files.mx, files.my)
-            } })
-            Ui.menu(items, null, files.mx, files.my)
         })
     }
 
@@ -463,7 +488,7 @@ Item {
         const l = selected(), one = l.length === 1, k = Theme.kind(e.name, e.dir)
         if (mode === "trash") return [
             { icon: "restore_from_trash", text: "Put back", act: restoreSel },
-            { icon: "visibility", text: "View", key: "Space", enabled: one && !e.dir, act: function() { viewer.show(e) } },
+            { icon: "visibility", text: "View", key: "Space", enabled: one && files.previewable(e), act: function() { viewer.show(e) } },
             { sep: true },
             { icon: "delete_forever", text: "Delete forever", danger: true, act: deleteSel }]
         const isStar = starred.indexOf(e.path) >= 0
@@ -471,7 +496,7 @@ Item {
             { icon: "open_in_new", text: one && e.dir ? "Open" : "Open", key: "Enter", act: openSel },
             one && !e.dir ? { icon: "apps", text: "Open with …", act: function() { files.openWith(e) } } : null,
             one && !e.dir ? { icon: "open_in_new", text: "Open externally", act: function() { files.openExternally(e) } } : null,
-            one && !e.dir && k !== "archive" ? { icon: "visibility", text: "View", key: "Space", act: function() { viewer.show(e) } } : null,
+            one && files.previewable(e) ? { icon: "visibility", text: "View", key: "Space", act: function() { viewer.show(e) } } : null,
             { sep: true },
             { icon: "content_cut", text: "Cut", key: "Ctrl+X", act: function() { files.clip("cut") } },
             { icon: "content_copy", text: "Copy", key: "Ctrl+C", act: function() { files.clip("copy") } },
@@ -510,12 +535,12 @@ Item {
             { icon: "bookmark_add", text: "Bookmark this folder", act: function() { files.mark(files.cur) } },
             { icon: "link", text: "Copy the path", act: function() { Quickshell.execDetached(["wl-copy", files.cur]); Ui.snack("Path copied") } }]
     }
-    function sortMenu(src) {
+    function sortMenu(src, mx, my) {
         function it(k, icon, text) { return { icon: files.sortBy === k ? "check" : icon, text: text, act: function() { files.sortBy = k } } }
         Ui.menu([it("name", "sort_by_alpha", "Name"), it("date", "schedule", "Modified"), it("size", "straighten", "Size"), it("type", "category", "Type"),
                  { sep: true },
                  { icon: files.rev ? "arrow_upward" : "arrow_downward", text: files.rev ? "Reversed" : "In order", act: function() { files.rev = !files.rev } },
-                 { icon: files.hidden ? "check_box" : "check_box_outline_blank", text: "Hidden files", key: "Ctrl+H", act: function() { files.hidden = !files.hidden } }], src, 0, src.height)
+                 { icon: files.hidden ? "check_box" : "check_box_outline_blank", text: "Hidden files", key: "Ctrl+H", act: function() { files.hidden = !files.hidden } }], src, mx, my)
     }
     function listNow() { const l = []; for (let i = 0; i < lm.count; i++) l.push(lm.get(i)); return l }
 
@@ -673,8 +698,8 @@ Item {
                     icon: "add"
                     text: "New"
                     expanded: !view_.cur.moving && view_.cur.contentY - view_.cur.originY < 40
-                    onClicked: Ui.menu([{ icon: "create_new_folder", text: "New folder", act: files.newFolder }, { icon: "note_add", text: "New file", act: files.newFile },
-                                        { icon: "content_paste", text: "Paste", act: function() { files.paste() } }], fab, 0, -8)
+                    onClicked: function(m) { Ui.menu([{ icon: "create_new_folder", text: "New folder", act: files.newFolder }, { icon: "note_add", text: "New file", act: files.newFile },
+                                        { icon: "content_paste", text: "Paste", act: function() { files.paste() } }], fab, m.x, m.y) }
                 }
             }
 

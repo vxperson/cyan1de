@@ -34,6 +34,9 @@ Item {
     function show(file, silent) {
         if (!file || file.dir)
             return;
+        const k = Theme.kind(file.name, false);
+        if (k !== "image" && k !== "video" && k !== "audio")
+            return;
         if (!silent)
             SoundFX.enter();
         root.e = file;

@@ -92,7 +92,7 @@ Item {
                 model: side.folders
                 NavItem { required property var modelData; fa: side.fa; rail: side.rail; icon: modelData.icon; text: modelData.name; path: modelData.path
                     on: side.fa.mode === "folder" && side.fa.cur === modelData.path; onClicked: side.fa.go(modelData.path)
-                    onMenu: function(it) {
+                    onMenu: function(it, mx, my) {
                         const items = [
                             { icon: "open_in_new", text: "Open in a new window", act: function() { Sys.app("files", [modelData.path]) } },
                             { icon: "terminal", text: "Open a terminal here", act: function() { side.fa.terminalHere(modelData.path) } },
@@ -100,7 +100,7 @@ Item {
                         ]
                         if (modelData.pinned)
                             items.push({ sep: true }, { icon: "pin_off", text: "Unpin from Folders", act: function() { side.fa.unpinFolder(modelData.path) } })
-                        Ui.menu(items, it, it.width - 20, it.height / 2)
+                        Ui.menu(items, it, mx, my)
                     } }
             }
             Head { text: "Bookmarks"; visible: !side.rail && (side.p.bookmarks || []).length > 0 }
@@ -108,8 +108,8 @@ Item {
                 model: side.p.bookmarks || []
                 NavItem { required property var modelData; fa: side.fa; rail: side.rail; icon: "bookmark"; text: modelData.name; path: modelData.path
                     on: side.fa.mode === "folder" && side.fa.cur === modelData.path; onClicked: side.fa.go(modelData.path)
-                    onMenu: function(it) { Ui.menu([{ icon: "open_in_new", text: "Open in a new window", act: function() { Sys.app("files", [modelData.path]) } },
-                                                    { icon: "bookmark_remove", text: "Remove the bookmark", act: function() { side.fa.unmark(modelData.path) } }], it, it.width - 20, it.height / 2) } }
+                    onMenu: function(it, mx, my) { Ui.menu([{ icon: "open_in_new", text: "Open in a new window", act: function() { Sys.app("files", [modelData.path]) } },
+                                                    { icon: "bookmark_remove", text: "Remove the bookmark", act: function() { side.fa.unmark(modelData.path) } }], it, mx, my) } }
             }
             Head { text: "Drives" }
             Repeater {
@@ -118,14 +118,14 @@ Item {
                     usage: modelData.total > 0 ? 1 - modelData.free / modelData.total : -1
                     sub: Theme.size(modelData.free) + " free of " + Theme.size(modelData.total)
                     on: side.fa.mode === "folder" && side.fa.cur === modelData.path; onClicked: side.fa.go(modelData.path)
-                    onMenu: function(it) { if (modelData.removable) Ui.menu([{ icon: "eject", text: "Unmount", act: function() { side.fa.unmount(modelData.path) } }], it, it.width - 20, it.height / 2) } }
+                    onMenu: function(it, mx, my) { if (modelData.removable) Ui.menu([{ icon: "eject", text: "Unmount", act: function() { side.fa.unmount(modelData.path) } }], it, mx, my) } }
             }
             Item { width: 1; height: 8 }
             Rectangle { width: parent.width - 24; x: 12; height: 1; color: Theme.outlineVariant; visible: !side.rail }
             Item { width: 1; height: 8 }
             NavItem { fa: side.fa; rail: side.rail; icon: "delete"; text: "Trash"; badge: side.p.trash > 0 ? String(side.p.trash) : ""
                 on: side.fa.mode === "trash"; onClicked: side.fa.goMode("trash"); path: side.p.trashPath || ""
-                onMenu: function(it) { Ui.menu([{ icon: "delete_forever", text: "Empty the trash", danger: true, enabled: side.p.trash > 0, act: side.fa.emptyTrash }], it, it.width - 20, it.height / 2) } }
+                onMenu: function(it, mx, my) { Ui.menu([{ icon: "delete_forever", text: "Empty the trash", danger: true, enabled: side.p.trash > 0, act: side.fa.emptyTrash }], it, mx, my) } }
         }
     }
     VScroll { flick: fl; anchors.right: parent.right; anchors.top: fl.top; anchors.bottom: fl.bottom }
