@@ -13,6 +13,7 @@ optdepends=(
     'xdg-utils: register default MIME applications during install'
 )
 makedepends=('git' 'rust')
+options=(!lto)
 source=("git+https://github.com/vxperson/cyan1de.git#tag=v$pkgver")
 sha256sums=('SKIP')
 
