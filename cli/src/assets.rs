@@ -288,7 +288,7 @@ mod tests {
         for name in [
             "apply.wav",
             "backspace.wav",
-            "calendaractionopen.wav",
+            "topbarpopupopen.wav",
             "calendartimetable.wav",
             "checkuncheck.wav",
             "genericbuttonpress.wav",

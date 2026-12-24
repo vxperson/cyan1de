@@ -314,7 +314,7 @@ PopupWindow {
         if (!popup.store || !dateMenuOverlay || !dayGrid)
             return;
         popup.closeUpcomingDropdown();
-        SoundFX.calendarActionOpen();
+        SoundFX.button();
         if (editId && String(editId).length > 0) {
             popup.openEventEditorForDate(dateKey, editId);
             return;

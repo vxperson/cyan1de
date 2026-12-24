@@ -109,8 +109,8 @@ Item {
     }
 
     SoundEffect {
-        id: calendarActionOpenEffect
-        source: root.soundDir + "calendaractionopen.wav"
+        id: topbarPopupOpenEffect
+        source: root.soundDir + "topbarpopupopen.wav"
         volume: root.volume
     }
 
@@ -172,7 +172,7 @@ Item {
         case "toggleoff": return toggleOffEffect;
         case "checkuncheck": return checkUncheckEffect;
         case "apply": return applyEffect;
-        case "calendaractionopen": return calendarActionOpenEffect;
+        case "topbarpopupopen": return topbarPopupOpenEffect;
         case "calendartimetable": return calendarTimetableEffect;
         case "notification": return notificationEffect;
         case "lowbattery": return lowBatteryEffect;
@@ -242,8 +242,8 @@ Item {
         root.play("apply");
     }
 
-    function calendarActionOpen() {
-        root.play("calendaractionopen");
+    function topbarPopupOpen() {
+        root.play("topbarpopupopen");
     }
 
     function timetable() {

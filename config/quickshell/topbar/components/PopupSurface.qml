@@ -559,7 +559,7 @@ Rectangle {
         root.syncPopupOrigin();
         root.reveal = 1;
         root.refreshWallpaper();
-        SoundFX.openCloseApplet();
+        SoundFX.topbarPopupOpen();
         openFocusTimer.restart();
     }
 

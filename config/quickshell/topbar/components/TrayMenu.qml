@@ -58,6 +58,7 @@ PopupWindow {
         hideTimer.stop();
         root.closing = false;
         root.visible = true;
+        SoundFX.topbarPopupOpen();
         if (Theme.glassEnabled && !root.glassCaptured)
             root.beginGlass();
         else
