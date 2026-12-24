@@ -25,7 +25,8 @@ Canvas {
     readonly property var kinds: ["circle", "square", "slanted", "arch", "fan", "arrow", "semicircle", "oval", "pill",
         "triangle", "diamond", "clamshell", "pentagon", "hexagon", "gem", "sun", "verysunny", "cookie4", "cookie6",
         "cookie7", "cookie", "cookie12", "ghostish", "clover", "clover8", "burst", "softburst", "boom", "softboom",
-        "flower", "puffy", "puffydiamond", "pixelcircle", "pixeltriangle", "bun", "heart"]
+        "flower", "puffy", "puffydiamond", "pixelcircle", "pixeltriangle", "bun", "heart",
+        "daisy", "scallop", "blob", "star4", "sun8"]
     renderStrategy: Canvas.Cooperative
     onKindChanged: requestPaint()
     onColorChanged: requestPaint()
@@ -59,6 +60,11 @@ Canvas {
         case "flower": return 0.8 + 0.2 * Math.pow(Math.abs(Math.cos(4 * a)), 0.7)
         case "clover": return 0.7 + 0.3 * Math.pow(Math.abs(Math.cos(2 * a + P / 4)), 0.55)
         case "clover8": return 0.76 + 0.24 * Math.pow(Math.abs(Math.cos(4 * a)), 0.5)
+        case "daisy": return 0.78 + 0.22 * Math.pow(Math.abs(Math.cos(10 * a)), 0.55)
+        case "scallop": return 0.9 + 0.1 * Math.pow(Math.abs(Math.cos(8 * a)), 0.65)
+        case "blob": return 0.84 + 0.1 * Math.cos(3 * a) + 0.06 * Math.cos(5 * a + P / 3)
+        case "star4": return 0.72 + 0.28 * Math.pow(Math.abs(Math.cos(2 * a)), 2)
+        case "sun8": return 0.82 + 0.18 * Math.pow((1 + Math.cos(8 * a)) / 2, 1.3)
         case "puffy": return 0.86 + 0.14 * Math.pow(Math.abs(Math.cos(3 * a)), 0.45)
         case "puffydiamond": return (0.84 + 0.16 * Math.pow(Math.abs(Math.cos(6 * a)), 0.5)) * (0.78 + 0.22 * Math.pow(Math.abs(Math.cos(2 * a)), 2))
         case "burst": return 1 - 0.3 * spike(12, a)

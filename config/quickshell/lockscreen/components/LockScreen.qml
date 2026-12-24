@@ -19,8 +19,29 @@ Item {
     property string queuedPassword: ""
     property string hostname: ""
     property real reveal: 0
+    property real shakeX: 0
+    property real breath: 1
 
     signal unlocked()
+
+    SequentialAnimation {
+        id: errorShake
+        NumberAnimation { target: root; property: "shakeX"; from: 0; to: -10; duration: 45; easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "shakeX"; from: -10; to: 9; duration: 55; easing.type: Easing.InOutSine }
+        NumberAnimation { target: root; property: "shakeX"; from: 9; to: -7; duration: 55; easing.type: Easing.InOutSine }
+        NumberAnimation { target: root; property: "shakeX"; from: -7; to: 5; duration: 55; easing.type: Easing.InOutSine }
+        NumberAnimation { target: root; property: "shakeX"; from: 5; to: -2; duration: 55; easing.type: Easing.InOutSine }
+        NumberAnimation { target: root; property: "shakeX"; from: -2; to: 0; duration: 65; easing.type: Easing.OutQuad }
+    }
+
+    onMessageErrorChanged: {
+        if (root.messageError && !Theme.motionOff) {
+            errorShake.restart();
+        } else if (!root.messageError) {
+            errorShake.stop();
+            root.shakeX = 0;
+        }
+    }
 
     opacity: 0
     Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
@@ -233,19 +254,48 @@ Item {
         }
     }
 
-    // M3 Expressive: slow turning shape library backdrop behind the clock.
+    // M3 Expressive: morphing Pixel shape-library backdrop behind the clock.
+    // Shapes cycle kinds with a spring pop, breathe slowly and bloom outward
+    // while unlocking.
     Item {
+        id: backdrop
         anchors.fill: parent
         visible: Theme.m3Expressive && root.reveal > 0.01
-        opacity: 0.75 * root.reveal
+        opacity: 0.78 * root.reveal
+        scale: (0.88 + 0.12 * root.reveal
+            + (root.unlocking ? (1 - root.reveal) * 0.36 : 0)) * root.breath
 
-        M3Shape {
+        SequentialAnimation {
+            loops: Animation.Infinite
+            running: Theme.m3Expressive && root.visible
+                && root.reveal > 0.01 && !Theme.motionOff
+            NumberAnimation {
+                target: root
+                property: "breath"
+                from: 1
+                to: 1.035
+                duration: 2600
+                easing.type: Easing.InOutSine
+            }
+            NumberAnimation {
+                target: root
+                property: "breath"
+                from: 1.035
+                to: 1
+                duration: 2600
+                easing.type: Easing.InOutSine
+            }
+        }
+
+        M3AnimatedShape {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -70
             width: Math.min(parent.width, parent.height, 780) * 0.74
             height: width
-            kind: "cookie"
+            kinds: ["cookie", "flower", "clover", "daisy", "scallop", "blob"]
+            cycleInterval: 5200
+            animate: Theme.m3Expressive && root.visible && !Theme.motionOff
             color: Theme.withAlpha(Theme.primary, 0.075)
             line: Theme.withAlpha(Theme.primary, 0.16)
             lineWidth: 2
@@ -259,18 +309,66 @@ Item {
             }
         }
 
-        M3Shape {
+        M3AnimatedShape {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: 150
             width: Math.min(parent.width, parent.height, 780) * 0.36
             height: width
-            kind: "flower"
+            kinds: ["flower", "clover8", "star4", "sun8", "puffy", "cookie12"]
+            cycleInterval: 6800
+            animate: Theme.m3Expressive && root.visible && !Theme.motionOff
             color: Theme.withAlpha(Theme.accentAlt, 0.07)
             RotationAnimator on rotation {
                 from: 360
                 to: 0
                 duration: 180000
+                loops: Animation.Infinite
+                running: Theme.m3Expressive && root.visible && !Theme.motionOff
+                    && root.reveal > 0.01
+            }
+        }
+
+        M3AnimatedShape {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.horizontalCenterOffset:
+                -Math.min(parent.width, parent.height) * 0.27
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset:
+                -Math.min(parent.width, parent.height) * 0.22
+            width: 46
+            height: 46
+            kinds: ["star4", "sun8", "daisy", "blob"]
+            cycleInterval: 4200
+            animate: Theme.m3Expressive && root.visible && !Theme.motionOff
+            color: Theme.withAlpha(Theme.primary, 0.16)
+            RotationAnimator on rotation {
+                from: 360
+                to: 0
+                duration: 46000
+                loops: Animation.Infinite
+                running: Theme.m3Expressive && root.visible && !Theme.motionOff
+                    && root.reveal > 0.01
+            }
+        }
+
+        M3AnimatedShape {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.horizontalCenterOffset:
+                Math.min(parent.width, parent.height) * 0.29
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset:
+                Math.min(parent.width, parent.height) * 0.24
+            width: 34
+            height: 34
+            kinds: ["clover", "scallop", "diamond", "flower"]
+            cycleInterval: 3600
+            animate: Theme.m3Expressive && root.visible && !Theme.motionOff
+            color: Theme.withAlpha(Theme.accentAlt, 0.18)
+            RotationAnimator on rotation {
+                from: 0
+                to: 360
+                duration: 38000
                 loops: Animation.Infinite
                 running: Theme.m3Expressive && root.visible && !Theme.motionOff
                     && root.reveal > 0.01
@@ -288,6 +386,7 @@ Item {
 
         opacity: root.reveal
         scale: 0.94 + 0.06 * root.reveal
+        transform: Translate { x: root.shakeX }
 
         Behavior on opacity {
             NumberAnimation {
@@ -359,14 +458,40 @@ Item {
 
             Behavior on border.color { ColorAnimation { duration: 140 } }
 
-            Text {
+            Item {
                 anchors.left: parent.left
-                anchors.leftMargin: 15
+                anchors.leftMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
-                text: "󰌾"
-                font.family: Theme.iconFont
-                font.pixelSize: 16
-                color: input.activeFocus ? Theme.accent : Theme.dim
+                width: 24
+                height: 24
+
+                M3Shape {
+                    anchors.fill: parent
+                    visible: Theme.m3Expressive
+                    kind: "cookie"
+                    color: input.activeFocus
+                        ? Theme.primaryContainer
+                        : Theme.surfaceContainerHighest
+                    RotationAnimator on rotation {
+                        from: 0
+                        to: 360
+                        duration: 42000
+                        loops: Animation.Infinite
+                        running: Theme.m3Expressive && root.visible
+                            && !Theme.motionOff
+                    }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰌾"
+                    font.family: Theme.iconFont
+                    font.pixelSize: 15
+                    color: input.activeFocus
+                        ? (Theme.m3Expressive
+                            ? Theme.onPrimaryContainer : Theme.accent)
+                        : Theme.dim
+                }
             }
 
             TextInput {

@@ -532,14 +532,45 @@ ShellRoot {
                 anchors.fill: parent
                 anchors.margins: 14
 
-                Text {
-                    id: iconText
+                Item {
+                    id: iconBadge
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    text: osd.glyph
-                    font.family: Theme.font
-                    font.pixelSize: 20
-                    color: osd.tone
+                    width: Theme.m3Expressive ? 36 : iconText.implicitWidth
+                    height: Theme.m3Expressive ? 36 : iconText.implicitHeight
+
+                    M3AnimatedShape {
+                        anchors.fill: parent
+                        visible: Theme.m3Expressive
+                        kinds: osd.kind === "brightness"
+                            ? ["sun8", "cookie", "daisy", "star4"]
+                            : (osd.kind === "kbd"
+                                ? ["clover", "scallop", "cookie", "blob"]
+                                : ["cookie", "flower", "blob", "scallop"])
+                        cycleInterval: 4200
+                        animate: Theme.m3Expressive && osd.shown
+                            && !osd.closing && !Theme.motionOff
+                        color: Theme.withAlpha(osd.tone, 0.20)
+                        line: Theme.withAlpha(osd.tone, 0.45)
+                        lineWidth: 1.2
+                        RotationAnimator on rotation {
+                            from: 0
+                            to: 360
+                            duration: 42000
+                            loops: Animation.Infinite
+                            running: Theme.m3Expressive && osd.shown
+                                && !osd.closing && !Theme.motionOff
+                        }
+                    }
+
+                    Text {
+                        id: iconText
+                        anchors.centerIn: parent
+                        text: osd.glyph
+                        font.family: Theme.font
+                        font.pixelSize: Theme.m3Expressive ? 18 : 20
+                        color: osd.tone
+                    }
                 }
 
                 Text {
@@ -555,7 +586,7 @@ ShellRoot {
 
                 WavyProgress {
                     id: track
-                    anchors.left: iconText.right
+                    anchors.left: iconBadge.right
                     anchors.leftMargin: 12
                     anchors.right: valueLabel.left
                     anchors.rightMargin: 12
@@ -579,6 +610,7 @@ ShellRoot {
                         ? Theme.surfaceContainerHighest : Theme.surfaceAlt
                     showEdge: Theme.m3Expressive
                     edgeColor: Theme.outlineVariant
+                    showEndStop: Theme.m3Expressive && !osd.muted
                 }
             }
         }

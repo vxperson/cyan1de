@@ -115,13 +115,37 @@ Item {
             anchors.centerIn: parent
             spacing: 6
 
-            Text {
+            Item {
                 visible: root.active && Theme.m3Expressive
-                text: "✓"
-                font.family: Theme.iconFont
-                font.pixelSize: 10
-                color: Theme.onSecondaryContainer
+                width: visible ? 13 : 0
+                height: 13
                 anchors.verticalCenter: parent.verticalCenter
+
+                Behavior on width {
+                    enabled: Theme.m3Expressive && !Theme.motionOff
+                    NumberAnimation {
+                        duration: Theme.m3eMorphDuration
+                        easing.type: Theme.springEasing
+                        easing.overshoot: Theme.m3eOvershootBounce
+                    }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "✓"
+                    font.family: Theme.iconFont
+                    font.pixelSize: 10
+                    color: Theme.onSecondaryContainer
+                    scale: root.active ? 1 : 0.3
+                    Behavior on scale {
+                        enabled: !Theme.motionOff
+                        NumberAnimation {
+                            duration: Theme.m3eMorphDuration
+                            easing.type: Theme.springEasing
+                            easing.overshoot: Theme.m3eOvershootBounce
+                        }
+                    }
+                }
             }
 
             Rectangle {

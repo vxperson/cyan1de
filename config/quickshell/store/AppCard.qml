@@ -18,6 +18,7 @@ Item {
 
     height: 172
     opacity: entrance
+    scale: Theme.m3Expressive ? 0.88 + 0.12 * root.entrance : 1
 
     function compactNumber(value) {
         const n = Number(value) || 0;
@@ -46,6 +47,7 @@ Item {
                 ? Theme.motionSpringBase : Theme.motionBase
             easing.type: Theme.m3Expressive
                 ? Theme.springEasing : Easing.OutCubic
+            easing.overshoot: Theme.m3Expressive ? 1.16 : 1.0
         }
     }
 

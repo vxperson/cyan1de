@@ -128,15 +128,40 @@ Item {
 
                     Row {
                         anchors.centerIn: parent
-                        spacing: Theme.m3Expressive && active ? 4 : 0
+                        spacing: 0
 
-                        Text {
+                        Item {
                             visible: Theme.m3Expressive && active
-                            text: "✓"
-                            font.family: Theme.iconFont
-                            font.pixelSize: 9
-                            color: Theme.onPrimary
+                            width: visible ? 17 : 0
+                            height: 13
                             anchors.verticalCenter: parent.verticalCenter
+
+                            Behavior on width {
+                                enabled: Theme.m3Expressive && !Theme.motionOff
+                                NumberAnimation {
+                                    duration: Theme.m3eMorphDuration
+                                    easing.type: Theme.springEasing
+                                    easing.overshoot: Theme.m3eOvershootBounce
+                                }
+                            }
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "✓"
+                                font.family: Theme.iconFont
+                                font.pixelSize: 9
+                                color: Theme.onPrimary
+                                scale: active ? 1 : 0.3
+                                Behavior on scale {
+                                    enabled: !Theme.motionOff
+                                    NumberAnimation {
+                                        duration: Theme.m3eMorphDuration
+                                        easing.type: Theme.springEasing
+                                        easing.overshoot: Theme.m3eOvershootBounce
+                                    }
+                                }
+                            }
                         }
 
                         M3AnimatedText {

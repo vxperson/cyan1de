@@ -549,10 +549,14 @@ Item {
                         border.width: 0
                     }
 
-                    M3Shape {
+                    M3AnimatedShape {
                         anchors.fill: parent
                         visible: Theme.m3Expressive
-                        kind: "cookie"
+                        kinds: ["cookie", "flower", "clover", "daisy",
+                            "star4", "scallop"]
+                        cycleInterval: 4200
+                        animate: Theme.m3Expressive && !Theme.motionOff
+                            && card.visible
                         color: Theme.withAlpha(card.urgencyColor, 0.18)
                         line: Theme.withAlpha(card.urgencyColor, 0.35)
                         lineWidth: 1

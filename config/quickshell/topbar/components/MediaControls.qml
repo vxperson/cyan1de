@@ -515,7 +515,7 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: 58
+        Layout.preferredHeight: Theme.m3Expressive ? 64 : 58
         radius: Theme.panelRadius
         color: Theme.surfaceAlt
         border.width: 1
@@ -527,11 +527,50 @@ ColumnLayout {
             anchors.margins: 8
             spacing: 10
 
+            Item {
+                Layout.preferredWidth: Theme.m3Expressive ? 48 : 42
+                Layout.preferredHeight: Theme.m3Expressive ? 48 : 42
+                Layout.alignment: Qt.AlignVCenter
+
+                M3AnimatedShape {
+                    anchors.centerIn: parent
+                    visible: Theme.m3Expressive
+                    width: 48
+                    height: 48
+                    kinds: root.playing
+                        ? ["cookie", "flower", "clover", "daisy", "scallop"]
+                        : ["cookie", "blob", "clover"]
+                    cycleInterval: root.playing ? 3200 : 7000
+                    animate: Theme.m3Expressive && !Theme.motionOff
+                    color: Theme.withAlpha(Theme.primary,
+                        root.playing ? 0.22 : 0.10)
+                    line: Theme.withAlpha(Theme.primary,
+                        root.playing ? 0.42 : 0.18)
+                    lineWidth: 1.5
+                    scale: root.playing ? 1 : 0.88
+                    RotationAnimator on rotation {
+                        from: 0
+                        to: 360
+                        duration: root.playing ? 18000 : 52000
+                        loops: Animation.Infinite
+                        running: Theme.m3Expressive && !Theme.motionOff
+                    }
+                    Behavior on scale {
+                        enabled: Theme.m3Expressive && !Theme.motionOff
+                        NumberAnimation {
+                            duration: Theme.m3eMorphDuration
+                            easing.type: Theme.springEasing
+                            easing.overshoot: Theme.m3eOvershootBounce
+                        }
+                    }
+                }
+
             Rectangle {
                 id: artFrame
 
-                Layout.preferredWidth: 42
-                Layout.preferredHeight: 42
+                anchors.centerIn: parent
+                width: Theme.m3Expressive ? 38 : 42
+                height: Theme.m3Expressive ? 38 : 42
                 radius: Theme.m3Expressive
                     ? (root.playing ? height / 2 : 14) : Theme.controlRadius
                 color: Theme.surface
@@ -596,6 +635,7 @@ ColumnLayout {
                     color: Theme.subtext
                     visible: coverImage.status !== Image.Ready
                 }
+            }
             }
 
             ColumnLayout {
@@ -706,6 +746,7 @@ ColumnLayout {
                             ? Theme.surfaceContainerHighest : Theme.border
                         showEdge: Theme.m3Expressive
                         edgeColor: Theme.outlineVariant
+                        showEndStop: Theme.m3Expressive
                     }
 
                     // The dot is the seek handle. For players with no usable
@@ -805,6 +846,11 @@ ColumnLayout {
                 // Previous
                 Rectangle {
                     id: prevButton
+                    M3StateLayer {
+                        active: Theme.m3Expressive
+                        area: prevMouse
+                        ink: Theme.text
+                    }
                     Layout.preferredWidth: 30
                     Layout.preferredHeight: 30
                     Layout.alignment: Qt.AlignVCenter
@@ -880,6 +926,12 @@ ColumnLayout {
                 // control in m3_expressive, restrained classic button in default.
                 Rectangle {
                     id: toggleButton
+
+                    M3StateLayer {
+                        active: Theme.m3Expressive
+                        area: toggleMouse
+                        ink: Theme.onPrimaryContainer
+                    }
 
                     readonly property bool toggleEnabled: root.player && (
                         root.player.canTogglePlaying || root.player.canPlay
@@ -979,6 +1031,11 @@ ColumnLayout {
                 // Next
                 Rectangle {
                     id: nextButton
+                    M3StateLayer {
+                        active: Theme.m3Expressive
+                        area: nextMouse
+                        ink: Theme.text
+                    }
                     Layout.preferredWidth: 30
                     Layout.preferredHeight: 30
                     Layout.alignment: Qt.AlignVCenter

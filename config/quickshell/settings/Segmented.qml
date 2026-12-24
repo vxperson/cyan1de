@@ -155,7 +155,7 @@ Item {
                     width: Math.max(root.segmentMinWidth,
                         Math.ceil(measure.implicitWidth)
                             + root.segmentHorizontalPadding + 2
-                            + (Theme.m3Expressive ? 16 : 0))
+                            + (Theme.m3Expressive ? 20 : 0))
                     color: root.value === modelData.value
                         ? (mouse.containsMouse ? Theme.active : "transparent")
                         : (mouse.containsMouse ? Theme.hover : root.baseColor)
@@ -338,7 +338,7 @@ Item {
                     width: Math.max(root.segmentMinWidth,
                         Math.ceil(labelMeasure.implicitWidth)
                             + root.segmentHorizontalPadding + 2
-                            + (Theme.m3Expressive ? 16 : 0))
+                            + (Theme.m3Expressive ? 20 : 0))
 
                     Text {
                         id: labelMeasure
@@ -352,17 +352,44 @@ Item {
 
                     Row {
                         anchors.centerIn: parent
-                        spacing: Theme.m3Expressive
-                            && root.value === modelData.value ? 5 : 0
+                        spacing: 0
 
-                        Text {
-                            visible: Theme.m3Expressive
-                                && root.value === modelData.value
-                            text: "✓"
-                            font.family: Theme.iconFont
-                            font.pixelSize: 11
-                            color: Theme.onPrimary
+                        Item {
+                            visible: Theme.m3Expressive && root.value === modelData.value
+                            width: visible ? 19 : 0
+                            height: 14
                             anchors.verticalCenter: parent.verticalCenter
+
+                            Behavior on width {
+                                enabled: Theme.m3Expressive && !Theme.motionOff
+                                NumberAnimation {
+                                    duration: Theme.m3eMorphDuration
+                                    easing.type: Theme.springEasing
+                                    easing.overshoot: Theme.m3eOvershootBounce
+                                }
+                            }
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "✓"
+                                font.family: Theme.iconFont
+                                font.pixelSize: 11
+                                color: Theme.onPrimary
+                                opacity: root.value === modelData.value ? 1 : 0
+                                scale: root.value === modelData.value ? 1 : 0.3
+                                Behavior on opacity {
+                                    NumberAnimation { duration: Theme.motionBase }
+                                }
+                                Behavior on scale {
+                                    enabled: !Theme.motionOff
+                                    NumberAnimation {
+                                        duration: Theme.m3eMorphDuration
+                                        easing.type: Theme.springEasing
+                                        easing.overshoot: Theme.m3eOvershootBounce
+                                    }
+                                }
+                            }
                         }
 
                         Text {

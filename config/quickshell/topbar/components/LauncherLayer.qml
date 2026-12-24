@@ -1549,14 +1549,18 @@ Item {
                         visible: list.count === 0
                         spacing: 10
 
-                        M3Shape {
+                        M3AnimatedShape {
                             Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: 56
-                            Layout.preferredHeight: 56
+                            Layout.preferredWidth: 58
+                            Layout.preferredHeight: 58
                             visible: Theme.m3Expressive
-                            width: 56
-                            height: 56
-                            kind: "cookie"
+                            width: 58
+                            height: 58
+                            kinds: ["cookie", "flower", "clover", "star4",
+                                "blob", "scallop"]
+                            cycleInterval: 4800
+                            animate: Theme.m3Expressive && !Theme.motionOff
+                                && root.shown && list.count === 0
                             color: Theme.primaryContainer
                             line: Theme.withAlpha(Theme.primary, 0.35)
                             lineWidth: 1

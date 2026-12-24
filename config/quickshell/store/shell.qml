@@ -2612,11 +2612,17 @@ ShellRoot {
                                 width: 64
                                 height: 64
 
-                                M3Shape {
+                                M3AnimatedShape {
                                     anchors.fill: parent
-                                    kind: root.errorText.length > 0 ? "burst"
-                                        : (root.view === "updates" ? "clover"
-                                            : "cookie")
+                                    kinds: root.errorText.length > 0
+                                        ? ["burst", "softburst", "boom"]
+                                        : (root.view === "updates"
+                                            ? ["clover", "clover8", "flower"]
+                                            : ["cookie", "daisy", "scallop",
+                                                "blob", "star4"])
+                                    cycleInterval: 4800
+                                    animate: Theme.m3Expressive
+                                        && !Theme.motionOff
                                     color: Theme.withAlpha(
                                         root.errorText.length > 0
                                             ? Theme.red : Theme.primary, 0.18)

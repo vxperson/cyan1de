@@ -394,10 +394,14 @@ ShellRoot {
                         border.width: Theme.m3Expressive ? 0 : 1
                         border.color: Theme.border
 
-                        M3Shape {
+                        M3AnimatedShape {
                             anchors.fill: parent
                             visible: Theme.m3Expressive
-                            kind: "cookie"
+                            kinds: ["cookie", "flower", "clover", "daisy",
+                                "scallop", "blob"]
+                            cycleInterval: 5600
+                            animate: Theme.m3Expressive && root.shown
+                                && !Theme.motionOff
                             color: Theme.primaryContainer
                             line: Theme.withAlpha(Theme.primary, 0.35)
                             lineWidth: 1

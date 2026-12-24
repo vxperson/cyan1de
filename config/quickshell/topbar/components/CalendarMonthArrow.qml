@@ -96,14 +96,38 @@ Item {
         id: background
 
         anchors.fill: parent
-        radius: Theme.controlRadius
-        color: arrowMouse.containsMouse || root.activeFocus
-            || root.keyboardFocused ? Theme.hover : "transparent"
-        border.width: root.activeFocus || root.keyboardFocused ? 1.5 : 0
-        border.color: Theme.accent
+        radius: Theme.m3Expressive
+            ? (arrowMouse.containsPress ? 9
+                : (arrowMouse.containsMouse || root.activeFocus
+                    || root.keyboardFocused ? 15 : 12))
+            : Theme.controlRadius
+        color: Theme.m3Expressive
+            ? (arrowMouse.containsMouse || root.activeFocus
+                || root.keyboardFocused
+                    ? Theme.surfaceContainerHighest
+                    : Theme.surfaceContainerHigh)
+            : (arrowMouse.containsMouse || root.activeFocus
+                || root.keyboardFocused ? Theme.hover : "transparent")
+        border.width: root.activeFocus || root.keyboardFocused
+            ? (Theme.m3Expressive ? 2 : 1.5) : 0
+        border.color: Theme.m3Expressive ? Theme.primary : Theme.accent
 
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+        Behavior on radius {
+            enabled: root.m3 && !root.motionOff
+            NumberAnimation {
+                duration: Theme.m3eMorphDuration
+                easing.type: Theme.springEasing
+                easing.overshoot: Theme.m3eOvershootBounce
+            }
+        }
+
+        M3StateLayer {
+            active: Theme.m3Expressive
+            area: arrowMouse
+            ink: Theme.text
+        }
     }
 
     Text {
