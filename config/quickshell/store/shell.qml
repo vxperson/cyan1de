@@ -29,6 +29,9 @@ ShellRoot {
     // -----------------------------------------------------------------------
     property bool shown: false
     property bool closing: false
+    property bool sidebarOpen: false
+    readonly property bool compactSidebar: window.width <= 980
+    onCompactSidebarChanged: if (!root.compactSidebar) root.sidebarOpen = false
     property string view: "browse"
     property string query: ""
     property string filter: "all"
@@ -875,6 +878,7 @@ ShellRoot {
         exitTimer.stop();
         root.closing = false;
         root.shown = true;
+        root.sidebarOpen = false;
         root.selected = 0;
         root.loadDetect();
         if (root.apps.length === 0)
@@ -889,6 +893,7 @@ ShellRoot {
             return;
         root.closing = true;
         root.shown = false;
+        root.sidebarOpen = false;
         root.passwordOpen = false;
         root.confirmOpen = false;
         root.passwordText = "";
@@ -951,6 +956,7 @@ ShellRoot {
     function selectView(name) {
         if (root.detailOpen)
             root.closeDetail();
+        root.sidebarOpen = false;
         root.view = name;
         root.selected = 0;
         root.query = "";
@@ -969,6 +975,7 @@ ShellRoot {
     }
 
     function openFilter(value) {
+        root.sidebarOpen = false;
         root.filter = value;
         root.selected = 0;
         if (root.view === "settings")
@@ -1230,7 +1237,65 @@ ShellRoot {
                     Row {
                         width: 186
                         height: parent.height
-                        spacing: 11
+                        spacing: root.compactSidebar ? 7 : 11
+
+                        // Hamburger toggles the sidebar when the window is narrow
+                        Rectangle {
+                            id: sidebarButton
+                            visible: root.compactSidebar
+                            width: 34
+                            height: 34
+                            radius: root.m3 ? 10 : 9
+                            anchors.verticalCenter: parent.verticalCenter
+                            activeFocusOnTab: visible
+                            color: root.sidebarOpen
+                                ? Theme.primaryContainer
+                                : (sidebarArea.containsMouse || activeFocus
+                                    ? Theme.hover : "transparent")
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "☰"
+                                font.family: Theme.font
+                                font.pixelSize: 16
+                                color: root.sidebarOpen
+                                    ? Theme.inkPrimaryC
+                                    : (sidebarArea.containsMouse || sidebarButton.activeFocus
+                                        ? Theme.text : Theme.subtext)
+                            }
+
+                            MouseArea {
+                                id: sidebarArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    SoundFX.button();
+                                    root.sidebarOpen = !root.sidebarOpen;
+                                }
+                            }
+
+                            Keys.onReturnPressed: {
+                                event.accepted = true;
+                                SoundFX.button();
+                                root.sidebarOpen = !root.sidebarOpen;
+                            }
+                            Keys.onSpacePressed: {
+                                event.accepted = true;
+                                SoundFX.button();
+                                root.sidebarOpen = !root.sidebarOpen;
+                            }
+
+                            FocusRing {
+                                focused: sidebarButton.activeFocus
+                                baseRadius: sidebarButton.radius
+                                ringColor: Theme.accent
+                                m3Expressive: Theme.m3Expressive
+                                ringInset: 0
+                                pill: false
+                            }
+                        }
 
                         CyanIcon {
                             icon: "cyan1de-store"
@@ -1694,10 +1759,17 @@ ShellRoot {
                 Column {
                     id: sidebar
 
-                    width: card.width > 980 ? 216 : 0
+                    width: root.compactSidebar ? (root.sidebarOpen ? 216 : 0) : 216
                     height: parent.height
                     visible: width > 0
+                    clip: true
                     spacing: 0
+                    Behavior on width {
+                        NumberAnimation {
+                            duration: Theme.motionBase
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
                     Item {
                         width: parent.width
