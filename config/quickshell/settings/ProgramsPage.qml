@@ -105,7 +105,12 @@ ColumnLayout {
             label: "PDF viewer"
             value: root.app.displayProgram(root.app.progPdfViewer)
             placeholder: "papers"
+            choiceOptions: root.programModes
+            choiceLabels: root.programModeLabels
+            choice: root.programMode(root.app.progPdfViewer)
+            fieldEnabled: root.programMode(root.app.progPdfViewer) === "custom"
             onEdited: value => root.app.setProgram("progPdfViewer", value)
+            onChoicePicked: value => root.pickProgramMode("progPdfViewer", value)
         }
 
     }

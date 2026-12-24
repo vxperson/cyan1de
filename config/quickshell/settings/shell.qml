@@ -1100,7 +1100,7 @@ ShellRoot {
     property string progBrowser: "\"firefox\""
     property string progTextEditor: "\"gnome-text-editor\""
     property string progImageViewer: filesProgramExpr
-    property string progPdfViewer: "\"papers\""
+    property string progPdfViewer: filesProgramExpr
 
     // Screen capturing. Paths stay portable (~/...) and scripts expand them.
     property bool captureAppFolders: false
@@ -3048,7 +3048,7 @@ ShellRoot {
         progBrowser = luaFieldRaw(t, "M.browser") || "\"firefox\"";
         progTextEditor = luaFieldRaw(t, "M.textEditor") || "\"gnome-text-editor\"";
         progImageViewer = luaFieldRaw(t, "M.imageViewer") || root.filesProgramExpr;
-        progPdfViewer = luaFieldRaw(t, "M.pdfViewer") || "\"papers\"";
+        progPdfViewer = luaFieldRaw(t, "M.pdfViewer") || root.filesProgramExpr;
     }
 
     // Autodetect outputs and their supported modes from Hyprland itself.

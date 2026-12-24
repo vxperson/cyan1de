@@ -14,6 +14,7 @@
   files_helper.py own PATH...                 pkexec chmod 777 a file or folder (recursively for folders)
   files_helper.py owner PATH...               whether files are owned by the current user
   files_helper.py term PID QW QH X Y W H DIR  open a terminal floating over the viewer rect
+  files_helper.py pdf FILE PAGE               render one PDF page as a picture and report the page count
   files_helper.py search DIR TEXT            names with TEXT in them, in DIR and below (400 at most)
   files_helper.py stat PATH...               what Files shows of these (the starred ones)
   files_helper.py info PATH                  size of a folder, the free space, the type
@@ -731,6 +732,49 @@ def take_ownership(paths):
     out({"ok": False, "n": 0, "error": msg})
 
 
+def pdf_page(p, page):
+    p = os.path.abspath(p)
+    try:
+        st = os.stat(p)
+    except OSError:
+        return out({"ok": False, "error": "This PDF could not be found"})
+    pages = 0
+    if shutil.which("pdfinfo"):
+        rc, o, _ = run(["pdfinfo", p], 20)
+        if rc == 0:
+            for line in o.splitlines():
+                if line.startswith("Pages:"):
+                    try:
+                        pages = int(line.split(":", 1)[1].strip())
+                    except ValueError:
+                        pages = 0
+                    break
+    try:
+        page = max(1, int(page or 1))
+    except ValueError:
+        page = 1
+    if pages > 0:
+        page = min(page, pages)
+    d = CACHE + "/pdf"
+    try:
+        os.makedirs(d, exist_ok=True)
+    except OSError as er:
+        return out({"ok": False, "error": str(er)})
+    base = os.path.join(d, hashlib.md5(("%s|%d|%d" % (p, st.st_mtime, st.st_size)).encode()).hexdigest()) + "-%d" % page
+    target = base + ".jpg"
+    if not os.path.exists(target) or os.path.getsize(target) == 0:
+        if shutil.which("pdftoppm"):
+            cmd = ["pdftoppm", "-jpeg", "-singlefile", "-scale-to", "1800", "-f", str(page), "-l", str(page), p, base]
+        elif shutil.which("pdftocairo"):
+            cmd = ["pdftocairo", "-jpeg", "-singlefile", "-scale-to", "1800", "-f", str(page), "-l", str(page), p, base]
+        else:
+            return out({"ok": False, "error": "No PDF renderer is installed"})
+        rc, _, er = run(cmd, 120)
+        if rc != 0 or not os.path.exists(target) or os.path.getsize(target) == 0:
+            return out({"ok": False, "error": (er.strip().splitlines() or ["Could not render this PDF"])[-1]})
+    out({"ok": True, "path": target, "page": page, "pages": max(pages, page)})
+
+
 def open_terminal(pid, qw, qh, lx, ly, lw, lh, cwd):
     try:
         pid = int(pid); qw = float(qw); qh = float(qh)
@@ -1312,6 +1356,8 @@ def main():
         owner(a[1:])
     elif c == "term" and len(a) >= 9:
         open_terminal(*a[1:9])
+    elif c == "pdf" and len(a) == 3:
+        pdf_page(a[1], a[2])
     elif c == "search" and len(a) == 3:
         search(a[1], a[2])
     elif c == "stat":

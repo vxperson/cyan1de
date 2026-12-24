@@ -39,6 +39,7 @@ Item {
     property var thumbs: ({})
     property string pendingSelect: ""
     property string pendingOpen: ""
+    property int pendingTries: 0
     property real mx: 0
     property real my: 0
     property bool prefsLoaded: false
@@ -74,6 +75,22 @@ Item {
         }
         loadPlaces()
         view_.forceActiveFocus()
+    }
+    onPendingSelectChanged: pendingTries = 0
+    Timer {
+        id: pendingT
+        interval: 100
+        repeat: true
+        running: files.pendingSelect !== "" && files.pendingTries < 50
+        onTriggered: {
+            files.pendingTries++
+            if (files.pendingTries > 50) {
+                files.pendingSelect = ""
+                files.pendingOpen = ""
+                return
+            }
+            files.afterLoad()
+        }
     }
     function savePrefs() { if (prefsLoaded) saveT.restart() }
     Timer { id: saveT; interval: 700; onTriggered: Sys.savePrefs("files", { view: files.view, sort: files.sortBy, rev: files.rev, hidden: files.hidden, zoom: files.zoom, details: files.details, starred: files.starred, pinned: files.pinned, assoc: files.assoc }) }
@@ -280,7 +297,7 @@ Item {
     function previewable(e) {
         if (!e || e.dir) return false
         const k = Theme.kind(e.name, false)
-        return k === "image" || k === "video" || k === "audio"
+        return k === "image" || k === "video" || k === "audio" || k === "pdf"
     }
     function openE(e, newWin) {
         if (!e) return
@@ -295,7 +312,7 @@ Item {
             extractE(e)
             return
         }
-        if (k === "image" || k === "video" || k === "audio") {
+        if (k === "image" || k === "video" || k === "audio" || k === "pdf") {
             viewer.show(e)
             return
         }

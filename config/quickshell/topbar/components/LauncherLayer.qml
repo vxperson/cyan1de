@@ -99,7 +99,7 @@ Item {
     property string browserCmd: "firefox"
     property string textEditorCmd: "gnome-text-editor"
     property string imageViewerCmd: Quickshell.env("HOME") + "/.config/quickshell/files/toggle.sh"
-    property string pdfViewerCmd: "papers"
+    property string pdfViewerCmd: Quickshell.env("HOME") + "/.config/quickshell/files/toggle.sh"
 
     readonly property var results: {
         if (root.webMode) {
@@ -616,7 +616,7 @@ Item {
         root.browserCmd = root.luaValue(root.luaField(t, "M.browser"), "firefox");
         root.textEditorCmd = root.luaValue(root.luaField(t, "M.textEditor"), "gnome-text-editor");
         root.imageViewerCmd = root.luaValue(root.luaField(t, "M.imageViewer"), root.home + "/.config/quickshell/files/toggle.sh");
-        root.pdfViewerCmd = root.luaValue(root.luaField(t, "M.pdfViewer"), "papers");
+        root.pdfViewerCmd = root.luaValue(root.luaField(t, "M.pdfViewer"), root.home + "/.config/quickshell/files/toggle.sh");
     }
 
     function launchFile(entry) {

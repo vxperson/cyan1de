@@ -11,6 +11,6 @@ M.menu = os.getenv("HOME") .. "/.config/quickshell/launcher/toggle.sh"
 M.browser = "firefox"
 M.textEditor = "gnome-text-editor"
 M.imageViewer = os.getenv("HOME") .. "/.config/quickshell/files/toggle.sh"
-M.pdfViewer = "papers"
+M.pdfViewer = os.getenv("HOME") .. "/.config/quickshell/files/toggle.sh"
 
 return M

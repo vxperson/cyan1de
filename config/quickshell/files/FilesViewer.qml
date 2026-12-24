@@ -15,6 +15,13 @@ Item {
     property real zoom: 1
     property string textContent: ""
     property bool textReady: false
+    property int pdfPage: 1
+    property int pdfPages: 0
+    property string pdfImage: ""
+    property bool pdfLoading: false
+    property string pdfError: ""
+    property string pdfReqPath: ""
+    property int pdfReqPage: 0
 
     readonly property string kind: root.e
         ? Theme.kind(root.e.name, false) : ""
@@ -35,7 +42,7 @@ Item {
         if (!file || file.dir)
             return;
         const k = Theme.kind(file.name, false);
-        if (k !== "image" && k !== "video" && k !== "audio")
+        if (k !== "image" && k !== "video" && k !== "audio" && k !== "pdf")
             return;
         if (!silent)
             SoundFX.enter();
@@ -44,6 +51,13 @@ Item {
         root.zoom = 1;
         root.textContent = "";
         root.textReady = false;
+        root.pdfPage = 1;
+        root.pdfPages = 0;
+        root.pdfImage = "";
+        root.pdfLoading = false;
+        root.pdfError = "";
+        root.pdfReqPath = "";
+        root.pdfReqPage = 0;
         root.load();
     }
     function close() {
@@ -53,6 +67,42 @@ Item {
         mediaPlayer.stop();
         mediaPlayer.source = "";
         textFile.path = "";
+        root.pdfImage = "";
+        root.pdfLoading = false;
+    }
+    function renderPdf(page) {
+        if (!root.e || !root.pdfKind)
+            return;
+        const path = root.e.path;
+        if (root.pdfLoading && root.pdfReqPath === path && root.pdfReqPage === page)
+            return;
+        root.pdfReqPath = path;
+        root.pdfReqPage = page;
+        root.pdfLoading = true;
+        root.pdfError = "";
+        Sys.run(["pdf", path, String(page)], function(r) {
+            if (!root.e || root.e.path !== path || !root.pdfKind)
+                return;
+            root.pdfLoading = false;
+            if (!r || r.ok !== true) {
+                root.pdfError = (r && r.error) ? r.error : "Could not render this PDF";
+                root.pdfImage = "";
+                return;
+            }
+            root.pdfPages = Number(r.pages) || 1;
+            root.pdfPage = Number(r.page) || page;
+            root.pdfImage = r.path || "";
+        });
+    }
+    function pdfStep(delta) {
+        if (!root.pdfKind || root.pdfPages <= 0)
+            return;
+        const p = root.pdfPage + delta;
+        if (p < 1 || p > root.pdfPages)
+            return;
+        SoundFX.tab();
+        root.pdfPage = p;
+        root.renderPdf(p);
     }
     function step(delta) {
         if (!root.fa || !root.e)
@@ -90,7 +140,9 @@ Item {
         }
         if (root.textKind && Number(root.e.size) < 524288)
             textFile.path = root.e.path;
-        if ((root.videoKind || root.pdfKind) && root.thumb === "")
+        if (root.pdfKind)
+            root.renderPdf(root.pdfPage || 1);
+        else if (root.videoKind && root.thumb === "")
             root.fa.requestThumb(root.e.path);
     }
 
@@ -175,12 +227,14 @@ Item {
                 Image {
                     id: mainImage
                     visible: (root.imageKind && mainImage.status === Image.Ready)
-                        || (root.pdfKind && root.thumb !== "")
+                        || (root.pdfKind && root.pdfImage !== "" && !root.pdfLoading
+                            && mainImage.status === Image.Ready)
                     anchors.fill: parent
                     anchors.margins: 6
                     source: root.open && root.e
                         ? (root.imageKind ? Theme.url(root.e.path)
-                            : (root.thumb !== "" ? Theme.url(root.thumb) : ""))
+                            : (root.pdfKind ? (root.pdfImage !== "" ? Theme.url(root.pdfImage) : "")
+                                : (root.thumb !== "" ? Theme.url(root.thumb) : "")))
                         : ""
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
@@ -188,7 +242,7 @@ Item {
                     smooth: true
                     sourceSize.width: 1600
                     sourceSize.height: 1600
-                    scale: root.imageKind ? root.zoom : 1
+                    scale: (root.imageKind || root.pdfKind) ? root.zoom : 1
                     Behavior on scale {
                         enabled: !Theme.motionOff
                         NumberAnimation {
@@ -196,6 +250,23 @@ Item {
                             easing.type: Easing.OutCubic
                         }
                     }
+                }
+                T {
+                    visible: root.open && root.pdfKind && root.pdfLoading
+                    anchors.centerIn: parent
+                    text: "Rendering page " + root.pdfPage + "…"
+                    role: "label"
+                    color: Theme.inkVar
+                }
+                T {
+                    visible: root.open && root.pdfKind && !root.pdfLoading && root.pdfError !== ""
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, parent.width - 32)
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: root.pdfError
+                    role: "label"
+                    color: Theme.inkVar
                 }
                 // Video output
                 VideoOutput {
@@ -234,7 +305,7 @@ Item {
                 // Audio / fallback card
                 Column {
                     visible: root.open && !root.imageKind && !root.videoKind
-                        && !root.textKind && !(root.pdfKind && root.thumb !== "")
+                        && !root.textKind && !root.pdfKind
                     anchors.centerIn: parent
                     spacing: 12
                     Item {
@@ -370,22 +441,53 @@ Item {
                             sound: "none"
                             onClicked: root.step(1)
                         }
+                        T {
+                            visible: root.pdfKind
+                            Layout.leftMargin: 4
+                            text: "Page"
+                            role: "small"
+                            color: Theme.inkVar
+                        }
                         IconBtn {
-                            visible: root.imageKind
+                            visible: root.pdfKind
+                            icon: "chevron_left"
+                            tip: "Previous page"
+                            iconSize: 18
+                            enabledBtn: root.pdfPage > 1
+                            sound: "none"
+                            onClicked: root.pdfStep(-1)
+                        }
+                        T {
+                            visible: root.pdfKind
+                            text: root.pdfPages > 0 ? root.pdfPage + " / " + root.pdfPages : "…"
+                            role: "small"
+                            color: Theme.inkVar
+                        }
+                        IconBtn {
+                            visible: root.pdfKind
+                            icon: "chevron_right"
+                            tip: "Next page"
+                            iconSize: 18
+                            enabledBtn: root.pdfPages === 0 || root.pdfPage < root.pdfPages
+                            sound: "none"
+                            onClicked: root.pdfStep(1)
+                        }
+                        IconBtn {
+                            visible: root.imageKind || root.pdfKind
                             icon: "minus"
                             tip: "Zoom out"
                             iconSize: 18
                             onClicked: root.zoom = Math.max(0.4, root.zoom - 0.2)
                         }
                         IconBtn {
-                            visible: root.imageKind
+                            visible: root.imageKind || root.pdfKind
                             icon: "plus"
                             tip: "Zoom in"
                             iconSize: 18
                             onClicked: root.zoom = Math.min(6, root.zoom + 0.2)
                         }
                         IconBtn {
-                            visible: root.imageKind && Math.abs(root.zoom - 1) > 0.01
+                            visible: (root.imageKind || root.pdfKind) && Math.abs(root.zoom - 1) > 0.01
                             icon: "fit_screen"
                             tip: "Fit"
                             iconSize: 18
