@@ -56,7 +56,7 @@ Item {
                             anchors.centerIn: parent
                         }
                     }
-                    T { text: "Files"; role: "headline"; font.pixelSize: 22; anchors.verticalCenter: parent.verticalCenter }
+                    T { text: "cyan1de Files"; role: "headline"; font.pixelSize: 22; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
             Item { width: 1; height: 6 }

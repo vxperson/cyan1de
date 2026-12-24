@@ -400,7 +400,7 @@ Item {
     }
     Timer { id: bmT; interval: 400; onTriggered: files.loadPlaces() }
     function unmount(p) {
-        Sys.sh('d="$(findmnt -no SOURCE --target "$1")"; udisksctl unmount -b "$d" >/dev/null 2>&1 || gio mount -u "$1" >/dev/null 2>&1 || notify-send "Files" "It could not be unmounted (is something still using it?)"', [p])
+        Sys.sh('d="$(findmnt -no SOURCE --target "$1")"; udisksctl unmount -b "$d" >/dev/null 2>&1 || gio mount -u "$1" >/dev/null 2>&1 || notify-send "cyan1de Files" "It could not be unmounted (is something still using it?)"', [p])
         if (cur.indexOf(p) === 0) go(Theme.home)
         bmT.restart()
     }

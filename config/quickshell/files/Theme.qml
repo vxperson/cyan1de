@@ -395,10 +395,6 @@ QtObject {
     readonly property color ink: text
     readonly property color inkVar: subtext
     readonly property color inkPrimary: m3Expressive ? onPrimary : accentInk
-    readonly property color primaryContainer: m3Expressive
-        ? m3.primaryContainer : active
-    readonly property color onPrimaryContainer: m3Expressive
-        ? m3.onPrimaryContainer : text
     readonly property color inkPrimaryC: onPrimaryContainer
     readonly property color inkSecondaryC: accentSoft
     readonly property color errorContainer: m3Expressive

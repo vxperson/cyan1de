@@ -16,6 +16,7 @@ ShellRoot {
     readonly property string launchPath: Quickshell.env("CYAN_FILES_START") || ""
     property string startPath: ""
     property string pendingPath: ""
+    property bool launchConsumed: false
 
     function open() {
         if (root.shown && !root.closing) {
@@ -26,7 +27,9 @@ ShellRoot {
         root.closing = false;
         root.shown = true;
         root.startPath = root.pendingPath !== ""
-            ? root.pendingPath : root.launchPath;
+            ? root.pendingPath : (root.launchConsumed ? "" : root.launchPath);
+        if (root.pendingPath !== "" || !root.launchConsumed)
+            root.launchConsumed = true;
         root.pendingPath = "";
         if (Theme.glassEnabled) {
             root.reveal = 0;
