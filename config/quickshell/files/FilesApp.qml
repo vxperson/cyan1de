@@ -28,6 +28,7 @@ Item {
     property bool details: false
     property var starred: []
     property var pinned: []
+    property var assoc: ({})
     property string query: ""
     property string searchFor: ""
     property bool loading: false
@@ -56,6 +57,7 @@ Item {
             details = j.details === true
             starred = j.starred || []
             pinned = Array.isArray(j.pinned) ? j.pinned.filter(function(x) { return typeof x === "string" && x !== "" }) : []
+            assoc = (j.assoc && typeof j.assoc === "object" && !Array.isArray(j.assoc)) ? j.assoc : ({})
             prefsLoaded = true
         })
         if (a !== "") {
@@ -69,7 +71,7 @@ Item {
         view_.forceActiveFocus()
     }
     function savePrefs() { if (prefsLoaded) saveT.restart() }
-    Timer { id: saveT; interval: 700; onTriggered: Sys.savePrefs("files", { view: files.view, sort: files.sortBy, rev: files.rev, hidden: files.hidden, zoom: files.zoom, details: files.details, starred: files.starred, pinned: files.pinned }) }
+    Timer { id: saveT; interval: 700; onTriggered: Sys.savePrefs("files", { view: files.view, sort: files.sortBy, rev: files.rev, hidden: files.hidden, zoom: files.zoom, details: files.details, starred: files.starred, pinned: files.pinned, assoc: files.assoc }) }
     onViewChanged: savePrefs()
     onSortByChanged: { savePrefs(); if (model === lm) fill(listNow()) }
     onRevChanged: { savePrefs(); if (model === lm) fill(listNow()) }
@@ -452,15 +454,42 @@ Item {
     }
     function terminalHere(p) { Sys.sh('cd "$1" && exec alacritty', [p || cur]) }
     function copyPaths() { const ps = selPaths(); Quickshell.execDetached(["wl-copy", ps.length > 0 ? ps.join("\n") : cur]); Ui.snack(ps.length > 1 ? "Paths copied" : "Path copied") }
-    function openWith(e) {
+    function openWith(e, forceChooser) {
         if (!e || e.dir) return
         Sys.run(["apps", e.path], function(r) {
             if (!r) return
+            const apps = r.apps || []
+            const mime = r.mime || ""
+            if (!forceChooser) {
+                if (r.executable === true) {
+                    Ui.ask({
+                        icon: "rocket_launch",
+                        title: "Run this program?",
+                        text: e.path,
+                        ok: "Run",
+                        onOk: function() {
+                            Sys.run(["run", e.path], function(x) { files.done(x) })
+                        }
+                    })
+                    return
+                }
+                const saved = (files.assoc && files.assoc[mime]) ? files.assoc[mime] : ""
+                if (saved !== "") {
+                    let app = null
+                    for (let i = 0; i < apps.length; i++) {
+                        if (apps[i].id === saved) { app = apps[i]; break }
+                    }
+                    if (app) {
+                        Sys.run(["launch", app.file, e.path], function(y) { files.done(y) })
+                        return
+                    }
+                }
+            }
             Ui.appChooser({
                 path: e.path,
                 name: e.name,
-                mime: r.mime || "",
-                apps: r.apps || [],
+                mime: mime,
+                apps: apps,
                 onOpen: function(a, always) {
                     function launch() {
                         Sys.run(["launch", a.file, e.path], function(y) { files.done(y) })
@@ -468,6 +497,13 @@ Item {
                     if (always) {
                         Sys.run(["default", a.id, e.path], function(x) {
                             if (x && x.ok === true) {
+                                const m = x.mime || mime
+                                if (m !== "") {
+                                    const next = Object.assign({}, files.assoc)
+                                    next[m] = a.id
+                                    files.assoc = next
+                                    files.savePrefs()
+                                }
                                 Ui.progress("", 1)
                                 Ui.snack(a.name + " opens " + (x.mime || "these files") + " now")
                                 launch()
@@ -494,7 +530,7 @@ Item {
         const isStar = starred.indexOf(e.path) >= 0
         return [
             { icon: "open_in_new", text: one && e.dir ? "Open" : "Open", key: "Enter", act: openSel },
-            one && !e.dir ? { icon: "apps", text: "Open with …", act: function() { files.openWith(e) } } : null,
+            one && !e.dir ? { icon: "apps", text: "Open with …", act: function() { files.openWith(e, true) } } : null,
             one && !e.dir ? { icon: "open_in_new", text: "Open externally", act: function() { files.openExternally(e) } } : null,
             one && files.previewable(e) ? { icon: "visibility", text: "View", key: "Space", act: function() { viewer.show(e) } } : null,
             { sep: true },

@@ -10,6 +10,7 @@
   files_helper.py trash-list | restore NAME... | empty-trash
   files_helper.py mkdir DIR NAME | newfile DIR NAME | rename PATH NEWNAME
   files_helper.py extract ARCHIVE | compress OUT.zip SRC...
+  files_helper.py run PROGRAM                 run an executable file directly
   files_helper.py search DIR TEXT            names with TEXT in them, in DIR and below (400 at most)
   files_helper.py stat PATH...               what Files shows of these (the starred ones)
   files_helper.py info PATH                  size of a folder, the free space, the type
@@ -693,8 +694,45 @@ def read_desktop(f):
         return None
 
 
+def exec_kind(p):
+    try:
+        if not os.path.isfile(p):
+            return ""
+        name = os.path.basename(p).lower()
+        if name.endswith(".desktop"):
+            return ""
+        if name.endswith(".appimage"):
+            return "appimage"
+        with open(p, "rb") as f:
+            head = f.read(4)
+        if head == b"\x7fELF":
+            if ".so" in name or name.endswith((".o", ".a")):
+                return ""
+            return "elf"
+        if head.startswith(b"#!") and os.access(p, os.X_OK):
+            return "script"
+    except OSError:
+        pass
+    return ""
+
+
+def run_program(p):
+    p = os.path.abspath(p)
+    try:
+        st = os.stat(p)
+        if not os.access(p, os.X_OK):
+            os.chmod(p, st.st_mode | 0o100)
+        subprocess.Popen([p], start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         cwd=os.path.dirname(p) or HOME)
+        out({"ok": True})
+    except Exception as er:
+        out({"ok": False, "error": str(er)})
+
+
 def apps(p):
     m = mime_of(p)
+    ek = exec_kind(p)
     top = m.split("/")[0] + "/*"
     dflt = ""
     if shutil.which("xdg-mime"):
@@ -718,7 +756,7 @@ def apps(p):
                 res.append({"id": n, "file": os.path.join(d, n), "name": e.get("Name", n), "icon": e.get("Icon", ""),
                             "default": n == dflt})
     res.sort(key=lambda x: (not x["default"], x["name"].lower()))
-    out({"mime": m, "apps": res})
+    out({"mime": m, "apps": res, "executable": bool(ek), "exec_kind": ek})
 
 
 def launch(df, paths):
@@ -1177,6 +1215,8 @@ def main():
         extract(a[1])
     elif c == "compress" and len(a) >= 3:
         compress(a[1], a[2:])
+    elif c == "run" and len(a) == 2:
+        run_program(a[1])
     elif c == "search" and len(a) == 3:
         search(a[1], a[2])
     elif c == "stat":
