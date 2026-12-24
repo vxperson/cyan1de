@@ -1542,6 +1542,21 @@ Item {
                                 }
                             }
 
+                            // Full-row backplate marks every cyan1de native app.
+                            Rectangle {
+                                visible: row.nativeApp
+                                anchors.fill: parent
+                                radius: Theme.m3Expressive ? height / 2 : Theme.controlRadius
+                                color: Theme.withAlpha(Theme.accent,
+                                    row.highlighted ? 0.20
+                                    : (rowMouse.containsMouse ? 0.15 : 0.10))
+                                border.width: 1
+                                border.color: Theme.withAlpha(Theme.accent,
+                                    row.highlighted ? 0.80 : 0.48)
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                                Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+                            }
+
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.leftMargin: 10
@@ -1552,20 +1567,6 @@ Item {
                                     Layout.preferredWidth: 30
                                     Layout.preferredHeight: 30
                                     Layout.alignment: Qt.AlignVCenter
-
-                                    // Rounded backplate marks cyan1de native apps
-                                    // in the launcher and frames their icon nicely.
-                                    Rectangle {
-                                        visible: row.nativeApp
-                                        anchors.fill: parent
-                                        radius: Theme.m3Expressive ? 10 : 8
-                                        color: row.highlighted && Theme.m3Expressive
-                                            ? Theme.secondaryContainer : Theme.primaryContainer
-                                        border.width: 1
-                                        border.color: Theme.withAlpha(Theme.primary,
-                                            row.highlighted ? 0.55 : 0.32)
-                                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                                    }
 
                                     Text {
                                         visible: row.iconIsGlyph
@@ -1592,8 +1593,8 @@ Item {
                                     Image {
                                         visible: !row.iconIsGlyph
                                         anchors.centerIn: parent
-                                        width: row.nativeApp ? 24 : 26
-                                        height: row.nativeApp ? 24 : 26
+                                        width: 26
+                                        height: 26
                                         sourceSize.width: 52
                                         sourceSize.height: 52
                                         fillMode: Image.PreserveAspectFit

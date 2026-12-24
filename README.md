@@ -25,7 +25,7 @@ The shipped defaults use JetBrainsMono Nerd Font, a dark surface palette, and a 
 - App launcher with application, file, calculator, and web-search actions
 - cyan1de Store: a regular desktop window app for pacman, AUR and Flathub with Browse, Installed, Updates and Settings views
 - Custom cyan1de app icons for Files, Calculator, Store, Settings and the cyan1de logo, installed into the hicolor icon theme and shown in desktop entries, the launcher and app headers
-- cyan1de Welcome desktop entry for the launcher, and a rounded backplate behind every cyan1de native app icon in the launcher to mark them
+- cyan1de Welcome desktop entry for the launcher, and a full-row tinted backplate with accent border across every cyan1de native app entry in the launcher to mark them
 - cyan1de Files: an all-in-one explorer with sidebar places/bookmarks/drives/trash, grid and list views, breadcrumbs, search, copy/cut/paste, trash, compress/extract, drag-and-drop, a right-side details pane, and a file viewer that opens over the bottom half of the central file area with a transport/zoom/open/close controller
 - cyan1de Calculator: a regular desktop calculator with keyboard support and a toggleable Scientific keypad (trig/inverse/log/roots/powers/constants/parentheses/factorial/percent, DEG/RAD); launch from the app launcher or `Super + C`
 - Lockscreen with a crash watchdog
@@ -72,7 +72,7 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.4.5-1-x86_64.pkg.tar.zst.sha256
+sha256sum -c cyanctl-0.4.6-1-x86_64.pkg.tar.zst.sha256
 sudo pacman -U ./cyanctl-0.2.0-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
