@@ -23,7 +23,12 @@ Item {
     property string pdfReqPath: ""
     property int pdfReqPage: 0
     property bool maximized: false
+    property bool scrubbing: false
+    property real scrubValue: 0
     readonly property real mediaPosition: mediaPlayer.position
+    readonly property real progressValue: root.scrubbing ? root.scrubValue
+        : (mediaPlayer.duration > 0
+            ? Math.max(0, Math.min(1, mediaPlayer.position / mediaPlayer.duration)) : 0)
     signal maximizeRequested()
 
     readonly property string kind: root.e
@@ -61,6 +66,8 @@ Item {
         root.pdfError = "";
         root.pdfReqPath = "";
         root.pdfReqPage = 0;
+        root.scrubbing = false;
+        root.scrubValue = 0;
         root.load();
     }
     function close() {
@@ -72,6 +79,7 @@ Item {
         textFile.path = "";
         root.pdfImage = "";
         root.pdfLoading = false;
+        root.scrubbing = false;
     }
     function renderPdf(page) {
         if (!root.e || !root.pdfKind)
@@ -130,6 +138,14 @@ Item {
             mediaPlayer.pause();
         else
             mediaPlayer.play();
+    }
+    function seekFraction(v) {
+        if (!root.mediaKind || !root.open)
+            return;
+        if (mediaPlayer.duration <= 0)
+            return;
+        const f = Math.max(0, Math.min(1, Number(v) || 0));
+        mediaPlayer.position = f * mediaPlayer.duration;
     }
     function seekMedia(direction) {
         if (!root.mediaKind || !root.open)
@@ -414,24 +430,92 @@ Item {
                     anchors.bottomMargin: 5
                     spacing: 4
 
-                    WavyProgress {
+                    Item {
+                        id: progressWrap
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 10
+                        Layout.preferredHeight: 20
                         visible: root.mediaKind && root.open
-                        value: mediaPlayer.duration > 0
-                            ? Math.max(0, Math.min(1,
-                                mediaPlayer.position / mediaPlayer.duration)) : 0
-                        active: root.playing
-                        wave: Theme.m3Expressive
-                        reducedMotion: Theme.reducedMotion
-                        performanceMode: Theme.performanceMode
-                        trackThickness: Theme.m3Expressive ? 3 : 3
-                        amplitude: 2.2
-                        wavelength: 14
-                        activeColor: Theme.primary
-                        trackColor: Theme.surfaceContainerHighest
-                        showEndStop: Theme.m3Expressive
-                        showEdge: false
+
+                        readonly property real pad: 8
+                        readonly property real trackW: Math.max(1, width - pad * 2)
+                        readonly property real knobSize: 14
+
+                        WavyProgress {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: progressWrap.pad
+                            anchors.rightMargin: progressWrap.pad
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: 10
+                            value: root.progressValue
+                            active: root.playing && !root.scrubbing
+                            wave: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
+                            trackThickness: 3
+                            amplitude: 2.2
+                            wavelength: 14
+                            activeColor: Theme.primary
+                            trackColor: Theme.surfaceContainerHighest
+                            showEndStop: Theme.m3Expressive
+                            showEdge: false
+                        }
+                        Rectangle {
+                            id: progressKnob
+                            width: progressWrap.knobSize
+                            height: progressWrap.knobSize
+                            radius: Theme.sq ? 0 : (width / 2)
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: progressWrap.pad + progressWrap.trackW * root.progressValue - width / 2
+                            color: Theme.primary
+                            border.width: 2
+                            border.color: Theme.surfaceHigh
+                            visible: mediaPlayer.duration > 0
+                            scale: progressMouse.pressed ? 1.2 : 1
+                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                        }
+                        MouseArea {
+                            id: progressMouse
+                            anchors.fill: parent
+                            enabled: mediaPlayer.duration > 0
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            preventStealing: true
+                            function valueAt(mx) {
+                                return Math.max(0, Math.min(1,
+                                    (mx - progressWrap.pad) / progressWrap.trackW))
+                            }
+                            onPressed: function(m) {
+                                root.scrubbing = true
+                                root.scrubValue = valueAt(m.x)
+                                root.seekFraction(root.scrubValue)
+                                SoundFX.key()
+                            }
+                            onPositionChanged: function(m) {
+                                if (!pressed || !root.scrubbing)
+                                    return
+                                const v = valueAt(m.x)
+                                if (Math.abs(v - root.scrubValue) > 0.0001) {
+                                    root.scrubValue = v
+                                    root.seekFraction(v)
+                                    SoundFX.key()
+                                }
+                            }
+                            onReleased: function(m) {
+                                if (!root.scrubbing)
+                                    return
+                                root.scrubValue = valueAt(m.x)
+                                root.seekFraction(root.scrubValue)
+                                root.scrubbing = false
+                                SoundFX.button()
+                            }
+                            onCanceled: root.scrubbing = false
+                            onWheel: function(wheel) {
+                                if (wheel.angleDelta.y !== 0)
+                                    root.seekMedia(wheel.angleDelta.y > 0 ? 1 : -1)
+                                wheel.accepted = true
+                            }
+                        }
                     }
 
                     RowLayout {
