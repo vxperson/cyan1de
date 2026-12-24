@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=cyan1de Welcome
+GenericName=Welcome Guide
+Comment=Introducing the cyan1de Hyprland + Quickshell desktop
+Exec=sh -c "exec ~/.config/quickshell/welcome/toggle.sh"
+Icon=cyan1de-logo
+Terminal=false
+Categories=Utility;Documentation;
+Keywords=welcome;intro;guide;help;cyan1de;
+StartupNotify=false
+StartupWMClass=org.quickshell

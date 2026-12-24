@@ -1499,6 +1499,11 @@ Item {
                                 root.iconCacheGeneration;
                                 return root.iconSourceFor(row.iconName);
                             }
+                            readonly property bool nativeApp: {
+                                const id = String(row.modelData.id || "").toLowerCase();
+                                return id === "cyan1de" || id.startsWith("cyan1de-")
+                                    || id.startsWith("cyan1de_");
+                            }
 
                             width: list.width
                             height: 46
@@ -1543,40 +1548,60 @@ Item {
                                 anchors.rightMargin: 12
                                 spacing: 12
 
-                                Text {
-                                    visible: row.iconIsGlyph
-                                    Layout.preferredWidth: 26
-                                    Layout.preferredHeight: 26
-                                    text: row.iconName
-                                    font.family: Theme.iconFont
-                                    font.pixelSize: 20
-                                    color: row.highlighted && Theme.m3Expressive
-                                        ? Theme.onSecondaryContainer : Theme.accent
-                                    scale: row.highlighted && Theme.m3Expressive ? 1.06 : 1
-                                    Behavior on scale {
-                                        NumberAnimation {
-                                            duration: Theme.m3Expressive
-                                                ? Theme.motionSpringFast : Theme.motionFast
-                                            easing.type: Theme.m3Expressive
-                                                ? Theme.springEasing : Easing.OutCubic
-                                            easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
-                                        }
-                                    }
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                }
+                                Item {
+                                    Layout.preferredWidth: 30
+                                    Layout.preferredHeight: 30
+                                    Layout.alignment: Qt.AlignVCenter
 
-                                Image {
-                                    visible: !row.iconIsGlyph
-                                    Layout.preferredWidth: 26
-                                    Layout.preferredHeight: 26
-                                    sourceSize.width: 52
-                                    sourceSize.height: 52
-                                    fillMode: Image.PreserveAspectFit
-                                    smooth: true
-                                    asynchronous: true
-                                    cache: false
-                                    source: row.iconIsGlyph ? "" : row.iconSource
+                                    // Rounded backplate marks cyan1de native apps
+                                    // in the launcher and frames their icon nicely.
+                                    Rectangle {
+                                        visible: row.nativeApp
+                                        anchors.fill: parent
+                                        radius: Theme.m3Expressive ? 10 : 8
+                                        color: row.highlighted && Theme.m3Expressive
+                                            ? Theme.secondaryContainer : Theme.primaryContainer
+                                        border.width: 1
+                                        border.color: Theme.withAlpha(Theme.primary,
+                                            row.highlighted ? 0.55 : 0.32)
+                                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                                    }
+
+                                    Text {
+                                        visible: row.iconIsGlyph
+                                        anchors.centerIn: parent
+                                        text: row.iconName
+                                        font.family: Theme.iconFont
+                                        font.pixelSize: 20
+                                        color: row.highlighted && Theme.m3Expressive
+                                            ? Theme.onSecondaryContainer : Theme.accent
+                                        scale: row.highlighted && Theme.m3Expressive ? 1.06 : 1
+                                        Behavior on scale {
+                                            NumberAnimation {
+                                                duration: Theme.m3Expressive
+                                                    ? Theme.motionSpringFast : Theme.motionFast
+                                                easing.type: Theme.m3Expressive
+                                                    ? Theme.springEasing : Easing.OutCubic
+                                                easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
+                                            }
+                                        }
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+                                    }
+
+                                    Image {
+                                        visible: !row.iconIsGlyph
+                                        anchors.centerIn: parent
+                                        width: row.nativeApp ? 24 : 26
+                                        height: row.nativeApp ? 24 : 26
+                                        sourceSize.width: 52
+                                        sourceSize.height: 52
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        asynchronous: true
+                                        cache: false
+                                        source: row.iconIsGlyph ? "" : row.iconSource
+                                    }
                                 }
 
                                 ColumnLayout {
