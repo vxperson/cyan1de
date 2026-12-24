@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Toggle the cyan1de package store. The window is transient and quits on close.
+# Open/focus the cyan1de package store window.
 set -u
 
-if qs ipc -c store call store toggle >/dev/null 2>&1; then
+if qs ipc -c store call store open >/dev/null 2>&1; then
     exit 0
 fi
 

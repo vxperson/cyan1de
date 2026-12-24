@@ -29,18 +29,6 @@ ShellRoot {
     // -----------------------------------------------------------------------
     property bool shown: false
     property bool closing: false
-    property real reveal: 0
-
-    Behavior on reveal {
-        NumberAnimation {
-            duration: root.closing
-                ? Theme.motionFast
-                : (Theme.m3Expressive ? Theme.motionSpringSlow : Theme.motionBase)
-            easing.type: root.closing
-                ? Easing.OutCubic
-                : (Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic)
-        }
-    }
     property string view: "browse"
     property string query: ""
     property string filter: "all"
@@ -887,16 +875,6 @@ ShellRoot {
         exitTimer.stop();
         root.closing = false;
         root.shown = true;
-        if (Theme.glassEnabled) {
-            // Let the live backdrop rebuild for the current workspace before
-            // the card fades in. The guard reveals it anyway if capture is
-            // unavailable, so solid mode never gets stuck hidden.
-            reveal = 0;
-            backdrop.begin();
-            glassGuard.restart();
-        } else {
-            reveal = 1;
-        }
         root.selected = 0;
         root.loadDetect();
         if (root.apps.length === 0)
@@ -910,8 +888,7 @@ ShellRoot {
         if (!root.shown || root.closing)
             return;
         root.closing = true;
-        glassGuard.stop();
-        reveal = 0;
+        root.shown = false;
         root.passwordOpen = false;
         root.confirmOpen = false;
         root.passwordText = "";
@@ -1005,7 +982,7 @@ ShellRoot {
     // -----------------------------------------------------------------------
     Timer {
         id: exitTimer
-        interval: Theme.motionBase + 30
+        interval: 30
         onTriggered: {
             if (actionProc.running)
                 actionProc.running = false;
@@ -1052,12 +1029,6 @@ ShellRoot {
         id: passwordFocus
         interval: 60
         onTriggered: passwordField.forceActiveFocus()
-    }
-
-    Timer {
-        id: glassGuard
-        interval: 220
-        onTriggered: if (root.shown && root.reveal < 0.01) root.reveal = 1
     }
 
     Timer {
@@ -1146,98 +1117,22 @@ ShellRoot {
     // -----------------------------------------------------------------------
     // Window
     // -----------------------------------------------------------------------
-    PanelWindow {
+    FloatingWindow {
         id: window
 
         visible: root.shown
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-        exclusiveZone: 0
-        color: "transparent"
-        focusable: true
-
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "quickshell-store-surface"
-        WlrLayershell.keyboardFocus: root.shown
-            ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-
-        // Dimmed desktop behind the card. The card itself is opaque after a
-        // short fade, so this doubles as the open animation backdrop.
-        Rectangle {
-            anchors.fill: parent
-            color: "#000000"
-            opacity: 0.46 * root.reveal
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.close()
-        }
-
-        // Liquid glass is optional. The live desktop is reconstructed by the
-        // shared component so the shader never captures the store itself.
-        DesktopBackdrop {
-            id: backdrop
-            screen: window.screen
-            wallpaperSource: Theme.resolvedWallpaper.length > 0
-                ? "file://" + Theme.resolvedWallpaper : ""
-            wallpaperMode: Theme.wallpaperMode
-            backgroundColor: Theme.bg
-            opacity: 0.001
-            active: root.shown && Theme.glassEnabled && !root.closing
-            onCaptured: {
-                glassGuard.stop();
-                if (root.shown && !root.closing)
-                    root.reveal = 1;
-            }
-        }
+        title: "cyan1de Store"
+        color: Theme.surface
+        implicitWidth: 1180
+        implicitHeight: 760
+        minimumSize: Qt.size(820, 560)
+        onClosed: root.close()
 
         Rectangle {
             id: card
-
-            anchors.centerIn: parent
-            width: Math.min(parent.width - 56, 1320)
-            height: Math.min(parent.height - 52, 900)
-            radius: Theme.cardRadius + 4
-            color: Theme.glassEnabled ? "transparent" : Theme.surface
-            border.width: 1
-            border.color: Theme.glassEnabled
-                ? "transparent" : Theme.border
+            anchors.fill: parent
+            color: Theme.surface
             clip: true
-
-            opacity: root.reveal
-            scale: Theme.motionEnterScale
-                + (1 - Theme.motionEnterScale) * root.reveal
-            transform: Translate {
-                y: -(1 - root.reveal) * Theme.motionEnterOffset
-            }
-
-            GlassSurface {
-                anchors.fill: parent
-                z: -1
-                radius: card.radius
-                active: Theme.glassEnabled
-                backdrop: backdrop
-                hideBackdrop: false
-                sourceRect: Qt.rect(card.x, card.y, card.width, card.height)
-                margin: 48
-                pad: 10
-                blur: Theme.glassPaneBlur
-                tint: Theme.glassPaneTint
-                tintColor: Theme.surface
-                lighten: 0
-                grain: 0
-                lift: Theme.glassPaneLift
-                strength: Theme.glassPaneStrength
-                dark: !Theme.lightMode
-                fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g,
-                    Theme.surface.b, 0.94)
-                fallbackBorder: Theme.border
-            }
 
             MouseArea {
                 anchors.fill: parent
@@ -1248,7 +1143,7 @@ ShellRoot {
             }
 
             Keys.onPressed: function (event) {
-                const fi = window.activeFocusItem;
+                const fi = Window.activeFocusItem;
                 const typing = fi && typeof fi.cursorPosition === "number";
                 if (event.key === Qt.Key_F
                         && (event.modifiers & Qt.ControlModifier)) {
@@ -1300,6 +1195,30 @@ ShellRoot {
                 anchors.right: parent.right
                 height: 68
                 color: Theme.withAlpha(Theme.surfaceAlt, 0.28)
+
+                MouseArea {
+                    id: headerDrag
+                    property real pressX: 0
+                    property real pressY: 0
+                    property bool moving: false
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    onPressed: function(m) {
+                        headerDrag.pressX = m.x;
+                        headerDrag.pressY = m.y;
+                        headerDrag.moving = false;
+                    }
+                    onPositionChanged: function(m) {
+                        if (!pressed || headerDrag.moving)
+                            return;
+                        if (Math.abs(m.x - headerDrag.pressX) + Math.abs(m.y - headerDrag.pressY) > 4) {
+                            headerDrag.moving = true;
+                            window.startSystemMove();
+                        }
+                    }
+                    onReleased: headerDrag.moving = false
+                    onDoubleClicked: window.maximized = !window.maximized
+                }
 
                 Row {
                     anchors.fill: parent
