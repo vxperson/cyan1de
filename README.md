@@ -69,7 +69,7 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.2.1-1-x86_64.pkg.tar.zst.sha256
+sha256sum -c cyanctl-0.2.2-1-x86_64.pkg.tar.zst.sha256
 sudo pacman -U ./cyanctl-0.2.0-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
@@ -128,7 +128,7 @@ cyanctl install
 - Screen recording: `Super + Alt + R` starts and stops an MP4 recording. Desktop sound and the real microphone are mixed from separate, independently adjustable capture channels; without audio support it falls back to video only.
 - Replay clips: a rolling buffer runs in the background; `Super + Alt + V` saves the last minute to an MP4 clip, and `Super + Alt + B` toggles the buffer on or off. The action section has a small status cluster before Bluetooth with the gray replay pill, the red recording chip, and a coffee icon while the idle inhibitor is active.
 - Screen Capturing settings: control recording and clip folders, display, resolution, frame rate, quality, separate desktop/microphone levels and mutes, clip length, screenshot behavior, and optional app-name subfolders in one page.
-- cyan1de Files: launch **cyan1de Files** from the app launcher or `Super + Shift + E`. Double-click a file (or press `Space`) to open it in the right-side viewer; the bottom controller steps between files, plays/pauses media, zooms images, opens externally, or closes the viewer. The app follows both **cyan1de Default** and **M3 Expressive** designs, including theme-aware folder glyphs, icons, glass, motion and shape badges.
+- cyan1de Files: launch **cyan1de Files** from the app launcher or `Super + Shift + E` as a regular desktop window (with a title bar to move, minimize, maximize, restore and close it). Double-click a file (or press `Space`) to open it in the right-side viewer; the bottom controller steps between files, plays/pauses media, zooms images, opens externally, or closes the viewer. The app follows both **cyan1de Default** and **M3 Expressive** designs, including theme-aware folder glyphs, icons, glass, motion and shape badges.
 
 ---
 

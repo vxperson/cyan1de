@@ -1,103 +1,92 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import "shared"
 
-// cyan1de Files — the all-in-one cyan1de explorer.
+// cyan1de Files — the all-in-one cyan1de explorer, in a regular desktop window.
 ShellRoot {
     id: root
 
     readonly property string home: Quickshell.env("HOME") || ""
-    property bool shown: false
-    property bool closing: false
-    property real reveal: 0
     readonly property string launchPath: Quickshell.env("CYAN_FILES_START") || ""
-    property string startPath: ""
+    property string startPath: launchPath
     property string pendingPath: ""
-    property bool launchConsumed: false
+    property bool quitting: false
 
-    function open() {
-        if (root.shown && !root.closing) {
-            focusTimer.restart();
-            return;
-        }
-        exitTimer.stop();
-        root.closing = false;
-        root.shown = true;
-        root.startPath = root.pendingPath !== ""
-            ? root.pendingPath : (root.launchConsumed ? "" : root.launchPath);
-        if (root.pendingPath !== "" || !root.launchConsumed)
-            root.launchConsumed = true;
-        root.pendingPath = "";
-        if (Theme.glassEnabled) {
-            root.reveal = 0;
-            backdrop.begin();
-            glassGuard.restart();
-        } else {
-            root.reveal = 1;
-        }
-        SoundFX.openCloseApplet();
+    function focusWindow() {
+        if (window.visible)
+            focusProc.running = true;
+    }
+    function ensureVisible() {
+        const wasHidden = !window.visible || window.minimized;
+        window.visible = true;
+        window.minimized = false;
         focusTimer.restart();
+        focusWindow();
+        if (wasHidden)
+            SoundFX.openCloseApplet();
+    }
+    function open() {
+        if (root.quitting)
+            return;
+        root.ensureVisible();
     }
     function close() {
-        if (!root.shown || root.closing)
+        if (root.quitting)
             return;
-        root.closing = true;
-        glassGuard.stop();
-        root.reveal = 0;
+        root.quitting = true;
         SoundFX.openCloseApplet();
-        exitTimer.restart();
+        window.visible = false;
+        Qt.callLater(Qt.quit);
     }
     function toggle() {
-        if (root.shown && !root.closing)
-            root.close();
-        else
-            root.open();
+        root.open();
+    }
+    function goTo(path) {
+        const target = String(path || "");
+        if (target === "" || !loader.item)
+            return;
+        root.startPath = target;
+        loader.item.pendingSelect = target;
+        const slash = target.replace(/\/+$/, "").lastIndexOf("/");
+        const dir = target.indexOf("/") === 0 && slash >= 0
+            ? (slash === 0 ? "/" : target.substring(0, slash)) : root.home;
+        if (loader.item.mode !== "folder" || loader.item.cur !== dir)
+            loader.item.go(dir);
+        loader.item.pendingSelect = target;
+        loader.item.afterLoad();
     }
     function openPath(path) {
         root.pendingPath = String(path || "");
-        root.startPath = root.pendingPath;
-        if (root.shown && !root.closing && loader.item) {
-            root.pendingPath = "";
-            loader.item.pendingSelect = root.startPath;
-            const slash = root.startPath.replace(/\/+$/, "").lastIndexOf("/");
-            const dir = root.startPath.indexOf("/") === 0 && slash >= 0
-                ? (slash === 0 ? "/" : root.startPath.substring(0, slash)) : root.home;
-            loader.item.go(dir);
-            if (root.startPath !== "") {
-                loader.item.pendingSelect = root.startPath;
-                loader.item.afterLoad();
-            }
+        if (root.quitting)
             return;
-        }
         root.open();
+        if (loader.item && root.pendingPath !== "") {
+            const target = root.pendingPath;
+            root.pendingPath = "";
+            root.goTo(target);
+        }
     }
 
     Timer {
-        id: exitTimer
-        interval: Theme.motionBase + 30
-        onTriggered: {
-            root.shown = false;
-            root.closing = false;
-        }
-    }
-    Timer {
         id: focusTimer
-        interval: 50
+        interval: 40
         onTriggered: {
             if (loader.item && loader.item.forceActiveFocus)
                 loader.item.forceActiveFocus();
         }
     }
-    Timer {
-        id: glassGuard
-        interval: 260
-        onTriggered: if (root.shown) root.reveal = 1
+    Process {
+        id: focusProc
+        command: ["hyprctl", "eval",
+            'hl.dispatch(hl.dsp.focus({ window = "class:org.quickshell" }))']
     }
 
-    Component.onCompleted: Qt.callLater(root.open)
+    Component.onCompleted: {
+        SoundFX.openCloseApplet();
+        focusTimer.restart();
+        focusWindow();
+    }
 
     IpcHandler {
         target: "files"
@@ -108,109 +97,169 @@ ShellRoot {
         function openPath(path: string): void { root.openPath(path) }
     }
 
-    PanelWindow {
+    FloatingWindow {
         id: window
 
-        visible: root.shown
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-        exclusiveZone: 0
-        color: "transparent"
-        focusable: true
-
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "quickshell-files-surface"
-        WlrLayershell.keyboardFocus: root.shown
-            ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        visible: true
+        title: loader.item ? loader.item.title : "cyan1de Files"
+        color: Theme.surface
+        implicitWidth: 1240
+        implicitHeight: 800
+        minimumSize: Qt.size(760, 500)
+        onClosed: root.close()
 
         Rectangle {
+            id: frame
             anchors.fill: parent
-            color: "#000000"
-            opacity: 0.46 * root.reveal
-        }
+            color: Theme.surface
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.close()
-        }
+            // ---------------------------------------------------- window title bar
+            Rectangle {
+                id: titleBar
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                height: 44
+                color: Theme.surfaceLow
+                z: 10
 
-        DesktopBackdrop {
-            id: backdrop
-            screen: window.screen
-            wallpaperSource: Theme.resolvedWallpaper.length > 0
-                ? "file://" + Theme.resolvedWallpaper : ""
-            wallpaperMode: Theme.wallpaperMode
-            backgroundColor: Theme.bg
-            opacity: 0.001
-            active: root.shown && Theme.glassEnabled && !root.closing
-            onCaptured: {
-                glassGuard.stop();
-                if (root.shown && !root.closing)
-                    root.reveal = 1;
-            }
-        }
+                MouseArea {
+                    id: titleDrag
+                    property real pressX: 0
+                    property real pressY: 0
+                    property bool moving: false
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    onPressed: function(m) {
+                        titleDrag.pressX = m.x;
+                        titleDrag.pressY = m.y;
+                        titleDrag.moving = false;
+                    }
+                    onPositionChanged: function(m) {
+                        if (!pressed || titleDrag.moving)
+                            return;
+                        if (Math.abs(m.x - titleDrag.pressX) + Math.abs(m.y - titleDrag.pressY) > 4) {
+                            titleDrag.moving = true;
+                            window.startSystemMove();
+                        }
+                    }
+                    onReleased: titleDrag.moving = false
+                    onDoubleClicked: window.maximized = !window.maximized
+                }
 
-        Rectangle {
-            id: card
+                Row {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 10
 
-            anchors.centerIn: parent
-            width: Math.min(parent.width - 48, 1360)
-            height: Math.min(parent.height - 44, 900)
-            radius: Theme.cardRadius + 4
-            color: Theme.glassEnabled ? "transparent" : Theme.surface
-            border.width: 1
-            border.color: Theme.glassEnabled
-                ? "transparent" : Theme.border
-            clip: true
+                    Item {
+                        width: 24
+                        height: 24
+                        anchors.verticalCenter: parent.verticalCenter
+                        FolderGlyph {
+                            anchors.centerIn: parent
+                            width: 22
+                            height: 18
+                        }
+                    }
+                    T {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: loader.item ? loader.item.title : "cyan1de Files"
+                        role: "title"
+                        font.pixelSize: 14
+                        font.weight: 550
+                        color: Theme.ink
+                    }
+                }
 
-            opacity: root.reveal
-            scale: Theme.motionEnterScale
-                + (1 - Theme.motionEnterScale) * root.reveal
-            transform: Translate {
-                y: -(1 - root.reveal) * Theme.motionEnterOffset
-            }
+                Row {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
 
-            GlassSurface {
-                anchors.fill: parent
-                z: -1
-                radius: card.radius
-                active: Theme.glassEnabled
-                backdrop: backdrop
-                hideBackdrop: false
-                sourceRect: Qt.rect(card.x, card.y, card.width, card.height)
-                margin: 48
-                pad: 10
-                blur: Theme.glassPaneBlur
-                tint: Theme.glassPaneTint
-                tintColor: Theme.surface
-                lighten: 0
-                grain: 0
-                lift: Theme.glassPaneLift
-                strength: Theme.glassPaneStrength
-                dark: !Theme.lightMode
-                fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g,
-                    Theme.surface.b, 0.94)
-            }
+                    WinBtn {
+                        glyph: "window_minimize"
+                        label: "Minimize"
+                        onActivated: window.minimized = true
+                    }
+                    WinBtn {
+                        glyph: window.maximized ? "window_restore" : "window_maximize"
+                        label: window.maximized ? "Restore" : "Maximize"
+                        onActivated: window.maximized = !window.maximized
+                    }
+                    WinBtn {
+                        glyph: "window_close"
+                        label: "Close"
+                        danger: true
+                        onActivated: root.close()
+                    }
+                }
 
-            Loader {
-                id: loader
-                anchors.fill: parent
-                active: root.shown
-                asynchronous: true
-                source: "FilesApp.qml"
-                onLoaded: {
-                    item.start(root.startPath !== "" ? [root.startPath] : []);
-                    item.forceActiveFocus();
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 1
+                    color: Theme.outlineVariant
                 }
             }
 
-            Overlay {
+            Item {
+                id: content
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: titleBar.bottom
+                anchors.bottom: parent.bottom
+
+                Loader {
+                    id: loader
+                    anchors.fill: parent
+                    asynchronous: true
+                    source: "FilesApp.qml"
+                    onLoaded: {
+                        item.start(root.startPath !== "" ? [root.startPath] : []);
+                        if (root.pendingPath !== "") {
+                            const target = root.pendingPath;
+                            root.pendingPath = "";
+                            root.goTo(target);
+                        }
+                        item.forceActiveFocus();
+                    }
+                }
+
+                Overlay {
+                    anchors.fill: parent
+                    z: 1000
+                }
+            }
+        }
+
+        component WinBtn: Rectangle {
+            id: wb
+            property string glyph: ""
+            property string label: ""
+            property bool danger: false
+            signal activated()
+            width: 32
+            height: 32
+            radius: Theme.sq ? 0 : 16
+            color: ma.containsMouse
+                ? (wb.danger ? Theme.withAlpha(Theme.error, 0.18) : Theme.surfaceHigh)
+                : "transparent"
+            Behavior on color { ColorAnimation { duration: 120 } }
+            Ic {
+                anchors.centerIn: parent
+                name: wb.glyph
+                size: 16
+                color: ma.containsMouse && wb.danger ? Theme.error : Theme.inkVar
+            }
+            MouseArea {
+                id: ma
                 anchors.fill: parent
-                z: 1000
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: wb.activated()
             }
         }
     }

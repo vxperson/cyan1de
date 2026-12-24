@@ -47,8 +47,10 @@ Text {
         "desktop_windows": "󰍹", "hard_drive": "󰋊",
         "check_box": "󰄲", "check_box_outline_blank": "󰄱",
         "radio_button_unchecked": "󰝥", "warning": "󰀪",
-        "pause": "󰏤", "minus": "󰐅", "plus": "󰐕",
-        "fit_screen": "󰕰", "search_off": "󰍉",
+        "pause": "󰏤", "minus": "󰍴", "plus": "󰐕",
+        "fit_screen": "󱣴", "search_off": "󰍉",
+        "window_minimize": "󰖰", "window_maximize": "󰖯",
+        "window_restore": "󰖲", "window_close": "󰖭",
         "error": "󰅚", "folder_open_outline": "󰷏"
     })
     text: root.glyphs[root.name] || "•"

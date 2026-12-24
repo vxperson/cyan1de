@@ -10,3 +10,4 @@ Terminal=false
 Categories=System;FileTools;Utility;
 Keywords=files;explorer;manager;viewer;documents;downloads;
 StartupNotify=false
+StartupWMClass=org.quickshell
