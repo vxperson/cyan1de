@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "shared"
 
 // Files: the navigation drawer (your folders, bookmarks, drives, the trash). Narrow windows get a rail of icons.
@@ -8,6 +9,29 @@ Item {
     property bool rail: false
     readonly property var p: fa.places
     width: rail ? 84 : 252
+
+    function baseName(path) {
+        if (path === "/") return "Computer"
+        const t = String(path).replace(/\/+$/, "")
+        const i = t.lastIndexOf("/")
+        return i >= 0 ? t.substring(i + 1) : t
+    }
+    function folderList() {
+        const out = []
+        const base = (p && p.dirs) ? p.dirs : []
+        for (let i = 0; i < base.length; i++) out.push(base[i])
+        const pins = (fa && fa.pinned) ? fa.pinned : []
+        for (let j = 0; j < pins.length; j++) {
+            const path = pins[j]
+            if (!path) continue
+            let dup = false
+            for (let k = 0; k < out.length; k++) if (out[k].path === path) { dup = true; break }
+            if (dup) continue
+            out.push({ name: baseName(path), path: path, icon: "pin", pinned: true })
+        }
+        return out
+    }
+    readonly property var folders: folderList()
 
     Flickable {
         id: fl
@@ -65,9 +89,19 @@ Item {
             NavItem { fa: side.fa; rail: side.rail; icon: "star"; text: "Starred"; on: side.fa.mode === "starred"; onClicked: side.fa.goMode("starred") }
             Head { text: "Folders" }
             Repeater {
-                model: side.p.dirs || []
+                model: side.folders
                 NavItem { required property var modelData; fa: side.fa; rail: side.rail; icon: modelData.icon; text: modelData.name; path: modelData.path
-                    on: side.fa.mode === "folder" && side.fa.cur === modelData.path; onClicked: side.fa.go(modelData.path) }
+                    on: side.fa.mode === "folder" && side.fa.cur === modelData.path; onClicked: side.fa.go(modelData.path)
+                    onMenu: function(it) {
+                        const items = [
+                            { icon: "open_in_new", text: "Open in a new window", act: function() { Sys.app("files", [modelData.path]) } },
+                            { icon: "terminal", text: "Open a terminal here", act: function() { side.fa.terminalHere(modelData.path) } },
+                            { icon: "link", text: "Copy the path", act: function() { Quickshell.execDetached(["wl-copy", modelData.path]); Ui.snack("Path copied") } }
+                        ]
+                        if (modelData.pinned)
+                            items.push({ sep: true }, { icon: "pin_off", text: "Unpin from Folders", act: function() { side.fa.unpinFolder(modelData.path) } })
+                        Ui.menu(items, it, it.width - 20, it.height / 2)
+                    } }
             }
             Head { text: "Bookmarks"; visible: !side.rail && (side.p.bookmarks || []).length > 0 }
             Repeater {

@@ -26,6 +26,7 @@ Item {
     property int zoom: 112
     property bool details: false
     property var starred: []
+    property var pinned: []
     property string query: ""
     property string searchFor: ""
     property bool loading: false
@@ -53,6 +54,7 @@ Item {
             if (j.zoom) zoom = Math.max(72, Math.min(220, j.zoom))
             details = j.details === true
             starred = j.starred || []
+            pinned = Array.isArray(j.pinned) ? j.pinned.filter(function(x) { return typeof x === "string" && x !== "" }) : []
             prefsLoaded = true
         })
         if (a !== "") {
@@ -66,13 +68,14 @@ Item {
         view_.forceActiveFocus()
     }
     function savePrefs() { if (prefsLoaded) saveT.restart() }
-    Timer { id: saveT; interval: 700; onTriggered: Sys.savePrefs("files", { view: files.view, sort: files.sortBy, rev: files.rev, hidden: files.hidden, zoom: files.zoom, details: files.details, starred: files.starred }) }
+    Timer { id: saveT; interval: 700; onTriggered: Sys.savePrefs("files", { view: files.view, sort: files.sortBy, rev: files.rev, hidden: files.hidden, zoom: files.zoom, details: files.details, starred: files.starred, pinned: files.pinned }) }
     onViewChanged: savePrefs()
     onSortByChanged: { savePrefs(); if (model === lm) fill(listNow()) }
     onRevChanged: { savePrefs(); if (model === lm) fill(listNow()) }
     onHiddenChanged: savePrefs()
     onZoomChanged: savePrefs()
     onDetailsChanged: savePrefs()
+    onPinnedChanged: savePrefs()
 
     function loadPlaces() { Sys.run(["places"], function(j) { if (j) files.places = j }) }
     Timer { interval: 15000; running: true; repeat: true; onTriggered: files.loadPlaces() }
@@ -389,6 +392,28 @@ Item {
         if (mode === "starred") reloadList()
         Ui.snack(on ? "Starred: it is in Starred on the left" : "Not starred any more")
     }
+    function isPinned(p) { return pinned.indexOf(p) >= 0 }
+    function inDefaultFolders(p) {
+        const l = places.dirs || []
+        for (let i = 0; i < l.length; i++) if (l[i].path === p) return true
+        return false
+    }
+    function pinFolder(p) {
+        if (!p) return
+        if (inDefaultFolders(p)) { Ui.snack("Already in Folders"); return }
+        if (isPinned(p)) return
+        const l = pinned.slice()
+        l.push(p)
+        pinned = l
+        Ui.snack("Pinned to Folders: it is on the left now")
+    }
+    function unpinFolder(p) {
+        const l = pinned.filter(function(x) { return x !== p })
+        if (l.length === pinned.length) return
+        pinned = l
+        Ui.snack("Unpinned from Folders")
+    }
+    function togglePin(p) { if (isPinned(p)) unpinFolder(p); else pinFolder(p) }
     function mark(p) {
         Sys.sh('f="$HOME/.config/gtk-3.0/bookmarks"; mkdir -p "$(dirname "$f")"; u="file://$(python3 -c "import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))" "$1")"; grep -qxF "$u" "$f" 2>/dev/null || echo "$u" >> "$f"', [p])
         Ui.snack("Bookmarked: it is on the left now")
@@ -445,6 +470,7 @@ Item {
             one && k === "archive" ? { icon: "unarchive", text: "Extract here", act: function() { files.extractE(e) } } : null,
             { icon: "folder_zip", text: "Compress …", act: compressSel },
             one ? { icon: isStar ? "star_rate" : "star", text: isStar ? "Not starred" : "Star", act: function() { files.star(e, !isStar) } } : null,
+            one && e.dir && !files.inDefaultFolders(e.path) ? { icon: files.isPinned(e.path) ? "pin_off" : "pin", text: files.isPinned(e.path) ? "Unpin from Folders" : "Pin to Folders", act: function() { files.togglePin(e.path) } } : null,
             one && e.dir ? { icon: "bookmark_add", text: "Bookmark", act: function() { files.mark(e.path) } } : null,
             one && e.dir ? { icon: "terminal", text: "Open a terminal here", act: function() { files.terminalHere(e.path) } } : null,
             { icon: "link", text: l.length > 1 ? "Copy the paths" : "Copy the path", act: copyPaths },
@@ -469,6 +495,7 @@ Item {
             { icon: "select_all", text: "Select all", key: "Ctrl+A", act: selectAll },
             { icon: hidden ? "visibility_off" : "visibility", text: hidden ? "Hide hidden files" : "Show hidden files", key: "Ctrl+H", act: function() { files.hidden = !files.hidden } },
             { icon: "terminal", text: "Open a terminal here", act: function() { files.terminalHere() } },
+            { icon: files.isPinned(files.cur) ? "pin_off" : "pin", text: files.isPinned(files.cur) ? "Unpin from Folders" : "Pin this folder to Folders", enabled: !files.inDefaultFolders(files.cur), act: function() { files.togglePin(files.cur) } },
             { icon: "bookmark_add", text: "Bookmark this folder", act: function() { files.mark(files.cur) } },
             { icon: "link", text: "Copy the path", act: function() { Quickshell.execDetached(["wl-copy", files.cur]); Ui.snack("Path copied") } }]
     }
