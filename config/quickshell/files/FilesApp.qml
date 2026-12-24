@@ -486,6 +486,12 @@ Item {
     }
     function terminalHere(p) { Sys.sh('cd "$1" && exec alacritty', [p || cur]) }
     function copyPaths() { const ps = selPaths(); Quickshell.execDetached(["wl-copy", ps.length > 0 ? ps.join("\n") : cur]); Ui.snack(ps.length > 1 ? "Paths copied" : "Path copied") }
+    function setWallpaper(e) {
+        if (!e || e.dir) return
+        Sys.run(["wallpaper", e.path], function(r) {
+            files.done(r, "Wallpaper set: " + e.name)
+        })
+    }
     function takeOwnership(paths) {
         const ps = paths && paths.length > 0 ? paths : selPaths()
         if (ps.length === 0 && mode === "folder") ps.push(cur)
@@ -704,6 +710,7 @@ Item {
             { sep: true },
             one && k === "archive" ? { icon: "unarchive", text: "Extract here", act: function() { files.extractE(e) } } : null,
             { icon: "folder_zip", text: "Compress …", act: compressSel },
+            one && !e.dir && /\.(png|jpe?g)$/i.test(e.name) ? { icon: "wallpaper", text: "Set as wallpaper", act: function() { files.setWallpaper(e) } } : null,
             one ? { icon: isStar ? "star_rate" : "star", text: isStar ? "Not starred" : "Star", act: function() { files.star(e, !isStar) } } : null,
             one && e.dir && !files.inDefaultFolders(e.path) ? { icon: files.isPinned(e.path) ? "pin_off" : "pin", text: files.isPinned(e.path) ? "Unpin from Folders" : "Pin to Folders", act: function() { files.togglePin(e.path) } } : null,
             one && e.dir ? { icon: "bookmark_add", text: "Bookmark", act: function() { files.mark(e.path) } } : null,

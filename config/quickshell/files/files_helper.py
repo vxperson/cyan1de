@@ -14,6 +14,7 @@
   files_helper.py own PATH...                 pkexec chmod 777 a file or folder (recursively for folders)
   files_helper.py owner PATH...               whether files are owned by the current user
   files_helper.py pdf FILE PAGE               render one PDF page as a picture and report the page count
+  files_helper.py wallpaper IMAGE              set the cyan1de desktop wallpaper to an image
   files_helper.py search DIR TEXT            names with TEXT in them, in DIR and below (400 at most)
   files_helper.py stat PATH...               what Files shows of these (the starred ones)
   files_helper.py info PATH                  size of a folder, the free space, the type
@@ -731,6 +732,31 @@ def take_ownership(paths):
     out({"ok": False, "n": 0, "error": msg})
 
 
+def set_wallpaper(p):
+    p = os.path.abspath(p)
+    if not os.path.isfile(p):
+        return out({"ok": False, "error": "This image could not be found"})
+    wp = "~" + p[len(HOME):] if p.startswith(HOME.rstrip("/") + "/") else p
+    conf = os.path.join(CONF, "settings.json")
+    data = {}
+    try:
+        with open(conf, "r", encoding="utf-8") as f:
+            loaded = json.load(f)
+        if isinstance(loaded, dict):
+            data = loaded
+    except Exception:
+        data = {}
+    data["wallpaper"] = wp
+    try:
+        os.makedirs(CONF, exist_ok=True)
+        with open(conf, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+    except OSError as er:
+        return out({"ok": False, "error": str(er)})
+    out({"ok": True, "path": wp})
+
+
 def pdf_page(p, page):
     p = os.path.abspath(p)
     try:
@@ -1312,6 +1338,8 @@ def main():
         owner(a[1:])
     elif c == "pdf" and len(a) == 3:
         pdf_page(a[1], a[2])
+    elif c == "wallpaper" and len(a) == 2:
+        set_wallpaper(a[1])
     elif c == "search" and len(a) == 3:
         search(a[1], a[2])
     elif c == "stat":
