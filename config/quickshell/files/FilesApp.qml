@@ -296,10 +296,14 @@ Item {
     function selSize() { let t = 0; const l = selected(); for (let i = 0; i < l.length; i++) if (!l[i].dir) t += Number(l[i].size) || 0; return t }
 
     // ---------------------------------------------------------------- doing things
+    function editable(e) {
+        if (!e || e.dir) return false
+        return /\.(txt|md|markdown)$/i.test(String(e.name || ""))
+    }
     function previewable(e) {
         if (!e || e.dir) return false
         const k = Theme.kind(e.name, false)
-        return k === "image" || k === "video" || k === "audio" || k === "pdf"
+        return k === "image" || k === "video" || k === "audio" || k === "pdf" || files.editable(e)
     }
     function openE(e, newWin) {
         if (!e) return
@@ -314,7 +318,7 @@ Item {
             extractE(e)
             return
         }
-        if (k === "image" || k === "video" || k === "audio" || k === "pdf") {
+        if (k === "image" || k === "video" || k === "audio" || k === "pdf" || files.editable(e)) {
             viewer.show(e)
             return
         }
@@ -691,7 +695,7 @@ Item {
         return [
             { icon: "open_in_new", text: one && e.dir ? "Open" : "Open", key: "Enter", act: openSel },
             one && !e.dir ? { icon: "apps", text: "Open with …", act: function() { files.openWith(e, true) } } : null,
-            one && files.previewable(e) ? { icon: "visibility", text: "View", key: "Space", act: function() { viewer.show(e) } } : null,
+            one && files.previewable(e) ? { icon: "visibility", text: files.editable(e) ? "Edit" : "View", key: "Space", act: function() { viewer.show(e) } } : null,
             { sep: true },
             { icon: "content_cut", text: "Cut", key: "Ctrl+X", act: function() { files.clip("cut") } },
             { icon: "content_copy", text: "Copy", key: "Ctrl+C", act: function() { files.clip("copy") } },
@@ -747,6 +751,7 @@ Item {
     function keys(k) {
         if (Ui.busy()) return
         if (viewer.open) {
+            if ((k.modifiers & Qt.ControlModifier) && k.key === Qt.Key_S) { viewer.saveText(false); k.accepted = true; return }
             if (k.key === Qt.Key_Escape) { viewer.close(); k.accepted = true; return }
             if (k.key === Qt.Key_Left || k.key === Qt.Key_Up) { viewer.step(-1); k.accepted = true; return }
             if (k.key === Qt.Key_Right || k.key === Qt.Key_Down) { viewer.step(1); k.accepted = true; return }

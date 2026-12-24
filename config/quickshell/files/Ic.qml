@@ -52,7 +52,7 @@ Text {
         "window_minimize": "󰖰", "window_maximize": "󰖯",
         "window_restore": "󰖲", "window_close": "󰖭",
         "pin": "󰐃", "pin_off": "󰐄", "lock_open": "󰌿",
-        "fullscreen": "󰊓", "fullscreen_exit": "󰊔",
+        "fullscreen": "󰊓", "fullscreen_exit": "󰊔", "save": "󰆓",
         "error": "󰅚", "folder_open_outline": "󰷏"
     })
     text: root.glyphs[root.name] || "•"

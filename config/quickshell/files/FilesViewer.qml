@@ -15,6 +15,12 @@ Item {
     property real zoom: 1
     property string textContent: ""
     property bool textReady: false
+    property bool dirty: false
+    property bool saving: false
+    property string savedText: ""
+    property string savingText: ""
+    property string saveError: ""
+    property string textError: ""
     property int pdfPage: 1
     property int pdfPages: 0
     property string pdfImage: ""
@@ -38,9 +44,9 @@ Item {
     readonly property bool audioKind: root.kind === "audio"
     readonly property bool mediaKind: root.videoKind || root.audioKind
     readonly property bool pdfKind: root.kind === "pdf"
-    readonly property bool textKind: root.kind === "code"
-        || root.kind === "doc"
-        || (root.kind === "other" && root.e && Number(root.e.size) < 65536)
+    readonly property bool editableKind: /\.(txt|md|markdown)$/i.test(
+        String(root.e ? root.e.name : ""))
+    readonly property bool textKind: root.editableKind
     readonly property string thumb: root.e && root.fa
         ? (root.fa.thumbs[root.e.path] || "") : ""
     readonly property bool playing:
@@ -50,7 +56,8 @@ Item {
         if (!file || file.dir)
             return;
         const k = Theme.kind(file.name, false);
-        if (k !== "image" && k !== "video" && k !== "audio" && k !== "pdf")
+        const editable = /\.(txt|md|markdown)$/i.test(String(file.name || ""));
+        if (k !== "image" && k !== "video" && k !== "audio" && k !== "pdf" && !editable)
             return;
         if (!silent)
             SoundFX.enter();
@@ -59,6 +66,12 @@ Item {
         root.zoom = 1;
         root.textContent = "";
         root.textReady = false;
+        root.dirty = false;
+        root.saving = false;
+        root.savedText = "";
+        root.savingText = "";
+        root.saveError = "";
+        root.textError = "";
         root.pdfPage = 1;
         root.pdfPages = 0;
         root.pdfImage = "";
@@ -73,13 +86,33 @@ Item {
     function close() {
         if (root.open)
             SoundFX.button();
+        if (root.open && root.editableKind && root.dirty)
+            root.saveText(true);
+        const holdText = root.editableKind && (root.dirty || root.saving);
         root.open = false;
         mediaPlayer.stop();
         mediaPlayer.source = "";
-        textFile.path = "";
+        if (!holdText)
+            textFile.path = "";
         root.pdfImage = "";
         root.pdfLoading = false;
         root.scrubbing = false;
+    }
+    function saveText(quiet) {
+        if (!root.e || !root.editableKind || !root.textReady)
+            return;
+        if (textView.text === root.savedText) {
+            root.dirty = false;
+            return;
+        }
+        if (root.saving)
+            return;
+        if (!quiet)
+            SoundFX.apply();
+        root.savingText = textView.text;
+        root.saving = true;
+        root.saveError = "";
+        textFile.setText(root.savingText);
     }
     function renderPdf(page) {
         if (!root.e || !root.pdfKind)
@@ -161,6 +194,14 @@ Item {
     function load() {
         if (!root.e)
             return;
+        root.textReady = false;
+        root.dirty = false;
+        root.saving = false;
+        root.savedText = "";
+        root.savingText = "";
+        root.saveError = "";
+        root.textError = "";
+        textView.text = "";
         textFile.path = "";
         if (root.mediaKind) {
             mediaPlayer.source = Theme.url(root.e.path);
@@ -168,8 +209,12 @@ Item {
             mediaPlayer.stop();
             mediaPlayer.source = "";
         }
-        if (root.textKind && Number(root.e.size) < 524288)
-            textFile.path = root.e.path;
+        if (root.editableKind) {
+            if (Number(root.e.size) >= 524288)
+                root.textError = "This file is too large to edit here";
+            else
+                textFile.path = root.e.path;
+        }
         if (root.pdfKind)
             root.renderPdf(root.pdfPage || 1);
         else if (root.videoKind && root.thumb === "")
@@ -196,12 +241,46 @@ Item {
     FileView {
         id: textFile
         printErrors: false
-        onPathChanged: root.textReady = false
-        onLoaded: {
-            root.textContent = text().substring(0, 60000);
-            root.textReady = true;
+        atomicWrites: true
+        onPathChanged: {
+            root.textReady = false;
+            root.dirty = false;
+            root.saving = false;
+            root.saveError = "";
         }
-        onLoadFailed: root.textReady = false
+        onLoaded: {
+            if (!root.editableKind)
+                return;
+            const t = text();
+            root.savedText = t;
+            root.textContent = t;
+            textView.text = t;
+            root.dirty = false;
+            root.textReady = true;
+            root.saving = false;
+            root.saveError = "";
+            root.textError = "";
+        }
+        onLoadFailed: function(error) {
+            root.textReady = false;
+            root.textError = "Could not read this file";
+        }
+        onSaved: {
+            root.saving = false;
+            root.savedText = root.savingText;
+            root.dirty = textView.text !== root.savedText;
+            if (root.dirty)
+                textSaveT.restart();
+        }
+        onSaveFailed: function(error) {
+            root.saving = false;
+            root.saveError = "Could not save this file";
+        }
+    }
+    Timer {
+        id: textSaveT
+        interval: 900
+        onTriggered: if (root.open && root.editableKind && root.dirty) root.saveText(true)
     }
 
     Rectangle {
@@ -307,29 +386,64 @@ Item {
                     fillMode: VideoOutput.PreserveAspectFit
                 }
 
-                // Text preview
+                // Basic text editor for .txt / .md files
                 Flickable {
-                    visible: root.textKind && root.open
+                    id: textFlick
+                    visible: root.editableKind && root.open && root.textReady
                     anchors.fill: parent
                     anchors.margins: 8
                     clip: true
                     contentWidth: width
-                    contentHeight: textView.implicitHeight
+                    contentHeight: textView.height
                     boundsBehavior: Flickable.StopAtBounds
                     TextEdit {
                         id: textView
                         width: parent.width
-                        readOnly: true
+                        height: Math.max(implicitHeight, 24)
+                        readOnly: false
                         selectByMouse: true
+                        activeFocusOnPress: true
                         wrapMode: TextEdit.Wrap
                         textFormat: TextEdit.PlainText
                         font.family: Theme.mono
-                        font.pixelSize: 12
+                        font.pixelSize: 13
                         color: Theme.text
-                        text: root.textReady
-                            ? root.textContent
-                            : (root.textKind ? "Loading…" : "")
+                        selectionColor: Theme.alpha(Theme.primary, 0.4)
+                        selectedTextColor: Theme.text
+                        onTextChanged: {
+                            if (!root.textReady || !root.editableKind)
+                                return;
+                            if (text === root.savedText) {
+                                root.dirty = false;
+                            } else {
+                                root.dirty = true;
+                                textSaveT.restart();
+                            }
+                        }
+                        Keys.onPressed: function(event) {
+                            if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_S) {
+                                root.saveText(false);
+                                event.accepted = true;
+                            }
+                        }
                     }
+                }
+                T {
+                    visible: root.open && root.editableKind && !root.textReady && root.textError === ""
+                    anchors.centerIn: parent
+                    text: "Loading…"
+                    role: "label"
+                    color: Theme.inkVar
+                }
+                T {
+                    visible: root.open && root.editableKind && root.textError !== ""
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, parent.width - 32)
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: root.textError
+                    role: "label"
+                    color: Theme.inkVar
                 }
 
                 // Audio / fallback card
@@ -605,6 +719,20 @@ Item {
                             color: Theme.inkVar
                             elide: Text.ElideMiddle
                             text: root.e ? root.e.name : ""
+                        }
+                        T {
+                            visible: root.editableKind
+                            role: "small"
+                            color: root.saveError !== "" ? Theme.error : (root.dirty ? Theme.primary : Theme.inkVar)
+                            text: root.saving ? "Saving…" : (root.saveError !== "" ? "Save failed" : (root.dirty ? "Unsaved" : "Saved"))
+                        }
+                        IconBtn {
+                            visible: root.editableKind
+                            icon: "save"
+                            tip: "Save (Ctrl+S)"
+                            iconSize: 18
+                            enabledBtn: root.textReady && !root.saving && root.dirty
+                            onClicked: root.saveText(false)
                         }
 
                         IconBtn {

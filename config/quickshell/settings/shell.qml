@@ -1098,7 +1098,7 @@ ShellRoot {
     property string progFileManager: filesProgramExpr
     property string progMenu: "os.getenv(\"HOME\") .. \"/.config/quickshell/launcher/toggle.sh\""
     property string progBrowser: "\"firefox\""
-    property string progTextEditor: "\"gnome-text-editor\""
+    property string progTextEditor: filesProgramExpr
     property string progImageViewer: filesProgramExpr
     property string progPdfViewer: filesProgramExpr
 
@@ -3046,7 +3046,7 @@ ShellRoot {
         progFileManager = luaFieldRaw(t, "M.fileManager") || root.filesProgramExpr;
         progMenu = luaFieldRaw(t, "M.menu") || "os.getenv(\"HOME\") .. \"/.config/quickshell/launcher/toggle.sh\"";
         progBrowser = luaFieldRaw(t, "M.browser") || "\"firefox\"";
-        progTextEditor = luaFieldRaw(t, "M.textEditor") || "\"gnome-text-editor\"";
+        progTextEditor = luaFieldRaw(t, "M.textEditor") || root.filesProgramExpr;
         progImageViewer = luaFieldRaw(t, "M.imageViewer") || root.filesProgramExpr;
         progPdfViewer = luaFieldRaw(t, "M.pdfViewer") || root.filesProgramExpr;
     }

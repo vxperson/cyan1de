@@ -97,7 +97,7 @@ Item {
     property string terminalCmd: "alacritty"
     property string fileManagerCmd: Quickshell.env("HOME") + "/.config/quickshell/files/toggle.sh"
     property string browserCmd: "firefox"
-    property string textEditorCmd: "gnome-text-editor"
+    property string textEditorCmd: Quickshell.env("HOME") + "/.config/quickshell/files/toggle.sh"
     property string imageViewerCmd: Quickshell.env("HOME") + "/.config/quickshell/files/toggle.sh"
     property string pdfViewerCmd: Quickshell.env("HOME") + "/.config/quickshell/files/toggle.sh"
 
@@ -614,7 +614,7 @@ Item {
         root.terminalCmd = root.luaValue(root.luaField(t, "M.terminal"), "alacritty");
         root.fileManagerCmd = root.luaValue(root.luaField(t, "M.fileManager"), root.home + "/.config/quickshell/files/toggle.sh");
         root.browserCmd = root.luaValue(root.luaField(t, "M.browser"), "firefox");
-        root.textEditorCmd = root.luaValue(root.luaField(t, "M.textEditor"), "gnome-text-editor");
+        root.textEditorCmd = root.luaValue(root.luaField(t, "M.textEditor"), root.home + "/.config/quickshell/files/toggle.sh");
         root.imageViewerCmd = root.luaValue(root.luaField(t, "M.imageViewer"), root.home + "/.config/quickshell/files/toggle.sh");
         root.pdfViewerCmd = root.luaValue(root.luaField(t, "M.pdfViewer"), root.home + "/.config/quickshell/files/toggle.sh");
     }

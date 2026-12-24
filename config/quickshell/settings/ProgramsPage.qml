@@ -84,7 +84,12 @@ ColumnLayout {
             label: "Text editor"
             value: root.app.displayProgram(root.app.progTextEditor)
             placeholder: "gnome-text-editor"
+            choiceOptions: root.programModes
+            choiceLabels: root.programModeLabels
+            choice: root.programMode(root.app.progTextEditor)
+            fieldEnabled: root.programMode(root.app.progTextEditor) === "custom"
             onEdited: value => root.app.setProgram("progTextEditor", value)
+            onChoicePicked: value => root.pickProgramMode("progTextEditor", value)
         }
 
         TextFieldRow {

@@ -9,7 +9,7 @@ M.terminal = "alacritty"
 M.fileManager = os.getenv("HOME") .. "/.config/quickshell/files/toggle.sh"
 M.menu = os.getenv("HOME") .. "/.config/quickshell/launcher/toggle.sh"
 M.browser = "firefox"
-M.textEditor = "gnome-text-editor"
+M.textEditor = os.getenv("HOME") .. "/.config/quickshell/files/toggle.sh"
 M.imageViewer = os.getenv("HOME") .. "/.config/quickshell/files/toggle.sh"
 M.pdfViewer = os.getenv("HOME") .. "/.config/quickshell/files/toggle.sh"
 
