@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Open a new cyan1de Files window. An optional argument opens a file or folder.
+# Open a new cyan1de Files window. An optional path or file:// URI opens it.
 set -u
 
-if [ "${1:-}" != "" ]; then
-    export CYAN_FILES_START="$1"
+target="${1:-}"
+if [ -n "$target" ]; then
+    if [[ "$target" == file://* ]]; then
+        target="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.unquote(urllib.parse.urlparse(sys.argv[1]).path))' "$target")"
+    fi
+    export CYAN_FILES_START="$target"
 else
     unset CYAN_FILES_START
 fi

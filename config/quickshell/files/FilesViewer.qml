@@ -260,6 +260,10 @@ Item {
             root.saving = false;
             root.saveError = "";
             root.textError = "";
+            Qt.callLater(function() {
+                if (root.open && root.editableKind && root.textReady)
+                    textView.forceActiveFocus();
+            });
         }
         onLoadFailed: function(error) {
             root.textReady = false;

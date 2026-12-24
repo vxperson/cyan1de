@@ -205,13 +205,41 @@ pub fn set_mime_defaults(home: &Path) {
     ];
 
     let defaults: &[(&str, &[&str])] = &[
-        ("org.gnome.Nautilus.desktop", &["inode/directory"]),
-        ("org.gnome.TextEditor.desktop", &["text/plain"]),
         (
-            "org.gnome.Loupe.desktop",
-            &["image/png", "image/jpeg", "image/webp", "image/gif"],
+            "cyan1de-files.desktop",
+            &[
+                "inode/directory",
+                "application/pdf",
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/gif",
+                "image/bmp",
+                "image/tiff",
+                "image/svg+xml",
+                "image/avif",
+                "image/heic",
+                "video/mp4",
+                "video/x-matroska",
+                "video/webm",
+                "video/ogg",
+                "video/quicktime",
+                "video/x-msvideo",
+                "video/mpeg",
+                "audio/mpeg",
+                "audio/flac",
+                "audio/ogg",
+                "audio/opus",
+                "audio/wav",
+                "audio/x-wav",
+                "audio/mp4",
+                "audio/aac",
+                "audio/x-m4a",
+                "text/plain",
+                "text/markdown",
+                "text/x-markdown",
+            ],
         ),
-        ("org.gnome.Papers.desktop", &["application/pdf"]),
         (
             "firefox.desktop",
             &[
@@ -240,6 +268,11 @@ pub fn set_mime_defaults(home: &Path) {
             }
             _ => crate::ui::warn(&format!("could not set default for {desktop}")),
         }
+    }
+    if command_available("update-desktop-database") {
+        let _ = Command::new("update-desktop-database")
+            .arg(xdg_data_home.join("applications"))
+            .status();
     }
 }
 

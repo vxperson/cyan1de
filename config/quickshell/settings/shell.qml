@@ -3958,6 +3958,17 @@ ShellRoot {
             const encoded = b64Utf8(files[i][1]);
             script += "printf '%s' '" + encoded + "' | base64 -d > '" + files[i][0] + "'\n";
         }
+        const filesMimes = [];
+        if (root.isFilesProgram(root.progFileManager))
+            filesMimes.push("inode/directory");
+        if (root.isFilesProgram(root.progImageViewer))
+            filesMimes.push("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp", "image/tiff", "image/svg+xml", "image/avif", "image/heic");
+        if (root.isFilesProgram(root.progPdfViewer))
+            filesMimes.push("application/pdf");
+        if (root.isFilesProgram(root.progTextEditor))
+            filesMimes.push("text/plain", "text/markdown", "text/x-markdown");
+        if (filesMimes.length > 0)
+            script += "command -v xdg-mime >/dev/null 2>&1 && xdg-mime default cyan1de-files.desktop " + filesMimes.join(" ") + " >/dev/null 2>&1\n";
         script += "hyprctl reload >/dev/null 2>&1\n";
         // Cursor env vars only reach a fresh session, so set the live cursor
         // after the reload as well. Base64 keeps odd theme names shell-safe.

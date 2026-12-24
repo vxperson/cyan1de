@@ -66,8 +66,6 @@ pub fn install(home: &Path, options: &InstallOptions) -> Result<()> {
         ));
         packages::install_required_packages()?;
         ui::ok("Packages are up to date");
-        ui::heading("Default applications");
-        packages::set_mime_defaults(home);
         ui::heading("Services");
         ui::note("Enabling session, fingerprint, Bluetooth and power-profiles (best effort)...");
         packages::enable_services();
@@ -104,6 +102,9 @@ pub fn install(home: &Path, options: &InstallOptions) -> Result<()> {
         let count = assets::install_assets(home)?;
         ui::ok(&format!("Installed {count} configuration entries"));
     }
+
+    ui::heading("Default applications");
+    packages::set_mime_defaults(home);
 
     ui::heading("Done");
     ui::ok("cyan1de is installed");
@@ -291,6 +292,11 @@ pub fn repair(home: &Path, dry_run: bool, no_packages: bool) -> Result<RepairRep
             report.repaired,
             if report.repaired == 1 { "y" } else { "ies" }
         ));
+    }
+
+    if !dry_run {
+        ui::heading("Default applications");
+        packages::set_mime_defaults(home);
     }
 
     if !no_packages {
