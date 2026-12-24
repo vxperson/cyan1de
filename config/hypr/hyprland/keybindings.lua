@@ -37,7 +37,7 @@ local closeWindowBind = hl.bind(mainMod .. " + Q", hl.dsp.window.close(), { desc
 
 hl.bind(mainMod .. " + E",     hl.dsp.exec_cmd(fileManager), { description = "Open file manager" })
 hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/files/toggle.sh"), { description = "Open cyan1de Files" })
-hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/calculator/toggle.sh"), { description = "Open cyan1de Calculator" })
+hl.bind(mainMod .. " + C", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/calculator/toggle.sh"), { description = "Open cyan1de Calculator" })
 hl.bind(mainMod .. " + V",     hl.dsp.window.float({ action = "toggle" }), { description = "Toggle Floating state" }) -- Toggle Floating state
 hl.bind(mainMod .. " + F",     toggleFullscreen, { description = "Toggle fullscreen" })
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu), { description = "Open app launcher" })                     -- Open app launcher
@@ -60,7 +60,7 @@ hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.config/quicks
 
 -- Keyboard-only topbar popups
 hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs ipc -c topbar call topbar cycleAction"), { description = "Cycle action popups" })
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("qs ipc -c topbar call topbar calendar"), { description = "Toggle calendar popup" })
+hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("qs ipc -c topbar call topbar calendar"), { description = "Toggle calendar popup" })
 hl.bind("SUPER + M", hl.dsp.exec_cmd("qs ipc -c topbar call topbar power"), { description = "Toggle power/session menu" })
 
 
