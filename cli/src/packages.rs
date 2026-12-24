@@ -274,6 +274,10 @@ pub fn set_mime_defaults(home: &Path) {
             .arg(xdg_data_home.join("applications"))
             .status();
     }
+    let browser_handlers = home.join(".config/quickshell/files/browser_file_handlers.py");
+    if browser_handlers.is_file() {
+        let _ = Command::new("python3").arg(&browser_handlers).status();
+    }
 }
 
 pub fn enable_services() {

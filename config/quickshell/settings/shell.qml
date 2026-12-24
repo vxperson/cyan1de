@@ -3969,6 +3969,7 @@ ShellRoot {
             filesMimes.push("text/plain", "text/markdown", "text/x-markdown");
         if (filesMimes.length > 0)
             script += "command -v xdg-mime >/dev/null 2>&1 && xdg-mime default cyan1de-files.desktop " + filesMimes.join(" ") + " >/dev/null 2>&1\n";
+        script += "command -v python3 >/dev/null 2>&1 && python3 '$HOME/.config/quickshell/files/browser_file_handlers.py' >/dev/null 2>&1\n";
         script += "hyprctl reload >/dev/null 2>&1\n";
         // Cursor env vars only reach a fresh session, so set the live cursor
         // after the reload as well. Base64 keeps odd theme names shell-safe.
