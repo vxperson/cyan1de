@@ -8,7 +8,7 @@ import "shared"
 // scientific keypad. Supports both cyan1de Default and M3 Expressive.
 Rectangle {
     id: root
-    color: Theme.surface
+    color: Theme.bg
     focus: true
 
     property var hostWindow: null
@@ -36,7 +36,7 @@ Rectangle {
     }
     readonly property string smallText: evaluated ? lastExpression : preview
     readonly property int bigSize: bigText.length > 26 ? 18
-        : (bigText.length > 18 ? 22 : (bigText.length > 12 ? 28 : 38))
+        : (bigText.length > 18 ? 22 : (bigText.length > 12 ? 28 : 40))
 
     signal closeRequested()
 
@@ -224,7 +224,7 @@ Rectangle {
         onTriggered: root.forceActiveFocus()
     }
 
-    // ---------------------------------------------------------------- shared button
+    // ---------------------------------------------------------------- key button
     component CalcButton: Rectangle {
         id: btn
         property string label: ""
@@ -234,37 +234,43 @@ Rectangle {
         signal tapped()
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.minimumHeight: 40
+        Layout.minimumHeight: 38
         implicitHeight: 48
+
+        readonly property bool isEq: kind === "eq"
+        readonly property bool isOp: kind === "op"
+        readonly property bool isFn: kind === "fn" || kind === "mode"
+        readonly property bool isClear: kind === "clear"
+
         radius: Theme.sq ? 0 : (root.m3
-            ? (kind === "eq" ? 26 : (kind === "op" ? 22 : 16))
-            : (kind === "eq" ? 22 : 14))
+            ? (isEq ? Theme.rL : Theme.rM)
+            : (isEq ? 18 : 12))
         color: {
-            if (kind === "eq") return Theme.primary;
-            if (kind === "clear") return Theme.errorContainer;
-            if (kind === "op") return Theme.active;
-            if (kind === "fn") return active ? Theme.primaryContainer : Theme.surfaceHigh;
-            if (kind === "mode") return active ? Theme.primaryContainer : Theme.surfaceHigh;
-            return Theme.m3Expressive ? Theme.surfaceC : Theme.surfaceAlt;
+            if (isEq) return Theme.primary;
+            if (isClear) return root.m3 ? Theme.surfaceC : Theme.surfaceAlt;
+            if (isOp) return Theme.active;
+            if (isFn) return active ? Theme.primaryContainer : Theme.surfaceC;
+            return Theme.m3Expressive ? Theme.surfaceHigh : Theme.surfaceAlt;
         }
-        border.width: (root.m3 && kind === "fn" && !active) ? 1 : 0
-        border.color: Theme.outlineVariant
+        border.width: isFn || isClear || (!root.m3 && !isEq && !isOp) ? 1 : 0
+        border.color: isFn && active ? Theme.primary : Theme.outlineVariant
         readonly property color ink: {
-            if (kind === "eq") return Theme.accentInk;
-            if (kind === "clear") return Theme.inkErrorC;
-            if (kind === "op") return root.m3 ? Theme.onSecondaryContainer : Theme.ink;
-            if (kind === "fn" || kind === "mode")
-                return active ? Theme.inkPrimaryC : (root.m3 ? Theme.inkVar : Theme.ink);
+            if (isEq) return Theme.accentInk;
+            if (isClear) return Theme.error;
+            if (isOp) return Theme.ink;
+            if (isFn) return active ? Theme.inkPrimaryC : Theme.inkVar;
             return Theme.ink;
         }
-        scale: ma.pressed ? 0.94 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.d(120); easing.type: Easing.OutBack } }
-        Behavior on color { ColorAnimation { duration: Theme.d(140) } }
+        scale: ma.pressed ? 0.95 : (ma.containsMouse ? (isOp || isEq ? 1.02 : 1.01) : 1)
+        Behavior on scale { NumberAnimation { duration: Theme.d(130); easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
+        Behavior on color { ColorAnimation { duration: Theme.d(150) } }
+        Behavior on border.color { ColorAnimation { duration: Theme.d(150) } }
+
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: Theme.ink
-            opacity: ma.pressed ? 0.14 : (ma.containsMouse ? 0.06 : 0)
+            color: btn.isEq ? Theme.white : Theme.ink
+            opacity: ma.pressed ? 0.16 : (ma.containsMouse ? 0.07 : 0)
             Behavior on opacity { NumberAnimation { duration: Theme.d(110) } }
         }
         Text {
@@ -273,7 +279,7 @@ Rectangle {
             color: btn.ink
             font.family: Theme.mono
             font.pixelSize: btn.fontSize
-            font.weight: (btn.kind === "eq" || btn.kind === "op") ? 600 : 500
+            font.weight: (btn.isEq || btn.isOp) ? 650 : 500
             renderType: Text.NativeRendering
         }
         MouseArea {
@@ -288,53 +294,19 @@ Rectangle {
         }
     }
 
-    component HeaderPill: Rectangle {
-        id: pill
-        property string label: ""
-        property bool on: false
-        property bool danger: false
-        signal tapped()
-        height: 30
-        width: content.implicitWidth + 22
-        radius: Theme.sq ? 0 : 15
-        color: danger
-            ? (ma.containsMouse ? Theme.errorContainer : "transparent")
-            : (on ? Theme.primaryContainer : (ma.containsMouse ? Theme.surfaceHigh : Theme.surfaceC))
-        border.width: !on && !danger ? 1 : 0
-        border.color: Theme.outlineVariant
-        Behavior on color { ColorAnimation { duration: Theme.d(140) } }
-        Text {
-            id: content
-            anchors.centerIn: parent
-            text: pill.label
-            color: pill.danger
-                ? (ma.containsMouse ? Theme.inkErrorC : Theme.inkVar)
-                : (pill.on ? Theme.inkPrimaryC : Theme.ink)
-            font.family: Theme.mono
-            font.pixelSize: 11
-            font.weight: pill.on ? 650 : 500
-        }
-        MouseArea {
-            id: ma
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                pill.tapped();
-                root.forceActiveFocus();
-            }
-        }
-    }
-
+    // ---------------------------------------------------------------- content
     ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 14
+        id: content
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        width: Math.min(parent.width - 28, 480)
+        height: Math.min(parent.height - 28, 740)
         spacing: 10
 
         // -------------------------------------------------------- header
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 38
+            Layout.preferredHeight: 34
             MouseArea {
                 id: headerDrag
                 property real pressX: 0
@@ -366,39 +338,116 @@ Rectangle {
                     height: 30
                     radius: Theme.sq ? 0 : (root.m3 ? 10 : 15)
                     color: Theme.primaryContainer
+                    border.width: root.m3 ? 0 : 1
+                    border.color: Theme.primary
                     Text {
                         anchors.centerIn: parent
                         text: "="
                         color: Theme.inkPrimaryC
                         font.family: Theme.mono
                         font.pixelSize: 17
-                        font.weight: 650
+                        font.weight: 700
                     }
                 }
                 Text {
                     Layout.fillWidth: true
-                    text: "cyan1de Calculator"
+                    visible: content.width >= 360
+                    text: "Calculator"
                     color: Theme.ink
                     font.family: Theme.mono
                     font.pixelSize: 14
                     font.weight: 600
                     elide: Text.ElideRight
                 }
-                HeaderPill {
-                    label: "Basic"
-                    on: !root.scientific
-                    onTapped: root.setScientific(false)
+                Item { visible: content.width < 360; Layout.fillWidth: true; height: 1 }
+
+                // Basic / Scientific sliding switch
+                Rectangle {
+                    id: modeSwitch
+                    width: 152
+                    height: 30
+                    radius: Theme.sq ? 0 : 15
+                    color: Theme.surfaceC
+                    border.width: 1
+                    border.color: Theme.outlineVariant
+                    Rectangle {
+                        x: root.scientific ? modeSwitch.width / 2 + 1 : 2
+                        y: 2
+                        width: modeSwitch.width / 2 - 3
+                        height: modeSwitch.height - 4
+                        radius: Theme.sq ? 0 : (height / 2)
+                        color: Theme.primaryContainer
+                        Behavior on x {
+                            NumberAnimation {
+                                duration: Theme.d(220)
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Theme.emph
+                            }
+                        }
+                    }
+                    Row {
+                        anchors.fill: parent
+                        Item {
+                            width: modeSwitch.width / 2
+                            height: parent.height
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Basic"
+                                color: !root.scientific ? Theme.inkPrimaryC : Theme.inkVar
+                                font.family: Theme.mono
+                                font.pixelSize: 11
+                                font.weight: !root.scientific ? 650 : 500
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { root.setScientific(false); root.forceActiveFocus(); }
+                            }
+                        }
+                        Item {
+                            width: modeSwitch.width / 2
+                            height: parent.height
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Scientific"
+                                color: root.scientific ? Theme.inkPrimaryC : Theme.inkVar
+                                font.family: Theme.mono
+                                font.pixelSize: 11
+                                font.weight: root.scientific ? 650 : 500
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { root.setScientific(true); root.forceActiveFocus(); }
+                            }
+                        }
+                    }
                 }
-                HeaderPill {
-                    label: "Scientific"
-                    on: root.scientific
-                    onTapped: root.setScientific(true)
-                }
-                HeaderPill {
-                    label: "✕"
-                    danger: true
+
+                // Close
+                Rectangle {
                     width: 30
-                    onTapped: root.closeRequested()
+                    height: 30
+                    radius: Theme.sq ? 0 : (root.m3 ? 10 : 15)
+                    color: closeMa.containsMouse ? Theme.errorContainer : "transparent"
+                    border.width: 1
+                    border.color: closeMa.containsMouse ? "transparent" : Theme.outlineVariant
+                    Behavior on color { ColorAnimation { duration: Theme.d(130) } }
+                    Text {
+                        anchors.centerIn: parent
+                        text: "✕"
+                        color: closeMa.containsMouse ? Theme.inkErrorC : Theme.inkVar
+                        font.family: Theme.mono
+                        font.pixelSize: 12
+                        font.weight: 600
+                    }
+                    MouseArea {
+                        id: closeMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.closeRequested()
+                    }
                 }
             }
         }
@@ -406,23 +455,30 @@ Rectangle {
         // -------------------------------------------------------- display
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 108
+            Layout.preferredHeight: 118
             radius: Theme.cardRadius
-            color: Theme.surfaceLow
             border.width: 1
             border.color: Theme.border
             clip: true
-            Behavior on color { ColorAnimation { duration: Theme.d(180) } }
-
+            gradient: Gradient {
+                GradientStop {
+                    position: 0.0
+                    color: root.m3 ? Theme.surfaceHigh : Qt.lighter(Theme.surface, 1.05)
+                }
+                GradientStop {
+                    position: 1.0
+                    color: Theme.surfaceLow
+                }
+            }
             M3AnimatedShape {
                 visible: root.m3
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
-                anchors.leftMargin: 10
-                anchors.bottomMargin: -18
-                width: 86
-                height: 86
-                opacity: 0.22
+                anchors.leftMargin: 8
+                anchors.bottomMargin: -26
+                width: 92
+                height: 92
+                opacity: 0.16
                 kinds: ["cookie", "flower", "clover", "daisy", "scallop", "blob"]
                 cycleInterval: 6200
                 animate: root.m3 && !Theme.motionOff
@@ -438,20 +494,44 @@ Rectangle {
                 }
             }
 
+            Rectangle {
+                visible: root.scientific
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.rightMargin: 14
+                anchors.topMargin: 12
+                width: angleLabel.implicitWidth + 16
+                height: 20
+                radius: Theme.sq ? 0 : 10
+                color: Theme.alpha(Theme.primary, root.m3 ? 0.18 : 0.22)
+                Text {
+                    id: angleLabel
+                    anchors.centerIn: parent
+                    text: root.angleMode
+                    color: Theme.primary
+                    font.family: Theme.mono
+                    font.pixelSize: 10
+                    font.weight: 650
+                    font.letterSpacing: 0.6
+                }
+            }
+
             Column {
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
+                anchors.leftMargin: 18
+                anchors.rightMargin: 18
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignRight
                     text: root.smallText
-                    color: root.errorText !== "" && root.evaluated ? Theme.error : Theme.inkVar
+                    color: root.errorText !== "" && root.evaluated ? Theme.error
+                        : (!root.evaluated && root.smallText !== "" ? Theme.primary : Theme.inkVar)
                     font.family: Theme.mono
                     font.pixelSize: 13
+                    font.weight: 500
                     elide: Text.ElideLeft
                     maximumLineCount: 1
                 }
@@ -471,36 +551,38 @@ Rectangle {
         }
 
         // -------------------------------------------------------- scientific keypad
-        GridLayout {
-            id: sciGrid
+        Rectangle {
             visible: root.scientific
             Layout.fillWidth: true
-            columns: 5
-            columnSpacing: 8
-            rowSpacing: 8
-            Layout.preferredHeight: root.scientific ? 154 : 0
+            Layout.preferredHeight: root.scientific ? 166 : 0
+            radius: Theme.rL
+            color: Theme.surfaceLow
+            border.width: 1
+            border.color: Theme.border
 
-            CalcButton {
-                label: root.angleMode
-                kind: "mode"
-                fontSize: 13
-                active: root.angleMode === "RAD"
-                onTapped: root.toggleAngle()
+            GridLayout {
+                anchors.fill: parent
+                anchors.margins: 8
+                columns: 5
+                columnSpacing: 6
+                rowSpacing: 6
+
+                CalcButton { label: root.angleMode; kind: "mode"; fontSize: 12; active: root.angleMode === "RAD"; onTapped: root.toggleAngle() }
+                CalcButton { label: "sin"; kind: "fn"; fontSize: 15; onTapped: root.inputToken("sin(") }
+                CalcButton { label: "cos"; kind: "fn"; fontSize: 15; onTapped: root.inputToken("cos(") }
+                CalcButton { label: "tan"; kind: "fn"; fontSize: 15; onTapped: root.inputToken("tan(") }
+                CalcButton { label: "ln"; kind: "fn"; fontSize: 15; onTapped: root.inputToken("ln(") }
+                CalcButton { label: "log"; kind: "fn"; fontSize: 14; onTapped: root.inputToken("log(") }
+                CalcButton { label: "√"; kind: "fn"; fontSize: 17; onTapped: root.inputToken("√(") }
+                CalcButton { label: "x²"; kind: "fn"; fontSize: 15; onTapped: root.inputToken("^2") }
+                CalcButton { label: "xʸ"; kind: "fn"; fontSize: 15; onTapped: root.inputOp("^") }
+                CalcButton { label: "π"; kind: "fn"; fontSize: 17; onTapped: root.inputToken("π") }
+                CalcButton { label: "("; kind: "fn"; fontSize: 17; onTapped: root.inputToken("(") }
+                CalcButton { label: ")"; kind: "fn"; fontSize: 17; onTapped: root.inputToken(")") }
+                CalcButton { label: "1/x"; kind: "fn"; fontSize: 13; onTapped: root.inputToken("1÷(") }
+                CalcButton { label: "n!"; kind: "fn"; fontSize: 14; onTapped: root.inputToken("!") }
+                CalcButton { label: "e"; kind: "fn"; fontSize: 16; onTapped: root.inputToken("e") }
             }
-            CalcButton { label: "sin"; kind: "fn"; fontSize: 16; onTapped: root.inputToken("sin(") }
-            CalcButton { label: "cos"; kind: "fn"; fontSize: 16; onTapped: root.inputToken("cos(") }
-            CalcButton { label: "tan"; kind: "fn"; fontSize: 16; onTapped: root.inputToken("tan(") }
-            CalcButton { label: "ln"; kind: "fn"; fontSize: 16; onTapped: root.inputToken("ln(") }
-            CalcButton { label: "log"; kind: "fn"; fontSize: 15; onTapped: root.inputToken("log(") }
-            CalcButton { label: "√"; kind: "fn"; fontSize: 18; onTapped: root.inputToken("√(") }
-            CalcButton { label: "x²"; kind: "fn"; fontSize: 16; onTapped: root.inputToken("^2") }
-            CalcButton { label: "xʸ"; kind: "fn"; fontSize: 16; onTapped: root.inputOp("^") }
-            CalcButton { label: "π"; kind: "fn"; fontSize: 18; onTapped: root.inputToken("π") }
-            CalcButton { label: "("; kind: "fn"; fontSize: 18; onTapped: root.inputToken("(") }
-            CalcButton { label: ")"; kind: "fn"; fontSize: 18; onTapped: root.inputToken(")") }
-            CalcButton { label: "1/x"; kind: "fn"; fontSize: 14; onTapped: root.inputToken("1÷(") }
-            CalcButton { label: "n!"; kind: "fn"; fontSize: 15; onTapped: root.inputToken("!") }
-            CalcButton { label: "e"; kind: "fn"; fontSize: 17; onTapped: root.inputToken("e") }
         }
 
         // -------------------------------------------------------- main keypad
@@ -511,9 +593,9 @@ Rectangle {
             columnSpacing: 8
             rowSpacing: 8
 
-            CalcButton { label: "AC"; kind: "clear"; fontSize: 17; onTapped: root.clearAll() }
-            CalcButton { label: "⌫"; kind: "fn"; fontSize: 20; onTapped: root.backspace() }
-            CalcButton { label: "%"; kind: "fn"; fontSize: 18; onTapped: root.inputToken("%") }
+            CalcButton { label: "AC"; kind: "clear"; fontSize: 16; onTapped: root.clearAll() }
+            CalcButton { label: "⌫"; kind: "fn"; fontSize: 19; onTapped: root.backspace() }
+            CalcButton { label: "%"; kind: "fn"; fontSize: 17; onTapped: root.inputToken("%") }
             CalcButton { label: "÷"; kind: "op"; fontSize: 22; onTapped: root.inputOp("÷") }
 
             CalcButton { label: "7"; fontSize: 21; onTapped: root.inputDigit("7") }
@@ -531,7 +613,7 @@ Rectangle {
             CalcButton { label: "3"; fontSize: 21; onTapped: root.inputDigit("3") }
             CalcButton { label: "+"; kind: "op"; fontSize: 22; onTapped: root.inputOp("+") }
 
-            CalcButton { label: "±"; kind: "fn"; fontSize: 19; onTapped: root.toggleSign() }
+            CalcButton { label: "±"; kind: "fn"; fontSize: 18; onTapped: root.toggleSign() }
             CalcButton { label: "0"; fontSize: 21; onTapped: root.inputDigit("0") }
             CalcButton { label: "."; fontSize: 21; onTapped: root.inputDot() }
             CalcButton { label: "="; kind: "eq"; fontSize: 23; onTapped: root.equals() }
