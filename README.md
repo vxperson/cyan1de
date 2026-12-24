@@ -41,7 +41,7 @@ cyan1de targets **Arch Linux** or a derivative because `cyanctl` installs packag
 
 - `hyprland`, `quickshell`, `alacritty`
 - `qt6-multimedia`, `qt6-multimedia-ffmpeg` for Quickshell UI sound effects
-- `nautilus`, `firefox`, `gnome-text-editor`, `loupe`, `papers`
+- `firefox` (file management, PDF/image viewing and basic text editing are handled by cyan1de Files)
 - `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`
 - `hyprpolkitagent`, `pavucontrol`
 - `brightnessctl`, `ddcutil`, `hyprsunset`, `hypridle`
@@ -69,7 +69,7 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.3.8-1-x86_64.pkg.tar.zst.sha256
+sha256sum -c cyanctl-0.3.9-1-x86_64.pkg.tar.zst.sha256
 sudo pacman -U ./cyanctl-0.2.0-1-x86_64.pkg.tar.zst
 cyanctl install
 ```

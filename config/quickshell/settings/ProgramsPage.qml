@@ -54,7 +54,7 @@ ColumnLayout {
             Layout.fillWidth: true
             label: "File manager"
             value: root.app.displayProgram(root.app.progFileManager)
-            placeholder: "nautilus --no-default-window"
+            placeholder: "file manager command"
             choiceOptions: root.programModes
             choiceLabels: root.programModeLabels
             choice: root.programMode(root.app.progFileManager)
@@ -83,7 +83,7 @@ ColumnLayout {
             Layout.fillWidth: true
             label: "Text editor"
             value: root.app.displayProgram(root.app.progTextEditor)
-            placeholder: "gnome-text-editor"
+            placeholder: "text editor command"
             choiceOptions: root.programModes
             choiceLabels: root.programModeLabels
             choice: root.programMode(root.app.progTextEditor)
@@ -96,7 +96,7 @@ ColumnLayout {
             Layout.fillWidth: true
             label: "Image viewer"
             value: root.app.displayProgram(root.app.progImageViewer)
-            placeholder: "loupe"
+            placeholder: "image viewer command"
             choiceOptions: root.programModes
             choiceLabels: root.programModeLabels
             choice: root.programMode(root.app.progImageViewer)
@@ -109,7 +109,7 @@ ColumnLayout {
             Layout.fillWidth: true
             label: "PDF viewer"
             value: root.app.displayProgram(root.app.progPdfViewer)
-            placeholder: "papers"
+            placeholder: "pdf viewer command"
             choiceOptions: root.programModes
             choiceLabels: root.programModeLabels
             choice: root.programMode(root.app.progPdfViewer)
