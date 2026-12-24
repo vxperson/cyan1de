@@ -2,7 +2,7 @@ use std::fs;
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum AssetKind {
@@ -127,6 +127,75 @@ pub fn install_assets(home: &Path) -> Result<usize> {
     }
     ensure_scripts_executable(home, false)?;
     Ok(installed)
+}
+
+/// Install a checked-out or downloaded `config/` tree into the user's home.
+/// Used by `cyanctl install --commit` to install the dotfiles from an older
+/// GitHub commit while sharing the same atomic writes, symlinks and script
+/// permission handling as the embedded assets.
+pub fn install_config_tree(home: &Path, config_root: &Path) -> Result<usize> {
+    if !config_root.is_dir() {
+        bail!(
+            "configuration source {} is not a directory",
+            config_root.display()
+        );
+    }
+    let mut installed = 0usize;
+    install_tree_entries(home, config_root, config_root, &mut installed)?;
+    ensure_scripts_executable(home, false)?;
+    Ok(installed)
+}
+
+fn install_tree_entries(
+    home: &Path,
+    config_root: &Path,
+    dir: &Path,
+    installed: &mut usize,
+) -> Result<()> {
+    let mut entries: Vec<fs::DirEntry> = fs::read_dir(dir)
+        .with_context(|| format!("unable to read {}", dir.display()))?
+        .collect::<std::io::Result<Vec<_>>>()?;
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let path = entry.path();
+        let metadata = fs::symlink_metadata(&path)
+            .with_context(|| format!("unable to inspect {}", path.display()))?;
+        let relative = path
+            .strip_prefix(config_root)
+            .with_context(|| format!("invalid source path {}", path.display()))?;
+        let relative = relative
+            .to_str()
+            .ok_or_else(|| anyhow!("non-UTF-8 path in configuration source"))?
+            .replace('\\', "/");
+
+        let Some(dest) = asset_destination(home, &relative) else {
+            if metadata.is_dir() && !metadata.file_type().is_symlink() {
+                install_tree_entries(home, config_root, &path, installed)?;
+            }
+            continue;
+        };
+
+        if metadata.file_type().is_symlink() {
+            let target = fs::read_link(&path)
+                .with_context(|| format!("unable to read symlink {}", path.display()))?;
+            let target = target
+                .to_str()
+                .ok_or_else(|| anyhow!("non-UTF-8 symlink target in configuration source"))?;
+            write_symlink(&dest, target)?;
+            *installed += 1;
+        } else if metadata.is_dir() {
+            ensure_dir(&dest)?;
+            *installed += 1;
+            install_tree_entries(home, config_root, &path, installed)?;
+        } else if metadata.is_file() {
+            let data =
+                fs::read(&path).with_context(|| format!("unable to read {}", path.display()))?;
+            let mode = metadata.permissions().mode() & 0o777;
+            write_file_atomic(&dest, &data, mode)?;
+            *installed += 1;
+        }
+    }
+    Ok(())
 }
 
 pub fn ensure_scripts_executable(home: &Path, dry_run: bool) -> Result<usize> {
@@ -282,6 +351,47 @@ fn count_non_executable_scripts(dir: &Path) -> Result<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn installs_external_config_tree() {
+        use std::time::{SystemTime, UNIX_EPOCH};
+
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let base = std::env::temp_dir().join(format!(
+            "cyanctl-assets-test-{}-{stamp}",
+            std::process::id()
+        ));
+        let home = base.join("home");
+        let source = base.join("source");
+        fs::create_dir_all(source.join("quickshell/shared")).unwrap();
+        fs::create_dir_all(source.join("hypr")).unwrap();
+        fs::write(source.join("quickshell/shared/test.qml"), b"QtObject {}\n").unwrap();
+        fs::write(source.join("quickshell/shared/helper.sh"), b"#!/bin/sh\n").unwrap();
+        std::os::unix::fs::symlink("../shared", source.join("quickshell/app-shared")).unwrap();
+        fs::write(source.join("hypr/config.lua"), b"return {}\n").unwrap();
+
+        let count = install_config_tree(&home, &source).unwrap();
+        assert_eq!(count, 5);
+        assert_eq!(
+            fs::read_to_string(home.join(".config/quickshell/shared/test.qml")).unwrap(),
+            "QtObject {}\n"
+        );
+        assert_eq!(
+            fs::read_to_string(home.join(".config/hypr/config.lua")).unwrap(),
+            "return {}\n"
+        );
+        let link = fs::read_link(home.join(".config/quickshell/app-shared")).unwrap();
+        assert_eq!(link, PathBuf::from("../shared"));
+        let mode = fs::metadata(home.join(".config/quickshell/shared/helper.sh"))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert!(mode & 0o111 != 0);
+        fs::remove_dir_all(&base).unwrap();
+    }
 
     #[test]
     fn embeds_all_ui_sound_effects() {

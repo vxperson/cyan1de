@@ -1,6 +1,7 @@
 mod assets;
 mod autologin;
 mod backup;
+mod commit;
 mod install;
 mod packages;
 mod paths;
@@ -57,6 +58,9 @@ struct InstallArgs {
     /// Answer yes to prompts (installs packages when no package flag is passed)
     #[arg(long)]
     yes: bool,
+    /// Install the configuration from a specific GitHub commit instead of the embedded version
+    #[arg(long, value_name = "COMMIT ID")]
+    commit: Option<String>,
 }
 
 #[derive(Args)]
@@ -122,6 +126,7 @@ fn run(cli: Cli) -> Result<()> {
                 install_packages: args.packages,
                 no_packages: args.no_packages,
                 yes: args.yes,
+                commit: args.commit,
             },
         ),
         Commands::Remove(args) => install::remove(

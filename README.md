@@ -69,8 +69,8 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.1.11-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./cyanctl-0.1.11-1-x86_64.pkg.tar.zst
+sha256sum -c cyanctl-0.1.12-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-0.1.12-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
 
@@ -82,6 +82,14 @@ cyanctl install
 4. Makes all shipped Quickshell helper scripts executable.
 
 After installation, reload Hyprland or log out and back in.
+
+To install the configuration from an older version, pass its commit ID:
+
+```bash
+cyanctl install --no-packages --commit 0c28e59
+```
+
+`--commit` downloads the GitHub source archive for that commit, validates and extracts its `config/` tree, backs up the existing `~/.config/hypr` and `~/.config/quickshell`, and installs that commit's files with the same symlink and executable-script handling as the embedded configuration. `cyanctl repair` or `cyanctl update` later restores the configuration embedded in the installed `cyanctl` package.
 
 ### Build from source
 
@@ -98,7 +106,7 @@ cyanctl install
 
 | Command | What it does |
 | --- | --- |
-| `cyanctl install [--packages\|--no-packages] [--yes]` | Install the dotfiles, backing up existing config directories. Prompts before installing packages unless a flag is given. |
+| `cyanctl install [--packages\|--no-packages] [--yes] [--commit <commit ID>]` | Install the dotfiles, backing up existing config directories. Prompts before installing packages unless a flag is given. With `--commit`, downloads and installs the configuration from that GitHub commit instead of the embedded one. |
 | `cyanctl update [--check] [--force] [--no-config]` | Fetch the latest GitHub release, download its `.pkg.tar.zst` asset, verify a published checksum, install it with `pacman -U`, then refresh the installed dotfiles without touching user settings. `--check` only reports. |
 | `cyanctl repair [--dry-run] [--no-packages]` | Verify the installation and restore missing or changed program files while preserving user settings (`settings.json`, Hyprland files, `game-presence.conf`). Installs missing `quickshell`/`qt6-multimedia` packages required by the UI unless `--no-packages` is passed. |
 | `cyanctl backup [FILE] [--force]` | Save all cyan1de settings to a `.cyanset` file (defaults to `cyan1de-<timestamp>.cyanset` in the current directory). |

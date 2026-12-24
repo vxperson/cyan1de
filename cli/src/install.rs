@@ -29,10 +29,21 @@ pub struct InstallOptions {
     pub install_packages: bool,
     pub no_packages: bool,
     pub yes: bool,
+    pub commit: Option<String>,
 }
 
 pub fn install(home: &Path, options: &InstallOptions) -> Result<()> {
     ui::heading("Install cyan1de");
+
+    // Fetch and extract the requested commit before changing packages or
+    // backing up existing dotfiles, so a bad ID or network error is harmless.
+    let commit_source = match options.commit.as_deref() {
+        Some(commit) => {
+            ui::note(&format!("Using configuration from commit {commit}"));
+            Some(crate::commit::fetch_commit(commit)?)
+        }
+        None => None,
+    };
 
     let install_packages = if options.install_packages {
         true
@@ -83,11 +94,26 @@ pub fn install(home: &Path, options: &InstallOptions) -> Result<()> {
 
     ui::heading("Configuration");
     fs::create_dir_all(paths::config_dir(home))?;
-    let count = assets::install_assets(home)?;
-    ui::ok(&format!("Installed {count} configuration entries"));
+    if let Some(source) = &commit_source {
+        let count = assets::install_config_tree(home, source.config_root())?;
+        ui::ok(&format!(
+            "Installed {count} configuration entries from commit {}",
+            source.commit
+        ));
+    } else {
+        let count = assets::install_assets(home)?;
+        ui::ok(&format!("Installed {count} configuration entries"));
+    }
 
     ui::heading("Done");
     ui::ok("cyan1de is installed");
+    if let Some(source) = &commit_source {
+        ui::note(&format!(
+            "Installed configuration from commit {}; user files were backed up first.",
+            source.commit
+        ));
+        ui::note("Run `cyanctl repair` to restore this package's embedded configuration later.");
+    }
     ui::note("Reload Hyprland or log out and back in.");
     Ok(())
 }
