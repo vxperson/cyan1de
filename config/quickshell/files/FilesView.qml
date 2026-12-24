@@ -70,12 +70,12 @@ FocusScope {
         const e = fa.at(i); if (!e) return
         const p = item.mapToItem(fa, m.x, m.y)
         fa.mx = p.x; fa.my = p.y
-        Ui.menu(fa.itemMenu(e), null, p.x, p.y)
+        fa.showItemMenu(e, null, p.x, p.y)
     }
     function bgMenu(item, m) {
         const p = item.mapToItem(fa, m.x, m.y)
         fa.mx = p.x; fa.my = p.y
-        Ui.menu(fa.folderMenu(), null, p.x, p.y)
+        fa.showFolderMenu(null, p.x, p.y)
     }
     function uris() {
         return fa.selPaths().map(function(p) { return Theme.url(p) }).join("\r\n") + "\r\n"

@@ -455,8 +455,30 @@ Item {
         const ps = paths && paths.length > 0 ? paths : selPaths()
         if (ps.length === 0 && mode === "folder") ps.push(cur)
         if (ps.length === 0) return
+        Ui.progress("Requesting permission…", -1)
         Sys.run(["own"].concat(ps), function(r) {
-            if (files.done(r, "Set chmod 777 on " + files.plural(r && r.n ? r.n : ps.length, "item", "items"))) { }
+            files.done(r, "Set chmod 777 on " + files.plural(r && r.n ? r.n : ps.length, "item", "items"))
+        })
+    }
+    function showItemMenu(e, src, mx, my) {
+        if (!e) return
+        if (mode === "trash") {
+            Ui.menu(files.itemMenu(e, false), src, mx, my)
+            return
+        }
+        Sys.run(["owner", e.path], function(r) {
+            Ui.menu(files.itemMenu(e, !(r && r.owned === true)), src, mx, my)
+        })
+    }
+    function showFolderMenu(src, mx, my, extra) {
+        function open(canOwn) {
+            let items = files.folderMenu(canOwn)
+            if (extra && extra.length > 0) items = items.concat(extra)
+            Ui.menu(items, src, mx, my)
+        }
+        if (mode !== "folder") { open(false); return }
+        Sys.run(["owner", files.cur], function(r) {
+            open(!(r && r.owned === true))
         })
     }
     function openWith(e, forceChooser) {
@@ -525,7 +547,7 @@ Item {
     }
 
     // the menu of a file (or of the selection), or of the folder itself
-    function itemMenu(e) {
+    function itemMenu(e, canOwn) {
         const l = selected(), one = l.length === 1, k = Theme.kind(e.name, e.dir)
         if (mode === "trash") return [
             { icon: "restore_from_trash", text: "Put back", act: restoreSel },
@@ -550,7 +572,7 @@ Item {
             one && e.dir ? { icon: "bookmark_add", text: "Bookmark", act: function() { files.mark(e.path) } } : null,
             one && e.dir ? { icon: "terminal", text: "Open a terminal here", act: function() { files.terminalHere(e.path) } } : null,
             { icon: "link", text: l.length > 1 ? "Copy the paths" : "Copy the path", act: copyPaths },
-            { icon: "lock_open", text: "Take ownership", act: function() { files.takeOwnership() } },
+            canOwn === true ? { icon: "lock_open", text: "Take ownership", act: function() { files.takeOwnership() } } : null,
             { sep: true },
             { icon: "info", text: "Details", act: function() { files.details = true } },
             { icon: "delete", text: "Move to the trash", key: "Delete", danger: true, act: trashSel }]
@@ -559,9 +581,10 @@ Item {
     function keyMenu() {
         const v = view_.cur, it = v.currentItem
         if (it) { const p = it.mapToItem(files, it.width / 2, it.height / 2); mx = p.x; my = p.y } else { mx = width / 2; my = height / 3 }
-        Ui.menu(focusE ? itemMenu(focusE) : folderMenu(), null, mx, my)
+        if (focusE) files.showItemMenu(focusE, null, mx, my)
+        else files.showFolderMenu(null, mx, my)
     }
-    function folderMenu() {
+    function folderMenu(canOwn) {
         if (mode === "trash") return [{ icon: "delete_forever", text: "Empty the trash", danger: true, enabled: places.trash > 0, act: emptyTrash }]
         if (mode !== "folder") return [{ icon: "select_all", text: "Select all", key: "Ctrl+A", act: selectAll }]
         return [
@@ -575,7 +598,7 @@ Item {
             { icon: files.isPinned(files.cur) ? "pin_off" : "pin", text: files.isPinned(files.cur) ? "Unpin from Folders" : "Pin this folder to Folders", enabled: !files.inDefaultFolders(files.cur), act: function() { files.togglePin(files.cur) } },
             { icon: "bookmark_add", text: "Bookmark this folder", act: function() { files.mark(files.cur) } },
             { icon: "link", text: "Copy the path", act: function() { Quickshell.execDetached(["wl-copy", files.cur]); Ui.snack("Path copied") } },
-            { icon: "lock_open", text: "Take ownership", act: function() { files.takeOwnership([files.cur]) } }]
+            canOwn === true ? { icon: "lock_open", text: "Take ownership", act: function() { files.takeOwnership([files.cur]) } } : null]
     }
     function sortMenu(src, mx, my) {
         function it(k, icon, text) { return { icon: files.sortBy === k ? "check" : icon, text: text, act: function() { files.sortBy = k } } }

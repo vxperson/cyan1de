@@ -171,7 +171,7 @@ Item {
         }
         IconBtn { id: sortB; icon: "sort"; tip: "Sort"; sound: "none"; onClicked: function(m) { bar.fa.sortMenu(sortB, m.x, m.y) } }
         IconBtn { icon: "info"; tip: "Details (Alt + Enter)"; toggled: bar.fa.details; onClicked: bar.fa.details = !bar.fa.details }
-        IconBtn { id: moreB; icon: "more_vert"; sound: "none"; onClicked: function(m) { Ui.menu(bar.fa.folderMenu().concat([{ sep: true }, { icon: "open_in_new", text: "New window", key: "Ctrl+N", act: function() { Sys.app("files", [bar.fa.cur]) } }]), moreB, m.x, m.y) } }
+        IconBtn { id: moreB; icon: "more_vert"; sound: "none"; onClicked: function(m) { bar.fa.showFolderMenu(moreB, m.x, m.y, [{ sep: true }, { icon: "open_in_new", text: "New window", key: "Ctrl+N", act: function() { Sys.app("files", [bar.fa.cur]) } }]) } }
         IconBtn { icon: "window_close"; tip: "Close"; sound: "none"; onClicked: bar.fa.closeRequested() }
     }
 }
