@@ -305,6 +305,10 @@ Item {
         const k = Theme.kind(e.name, false)
         return k === "image" || k === "video" || k === "audio" || k === "pdf" || files.editable(e)
     }
+    function codeViewable(e) {
+        if (!e || e.dir) return false
+        return Theme.kind(e.name, false) === "code"
+    }
     function openE(e, newWin) {
         if (!e) return
         if (e.dir) {
@@ -784,7 +788,11 @@ Item {
         else if (k.key === Qt.Key_Home) { move(-count); k.accepted = true }
         else if (k.key === Qt.Key_End) { move(count); k.accepted = true }
         else if (k.key === Qt.Key_Return || k.key === Qt.Key_Enter) { openSel(); k.accepted = true }
-        else if (k.key === Qt.Key_Space && selN === 1) { openE(focusE); k.accepted = true }
+        else if (k.key === Qt.Key_Space && selN === 1) {
+            if (files.codeViewable(focusE)) viewer.show(focusE)
+            else openE(focusE)
+            k.accepted = true
+        }
         else if (k.key === Qt.Key_Delete) { if (shift) deleteSel(); else trashSel(); k.accepted = true }
         else if (k.key === Qt.Key_F2) { renameSel(); k.accepted = true }
         else if (k.key === Qt.Key_Menu || (shift && k.key === Qt.Key_F10)) { keyMenu(); k.accepted = true }

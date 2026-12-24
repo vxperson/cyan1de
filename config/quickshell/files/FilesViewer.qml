@@ -44,9 +44,10 @@ Item {
     readonly property bool audioKind: root.kind === "audio"
     readonly property bool mediaKind: root.videoKind || root.audioKind
     readonly property bool pdfKind: root.kind === "pdf"
+    readonly property bool codeKind: root.kind === "code"
     readonly property bool editableKind: /\.(txt|md|markdown)$/i.test(
         String(root.e ? root.e.name : ""))
-    readonly property bool textKind: root.editableKind
+    readonly property bool textKind: root.editableKind || root.codeKind
     readonly property string thumb: root.e && root.fa
         ? (root.fa.thumbs[root.e.path] || "") : ""
     readonly property bool playing:
@@ -57,7 +58,7 @@ Item {
             return;
         const k = Theme.kind(file.name, false);
         const editable = /\.(txt|md|markdown)$/i.test(String(file.name || ""));
-        if (k !== "image" && k !== "video" && k !== "audio" && k !== "pdf" && !editable)
+        if (k !== "image" && k !== "video" && k !== "audio" && k !== "pdf" && k !== "code" && !editable)
             return;
         if (!silent)
             SoundFX.enter();
@@ -214,6 +215,11 @@ Item {
                 root.textError = "This file is too large to edit here";
             else
                 textFile.path = root.e.path;
+        } else if (root.codeKind) {
+            if (Number(root.e.size) >= 524288)
+                root.textError = "This file is too large to view here";
+            else
+                textFile.path = root.e.path;
         }
         if (root.pdfKind)
             root.renderPdf(root.pdfPage || 1);
@@ -249,7 +255,7 @@ Item {
             root.saveError = "";
         }
         onLoaded: {
-            if (!root.editableKind)
+            if (!root.textKind)
                 return;
             const t = text();
             root.savedText = t;
@@ -260,10 +266,12 @@ Item {
             root.saving = false;
             root.saveError = "";
             root.textError = "";
-            Qt.callLater(function() {
-                if (root.open && root.editableKind && root.textReady)
-                    textView.forceActiveFocus();
-            });
+            if (root.editableKind) {
+                Qt.callLater(function() {
+                    if (root.open && root.editableKind && root.textReady)
+                        textView.forceActiveFocus();
+                });
+            }
         }
         onLoadFailed: function(error) {
             root.textReady = false;
@@ -393,7 +401,7 @@ Item {
                 // Basic text editor for .txt / .md files
                 Flickable {
                     id: textFlick
-                    visible: root.editableKind && root.open && root.textReady
+                    visible: root.textKind && root.open && root.textReady
                     anchors.fill: parent
                     anchors.margins: 8
                     clip: true
@@ -404,7 +412,7 @@ Item {
                         id: textView
                         width: parent.width
                         height: Math.max(implicitHeight, 24)
-                        readOnly: false
+                        readOnly: !root.editableKind
                         selectByMouse: true
                         activeFocusOnPress: true
                         wrapMode: TextEdit.Wrap
@@ -433,14 +441,14 @@ Item {
                     }
                 }
                 T {
-                    visible: root.open && root.editableKind && !root.textReady && root.textError === ""
+                    visible: root.open && root.textKind && !root.textReady && root.textError === ""
                     anchors.centerIn: parent
                     text: "Loading…"
                     role: "label"
                     color: Theme.inkVar
                 }
                 T {
-                    visible: root.open && root.editableKind && root.textError !== ""
+                    visible: root.open && root.textKind && root.textError !== ""
                     anchors.centerIn: parent
                     width: Math.min(implicitWidth, parent.width - 32)
                     horizontalAlignment: Text.AlignHCenter
