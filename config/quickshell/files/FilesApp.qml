@@ -40,6 +40,7 @@ Item {
     property string pendingSelect: ""
     property string pendingOpen: ""
     property int pendingTries: 0
+    property bool viewerMax: false
     property real mx: 0
     property real my: 0
     property bool prefsLoaded: false
@@ -743,7 +744,8 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.bottom: viewer.open ? viewer.top : parent.bottom
+                anchors.bottom: (viewer.open && !files.viewerMax) ? viewer.top : parent.bottom
+                visible: !(viewer.open && files.viewerMax)
                 clip: true
 
                 FilesView { id: view_; fa: files; anchors.fill: parent }
@@ -824,14 +826,23 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: viewer.open ? Math.round(body.height * 0.5) : 0
+                maximized: files.viewerMax
+                height: viewer.open ? (files.viewerMax ? body.height : Math.round(body.height * 0.5)) : 0
                 clip: true
+                onMaximizeRequested: files.viewerMax = !files.viewerMax
                 Behavior on height {
                     NumberAnimation {
                         duration: Theme.d(320)
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: Theme.emph
                     }
+                }
+            }
+            Connections {
+                target: viewer
+                function onOpenChanged() {
+                    if (!viewer.open)
+                        files.viewerMax = false
                 }
             }
         }

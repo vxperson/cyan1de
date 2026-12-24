@@ -22,6 +22,9 @@ Item {
     property string pdfError: ""
     property string pdfReqPath: ""
     property int pdfReqPage: 0
+    property bool maximized: false
+    readonly property real mediaPosition: mediaPlayer.position
+    signal maximizeRequested()
 
     readonly property string kind: root.e
         ? Theme.kind(root.e.name, false) : ""
@@ -127,6 +130,17 @@ Item {
             mediaPlayer.pause();
         else
             mediaPlayer.play();
+    }
+    function seekMedia(direction) {
+        if (!root.mediaKind || !root.open)
+            return;
+        if (mediaPlayer.duration <= 0)
+            return;
+        const step = Math.max(1000, Math.min(10000, mediaPlayer.duration * 0.05));
+        const target = Math.max(0, Math.min(mediaPlayer.duration,
+            mediaPlayer.position + direction * step));
+        mediaPlayer.position = target;
+        SoundFX.key();
     }
     function load() {
         if (!root.e)
@@ -365,14 +379,20 @@ Item {
                     }
                 }
 
-                // Wheel zoom for images
+                // Wheel zoom for images/PDFs, wheel seek for video/audio
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.NoButton
-                    enabled: root.imageKind && root.open
+                    enabled: root.open && (root.imageKind || root.pdfKind || root.mediaKind)
                     onWheel: function(wheel) {
-                        root.zoom = Math.max(0.4, Math.min(6,
-                            root.zoom + (wheel.angleDelta.y > 0 ? 0.15 : -0.15)));
+                        if (root.mediaKind) {
+                            if (wheel.angleDelta.y !== 0)
+                                root.seekMedia(wheel.angleDelta.y > 0 ? 1 : -1);
+                        } else {
+                            root.zoom = Math.max(0.4, Math.min(6,
+                                root.zoom + (wheel.angleDelta.y > 0 ? 0.15 : -0.15)));
+                        }
+                        wheel.accepted = true;
                     }
                 }
             }
@@ -503,6 +523,12 @@ Item {
                             text: root.e ? root.e.name : ""
                         }
 
+                        IconBtn {
+                            icon: root.maximized ? "fullscreen_exit" : "fullscreen"
+                            tip: root.maximized ? "Restore viewer" : "Maximize viewer"
+                            iconSize: 18
+                            onClicked: root.maximizeRequested()
+                        }
                         IconBtn {
                             icon: "close"
                             tip: "Close viewer (Esc)"
