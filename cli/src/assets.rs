@@ -278,3 +278,31 @@ fn count_non_executable_scripts(dir: &Path) -> Result<usize> {
     }
     Ok(count)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn embeds_all_ui_sound_effects() {
+        for name in [
+            "buttonpress.mp3",
+            "eventtimetable.mp3",
+            "keypress.mp3",
+            "lowbattery.mp3",
+            "notification.mp3",
+            "radiotoggle.mp3",
+            "tabselect.mp3",
+            "toggleoff.mp3",
+            "toggleon.mp3",
+        ] {
+            let path = format!("quickshell/shared/sfx/{name}");
+            let asset = ASSETS
+                .iter()
+                .find(|asset| asset.path == path)
+                .unwrap_or_else(|| panic!("missing embedded sound effect {path}"));
+            assert!(asset.kind == AssetKind::File);
+            assert!(!asset.data.is_empty());
+        }
+    }
+}

@@ -8,6 +8,8 @@ use anyhow::{anyhow, bail, Result};
 pub const PACKAGES: &[&str] = &[
     "hyprland",
     "quickshell",
+    "qt6-multimedia",
+    "qt6-multimedia-ffmpeg",
     "alacritty",
     "nautilus",
     "firefox",
@@ -119,6 +121,52 @@ pub fn installed_cyan1de_packages() -> Result<Vec<String>> {
         .filter(|package| installed.contains(**package))
         .map(|package| (*package).to_string())
         .collect())
+}
+
+pub const SHELL_RUNTIME_PACKAGES: &[&str] = &["quickshell", "qt6-multimedia"];
+const MULTIMEDIA_BACKEND_PACKAGE: &str = "qt6-multimedia-ffmpeg";
+
+pub fn missing_shell_runtime_packages() -> Result<Vec<String>> {
+    let installed = installed_package_set()?;
+    Ok(SHELL_RUNTIME_PACKAGES
+        .iter()
+        .filter(|package| !installed.contains(**package))
+        .map(|package| (*package).to_string())
+        .collect())
+}
+
+pub fn shell_runtime_install_list(missing: &[String]) -> Vec<String> {
+    let mut packages = missing.to_vec();
+    if missing.iter().any(|package| package == "qt6-multimedia")
+        && !packages
+            .iter()
+            .any(|package| package == MULTIMEDIA_BACKEND_PACKAGE)
+    {
+        packages.push(MULTIMEDIA_BACKEND_PACKAGE.to_string());
+    }
+    packages
+}
+
+pub fn install_shell_runtime_packages(missing: &[String]) -> Result<()> {
+    if missing.is_empty() {
+        return Ok(());
+    }
+    if !command_available("pacman") {
+        bail!("pacman is required to install Quickshell runtime packages");
+    }
+    let mut args = vec![
+        "-S".to_string(),
+        "--needed".to_string(),
+        "--noconfirm".to_string(),
+    ];
+    args.extend(shell_runtime_install_list(missing));
+    let status = privileged_command("pacman", &args)?
+        .status()
+        .map_err(|error| anyhow!("failed to run pacman: {error}"))?;
+    if !status.success() {
+        bail!("pacman failed to install Quickshell runtime packages (status {status})");
+    }
+    Ok(())
 }
 
 pub fn remove_installed_packages() -> Result<Vec<String>> {

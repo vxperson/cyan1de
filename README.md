@@ -39,6 +39,7 @@ cyan1de targets **Arch Linux** or a derivative because `cyanctl` installs packag
 `cyanctl install` handles packages such as:
 
 - `hyprland`, `quickshell`, `alacritty`
+- `qt6-multimedia`, `qt6-multimedia-ffmpeg` for Quickshell UI sound effects
 - `nautilus`, `firefox`, `gnome-text-editor`, `loupe`, `papers`
 - `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`
 - `hyprpolkitagent`, `pavucontrol`
@@ -67,8 +68,8 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.1.0-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./cyanctl-0.1.0-1-x86_64.pkg.tar.zst
+sha256sum -c cyanctl-0.1.1-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-0.1.1-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
 
@@ -98,14 +99,14 @@ cyanctl install
 | --- | --- |
 | `cyanctl install [--packages\|--no-packages] [--yes]` | Install the dotfiles, backing up existing config directories. Prompts before installing packages unless a flag is given. |
 | `cyanctl update [--check] [--force] [--no-config]` | Fetch the latest GitHub release, download its `.pkg.tar.zst` asset, verify a published checksum, install it with `pacman -U`, then refresh the installed dotfiles without touching user settings. `--check` only reports. |
-| `cyanctl repair [--dry-run]` | Verify the installation and restore missing or changed program files while preserving user settings (`settings.json`, Hyprland files, `game-presence.conf`). |
+| `cyanctl repair [--dry-run] [--no-packages]` | Verify the installation and restore missing or changed program files while preserving user settings (`settings.json`, Hyprland files, `game-presence.conf`). Installs missing `quickshell`/`qt6-multimedia` packages required by the UI unless `--no-packages` is passed. |
 | `cyanctl backup [FILE] [--force]` | Save all cyan1de settings to a `.cyanset` file (defaults to `cyan1de-<timestamp>.cyanset` in the current directory). |
 | `cyanctl import FILE` | Restore all cyan1de settings from a `.cyanset` backup. `restore` is an alias for `import`. |
 | `cyanctl remove [--packages\|--no-packages] [--yes] [--dry-run]` | Remove the installed dotfiles. Optionally also removes the cyan1de packages with `pacman -Rns` after a prompt. |
 
 `cyanctl backup` captures the Quickshell settings, themes, store and Discord game-presence settings, calendar/timetable events, emoji data, notification/welcome/state files, the whole `~/.config/hypr` tree, Alacritty and Qt6CT configs, the custom GTK themes, Fontconfig/GTK settings, and the cyan1de-managed Firefox profile files. Each file is checksummed inside the `.cyanset` archive and paths are validated on import.
 
-`cyanctl update` requires a published GitHub release with a `*.pkg.tar.zst` asset. Use `--check` to compare versions without installing anything.
+`cyanctl update` requires a published GitHub release with a `*.pkg.tar.zst` asset. Use `--check` to compare versions without installing anything. After updating, it runs `cyanctl repair`, which also installs missing `quickshell` and `qt6-multimedia` packages so the Quickshell components and UI sound effects can start.
 
 ### New features
 

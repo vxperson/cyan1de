@@ -206,7 +206,7 @@ pub fn remove(home: &Path, options: &RemoveOptions) -> Result<()> {
     Ok(())
 }
 
-pub fn repair(home: &Path, dry_run: bool) -> Result<RepairReport> {
+pub fn repair(home: &Path, dry_run: bool, no_packages: bool) -> Result<RepairReport> {
     let quickshell_exists = paths::quickshell_dir(home).exists();
     let hypr_exists = paths::hypr_dir(home).exists();
     if !quickshell_exists && !hypr_exists {
@@ -266,5 +266,31 @@ pub fn repair(home: &Path, dry_run: bool) -> Result<RepairReport> {
             if report.repaired == 1 { "y" } else { "ies" }
         ));
     }
+
+    if !no_packages {
+        let missing = packages::missing_shell_runtime_packages()?;
+        if !missing.is_empty() {
+            let install_list = packages::shell_runtime_install_list(&missing);
+            ui::heading("Dependencies");
+            ui::note(&format!(
+                "Missing Quickshell runtime packages: {}",
+                missing.join(", ")
+            ));
+            if dry_run {
+                ui::note(&format!(
+                    "Would install with pacman: {}",
+                    install_list.join(", ")
+                ));
+            } else {
+                ui::note(&format!(
+                    "Installing {} with pacman...",
+                    install_list.join(", ")
+                ));
+                packages::install_shell_runtime_packages(&missing)?;
+                ui::ok("Quickshell sound dependencies are installed");
+            }
+        }
+    }
+
     Ok(report)
 }

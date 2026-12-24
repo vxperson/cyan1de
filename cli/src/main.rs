@@ -89,6 +89,9 @@ struct RepairArgs {
     /// Show what would be repaired without changing files
     #[arg(long)]
     dry_run: bool,
+    /// Skip installing missing Quickshell runtime packages
+    #[arg(long)]
+    no_packages: bool,
 }
 
 #[derive(Args)]
@@ -132,7 +135,7 @@ fn run(cli: Cli) -> Result<()> {
             no_config: args.no_config,
         }),
         Commands::Repair(args) => {
-            install::repair(&home, args.dry_run)?;
+            install::repair(&home, args.dry_run, args.no_packages)?;
             Ok(())
         }
         Commands::Backup(args) => {
