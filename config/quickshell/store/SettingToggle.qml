@@ -107,6 +107,14 @@ Item {
             }
         }
 
+        M3StateLayer {
+            active: Theme.m3Expressive
+            area: mouseArea
+            ink: root.checked ? Theme.onPrimary : Theme.onSurfaceVariant
+            hoverOpacity: 0.10
+            pressOpacity: 0.16
+        }
+
         Rectangle {
             id: knob
 

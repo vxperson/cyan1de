@@ -89,7 +89,7 @@ Item {
                         ? (active ? height / 2 : (segmentMouse.containsPress ? 6 : 9))
                         : (active ? 7 : 7)
                     color: active
-                        ? (Theme.m3Expressive ? Theme.secondaryContainer
+                        ? (Theme.m3Expressive ? Theme.primary
                             : Theme.withAlpha(Theme.accent, 0.17)) : "transparent"
                     border.width: Theme.m3Expressive ? 0 : 1
                     border.color: active
@@ -120,21 +120,39 @@ Item {
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                     Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
-                    M3AnimatedText {
+                    M3StateLayer {
+                        active: Theme.m3Expressive
+                        area: segmentMouse
+                        ink: active ? Theme.onPrimary : Theme.text
+                    }
+
+                    Row {
                         anchors.centerIn: parent
-                        width: parent.width - 8
-                        text: modelData.label
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignHCenter
-                        font.family: Theme.mono
-                        font.pixelSize: 9
-                        font.weight: active ? Font.DemiBold : Font.Normal
-                        color: active
-                            ? (Theme.m3Expressive ? Theme.onSecondaryContainer
-                                : Theme.text) : Theme.subtext
-                        m3Expressive: Theme.m3Expressive
-                        reducedMotion: Theme.reducedMotion
-                        performanceMode: Theme.performanceMode
+                        spacing: Theme.m3Expressive && active ? 4 : 0
+
+                        Text {
+                            visible: Theme.m3Expressive && active
+                            text: "✓"
+                            font.family: Theme.iconFont
+                            font.pixelSize: 9
+                            color: Theme.onPrimary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        M3AnimatedText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            elide: Text.ElideRight
+                            font.family: Theme.mono
+                            font.pixelSize: 9
+                            font.weight: active ? Font.DemiBold : Font.Normal
+                            color: active
+                                ? (Theme.m3Expressive ? Theme.onPrimary
+                                    : Theme.text) : Theme.subtext
+                            m3Expressive: Theme.m3Expressive
+                            reducedMotion: Theme.reducedMotion
+                            performanceMode: Theme.performanceMode
+                        }
                     }
 
                     FocusRing {

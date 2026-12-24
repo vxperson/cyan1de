@@ -45,6 +45,12 @@ Rectangle {
         }
     }
 
+    M3StateLayer {
+        active: Theme.m3Expressive
+        area: navMouse
+        ink: root.active ? Theme.onSecondaryContainer : Theme.text
+    }
+
     Row {
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
@@ -78,6 +84,7 @@ Rectangle {
     }
 
     MouseArea {
+        id: navMouse
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor

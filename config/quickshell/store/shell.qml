@@ -2606,8 +2606,49 @@ ShellRoot {
                             visible: root.view !== "settings" && !root.loading
                                 && root.visibleApps.length === 0
 
+                            Item {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                visible: Theme.m3Expressive
+                                width: 64
+                                height: 64
+
+                                M3Shape {
+                                    anchors.fill: parent
+                                    kind: root.errorText.length > 0 ? "burst"
+                                        : (root.view === "updates" ? "clover"
+                                            : "cookie")
+                                    color: Theme.withAlpha(
+                                        root.errorText.length > 0
+                                            ? Theme.red : Theme.primary, 0.18)
+                                    line: Theme.withAlpha(
+                                        root.errorText.length > 0
+                                            ? Theme.red : Theme.primary, 0.38)
+                                    lineWidth: 1
+                                    RotationAnimator on rotation {
+                                        from: 0
+                                        to: 360
+                                        duration: 70000
+                                        loops: Animation.Infinite
+                                        running: Theme.m3Expressive
+                                            && !Theme.motionOff
+                                    }
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: root.errorText.length > 0 ? "󰅚"
+                                        : (root.view === "updates" ? "󰄬"
+                                        : (root.query.length > 0 ? "󰍉" : "󰏗"))
+                                    font.family: Theme.font
+                                    font.pixelSize: 28
+                                    color: root.errorText.length > 0
+                                        ? Theme.red : Theme.onPrimaryContainer
+                                }
+                            }
+
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
+                                visible: !Theme.m3Expressive
                                 text: root.errorText.length > 0 ? "󰅚"
                                     : (root.view === "updates" ? "󰄬"
                                     : (root.query.length > 0 ? "󰍉" : "󰏗"))

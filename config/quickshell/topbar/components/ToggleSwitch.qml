@@ -50,6 +50,14 @@ Rectangle {
         }
     }
 
+    M3StateLayer {
+        active: Theme.m3Expressive
+        area: toggleArea
+        ink: root.checked ? Theme.onPrimary : Theme.onSurfaceVariant
+        hoverOpacity: 0.10
+        pressOpacity: 0.16
+    }
+
     Rectangle {
         width: Theme.m3Expressive
             ? (root.checked ? 19 : 18) : 18

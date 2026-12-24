@@ -221,6 +221,12 @@ Rectangle {
         }
     }
 
+    M3StateLayer {
+        active: Theme.m3Expressive
+        area: mouse
+        ink: root.danger ? Theme.red : Theme.text
+    }
+
     Column {
         anchors.centerIn: parent
         spacing: 5

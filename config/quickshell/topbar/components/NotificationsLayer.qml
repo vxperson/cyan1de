@@ -543,12 +543,27 @@ Item {
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: Theme.m3Expressive ? width / 2 : Theme.controlRadius
-                        color: Theme.m3Expressive
-                            ? Theme.withAlpha(card.urgencyColor, 0.16)
-                            : "transparent"
-                        border.width: Theme.m3Expressive ? 1 : 0
-                        border.color: Theme.withAlpha(card.urgencyColor, 0.3)
+                        visible: !Theme.m3Expressive
+                        radius: Theme.controlRadius
+                        color: "transparent"
+                        border.width: 0
+                    }
+
+                    M3Shape {
+                        anchors.fill: parent
+                        visible: Theme.m3Expressive
+                        kind: "cookie"
+                        color: Theme.withAlpha(card.urgencyColor, 0.18)
+                        line: Theme.withAlpha(card.urgencyColor, 0.35)
+                        lineWidth: 1
+                        RotationAnimator on rotation {
+                            from: 0
+                            to: 360
+                            duration: 60000
+                            loops: Animation.Infinite
+                            running: Theme.m3Expressive && !Theme.motionOff
+                                && card.visible
+                        }
                     }
 
                     Text {

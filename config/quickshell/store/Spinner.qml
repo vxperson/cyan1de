@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 Item {
     id: root
@@ -12,10 +13,23 @@ Item {
     opacity: running ? 1 : 0
     visible: opacity > 0.01
 
+    M3WavyRing {
+        anchors.fill: parent
+        visible: Theme.m3Expressive
+        value: -1
+        wavy: true
+        thick: Math.max(2, Math.round(root.size * 0.18))
+        color: root.color
+        track: Theme.surfaceContainerHighest
+        running: root.running && !Theme.reducedMotion
+            && !Theme.performanceMode
+    }
+
     Item {
         id: arc
 
         anchors.fill: parent
+        visible: !Theme.m3Expressive
         rotation: 0
 
         Rectangle {

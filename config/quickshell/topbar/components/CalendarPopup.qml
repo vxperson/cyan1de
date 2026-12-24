@@ -398,11 +398,25 @@ PopupWindow {
             ColumnLayout {
                 spacing: 0
 
+                M3RollingClock {
+                    visible: Theme.m3Expressive
+                    now: clock.date
+                    pixelSize: 42
+                    fontWeight: Font.Black
+                    fontFamily: Theme.font
+                    animate: !Theme.motionOff
+                    hourColor: Theme.primary
+                    minuteColor: Theme.text
+                    pairSpacing: 6
+                    digitSpacing: -2
+                }
+
                 M3AnimatedText {
+                    visible: !Theme.m3Expressive
                     text: Qt.formatDateTime(clock.date, "HH:mm")
                     font.family: Theme.mono
                     font.pixelSize: 40
-                    font.weight: Theme.m3Expressive ? Font.Normal : Font.Light
+                    font.weight: Font.Light
                     color: Theme.text
                     m3Expressive: Theme.m3Expressive
                     reducedMotion: Theme.reducedMotion
@@ -411,8 +425,9 @@ PopupWindow {
 
                 M3AnimatedText {
                     text: Qt.formatDateTime(clock.date, "dddd, d MMMM yyyy")
-                    font.family: Theme.mono
-                    font.pixelSize: 11
+                    font.family: Theme.m3Expressive ? Theme.font : Theme.mono
+                    font.pixelSize: Theme.m3Expressive ? 12 : 11
+                    font.weight: Theme.m3Expressive ? Font.Medium : Font.Normal
                     color: Theme.subtext
                     m3Expressive: Theme.m3Expressive
                     reducedMotion: Theme.reducedMotion

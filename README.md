@@ -28,7 +28,7 @@ The shipped defaults use JetBrainsMono Nerd Font, a dark surface palette, and a 
 - Lockscreen with a crash watchdog
 - Graphical settings app that rewrites the managed Hyprland Lua files
 - Quickshell liquid glass for the bar, launcher, settings and store, with a solid fallback; Hyprland and Alacritty blur remain configurable
-- Material 3 Expressive style with tonal surfaces, expressive shapes, wavy progress bars and spring motion, plus a system-wide Font Switcher with `.ttf`/`.otf` drag-and-drop
+- Material 3 Expressive style with tonal surfaces, a DarkShadow-inspired shape library, rolling expressive clocks, wavy progress bars and ring loaders, state-layer buttons and chips, morphing slider handles, spring motion, plus a system-wide Font Switcher with `.ttf`/`.otf` drag-and-drop
 - Low-latency Quickshell UI sound effects for buttons, typing, sliders, toggles, applets, top-bar popups, notifications and workspace/lock transitions, with enable and volume controls
 
 ---
@@ -69,8 +69,8 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.1.4-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./cyanctl-0.1.4-1-x86_64.pkg.tar.zst
+sha256sum -c cyanctl-0.1.5-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-0.1.5-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
 
@@ -273,6 +273,8 @@ The Settings header has a compact **Default | M3 Expressive** segmented toggle d
 - **M3 Expressive** switches every Quickshell surface (`settings`, `topbar` popups, calendar/media, `osd`, `launcher`, `emoji`, `notifications`, `background`, `welcome`, `store`, `lockscreen`) to a tonal Material 3 scheme derived from the saved accent, surface and dark/light mode. It uses distinct `surfaceContainerLowest` … `surfaceContainerHighest` steps, `primary`/`secondary`/`tertiary` container roles, large card/dialog radii, full-pill controls and secondary-container navigation highlights. Existing liquid-glass behaviour is preserved: glass surfaces stay legible with tonal scrims, while solid mode renders crisp M3 containers.
 - Wavy progress bars are used for OSD volume/brightness/keyboard bars, popup volume/brightness sliders, Settings sliders, media progress and the store action console. Waves animate while adjusting or playing and flatten smoothly when idle, paused, under **reduced motion**, or in **performance mode**.
 - Spring/damped motion is applied to popups, segmented controls, toggles, cards and drawers. Reduced motion collapses transitions to a single frame.
+- DarkShadow-inspired expressive details: a Canvas shape library (`cookie`, `clover`, `flower`, `burst` and more) rotates behind the lock-screen clock, welcome badge, notification icons, launcher/store empty states; clocks roll their digits with an expressive overshoot; busy spinners use a wavy ring; buttons, chips, nav rows, app cards and toggles get Material state layers; segmented controls grow a check mark with a filled primary selection; and sliders morph into a thin vertical handle bar with an end-stop dot while dragging.
+- The launcher gains an M3 pill search bar with a tilting search icon, a clear button, a selected pill that pops from its middle, round tool buttons with spring press feedback, keycap-style footer hints and expressive empty-state shapes.
 
 ### Google Sans provisioning and the Font Switcher
 

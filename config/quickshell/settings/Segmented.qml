@@ -153,7 +153,9 @@ Item {
 
                     height: root.segmentHeight
                     width: Math.max(root.segmentMinWidth,
-                        Math.ceil(measure.implicitWidth) + root.segmentHorizontalPadding + 2)
+                        Math.ceil(measure.implicitWidth)
+                            + root.segmentHorizontalPadding + 2
+                            + (Theme.m3Expressive ? 16 : 0))
                     color: root.value === modelData.value
                         ? (mouse.containsMouse ? Theme.active : "transparent")
                         : (mouse.containsMouse ? Theme.hover : root.baseColor)
@@ -188,6 +190,12 @@ Item {
                             mass: Theme.m3eMass
                             epsilon: Theme.m3eEpsilon
                         }
+                    }
+
+                    M3StateLayer {
+                        active: Theme.m3Expressive
+                        area: mouse
+                        ink: Theme.text
                     }
 
                     // Same metrics as the visible label, used only for width.
@@ -225,9 +233,10 @@ Item {
             y: root.segmentHighlightRect.y
             width: root.segmentHighlightRect.width
             height: root.segmentHighlightRect.height
-            radius: Theme.controlRadius
+            radius: Theme.m3Expressive
+                ? height / 2 : Theme.controlRadius
             color: Theme.m3Expressive
-                ? Theme.secondaryContainer : Theme.active
+                ? Theme.primary : Theme.active
             border.width: Theme.m3Expressive ? 0 : 1
             border.color: Theme.m3Expressive ? "transparent" : Theme.accent
             visible: root.segmentHighlightVisible
@@ -327,7 +336,9 @@ Item {
 
                     height: root.segmentHeight
                     width: Math.max(root.segmentMinWidth,
-                        Math.ceil(labelMeasure.implicitWidth) + root.segmentHorizontalPadding + 2)
+                        Math.ceil(labelMeasure.implicitWidth)
+                            + root.segmentHorizontalPadding + 2
+                            + (Theme.m3Expressive ? 16 : 0))
 
                     Text {
                         id: labelMeasure
@@ -339,20 +350,39 @@ Item {
                         onImplicitWidthChanged: root.queueSync(false)
                     }
 
-                    Text {
+                    Row {
                         anchors.centerIn: parent
-                        text: modelData.label
-                        font.family: Theme.mono
-                        font.pixelSize: Theme.m3Expressive ? 12 : 11
-                        font.weight: root.value === modelData.value
-                            ? Font.DemiBold : Font.Normal
-                        color: root.value === modelData.value
-                            ? (Theme.m3Expressive
-                                ? Theme.onSecondaryContainer : Theme.accentSoft)
-                            : Theme.text
-                        wrapMode: Text.NoWrap
-                        clip: false
-                        elide: Text.ElideNone
+                        spacing: Theme.m3Expressive
+                            && root.value === modelData.value ? 5 : 0
+
+                        Text {
+                            visible: Theme.m3Expressive
+                                && root.value === modelData.value
+                            text: "✓"
+                            font.family: Theme.iconFont
+                            font.pixelSize: 11
+                            color: Theme.onPrimary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            font.family: Theme.mono
+                            font.pixelSize: Theme.m3Expressive ? 12 : 11
+                            font.weight: root.value === modelData.value
+                                ? Font.DemiBold : Font.Normal
+                            color: root.value === modelData.value
+                                ? (Theme.m3Expressive
+                                    ? Theme.onPrimary : Theme.accentSoft)
+                                : Theme.text
+                            wrapMode: Text.NoWrap
+                            clip: false
+                            elide: Text.ElideNone
+                            Behavior on color {
+                                ColorAnimation { duration: Theme.motionFast }
+                            }
+                        }
                     }
                 }
             }

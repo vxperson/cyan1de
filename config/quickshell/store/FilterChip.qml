@@ -59,7 +59,9 @@ Item {
         anchors.fill: parent
         implicitWidth: content.implicitWidth + 22
         radius: Theme.m3Expressive
-            ? (root.active ? height / 2 : (hover.containsPress ? 10 : 13))
+            ? (root.active
+                ? (hover.containsPress ? 8 : Math.min(11, height / 2))
+                : (hover.containsPress ? 10 : height / 2))
             : height / 2
         color: root.active
             ? (Theme.m3Expressive ? Theme.secondaryContainer
@@ -101,11 +103,26 @@ Item {
             }
         }
 
+        M3StateLayer {
+            active: Theme.m3Expressive
+            area: hover
+            ink: root.active ? Theme.onSecondaryContainer : Theme.text
+        }
+
         Row {
             id: content
 
             anchors.centerIn: parent
             spacing: 6
+
+            Text {
+                visible: root.active && Theme.m3Expressive
+                text: "✓"
+                font.family: Theme.iconFont
+                font.pixelSize: 10
+                color: Theme.onSecondaryContainer
+                anchors.verticalCenter: parent.verticalCenter
+            }
 
             Rectangle {
                 width: 5
@@ -114,6 +131,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 color: root.value === "all" ? Theme.accent : Theme.sourceColor(root.value)
                 visible: root.value !== "all"
+                    && !(root.active && Theme.m3Expressive)
             }
 
             M3AnimatedText {

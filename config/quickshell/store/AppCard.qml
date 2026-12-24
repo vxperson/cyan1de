@@ -100,6 +100,14 @@ Item {
             }
         }
 
+        M3StateLayer {
+            active: Theme.m3Expressive
+            area: hover
+            ink: Theme.text
+            hoverOpacity: 0.05
+            pressOpacity: 0.11
+        }
+
         Rectangle {
             anchors.fill: parent
             radius: parent.radius

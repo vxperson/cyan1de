@@ -233,6 +233,51 @@ Item {
         }
     }
 
+    // M3 Expressive: slow turning shape library backdrop behind the clock.
+    Item {
+        anchors.fill: parent
+        visible: Theme.m3Expressive && root.reveal > 0.01
+        opacity: 0.75 * root.reveal
+
+        M3Shape {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: -70
+            width: Math.min(parent.width, parent.height, 780) * 0.74
+            height: width
+            kind: "cookie"
+            color: Theme.withAlpha(Theme.primary, 0.075)
+            line: Theme.withAlpha(Theme.primary, 0.16)
+            lineWidth: 2
+            RotationAnimator on rotation {
+                from: 0
+                to: 360
+                duration: 140000
+                loops: Animation.Infinite
+                running: Theme.m3Expressive && root.visible && !Theme.motionOff
+                    && root.reveal > 0.01
+            }
+        }
+
+        M3Shape {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: 150
+            width: Math.min(parent.width, parent.height, 780) * 0.36
+            height: width
+            kind: "flower"
+            color: Theme.withAlpha(Theme.accentAlt, 0.07)
+            RotationAnimator on rotation {
+                from: 360
+                to: 0
+                duration: 180000
+                loops: Animation.Infinite
+                running: Theme.m3Expressive && root.visible && !Theme.motionOff
+                    && root.reveal > 0.01
+            }
+        }
+    }
+
     Column {
         id: content
         anchors.horizontalCenter: parent.horizontalCenter
@@ -264,8 +309,21 @@ Item {
             }
         }
 
+        M3RollingClock {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: Theme.m3Expressive
+            now: clock.date
+            pixelSize: 112
+            fontWeight: Font.Black
+            fontFamily: Theme.font
+            animate: !Theme.motionOff
+            hourColor: Theme.primary
+            minuteColor: Theme.text
+        }
+
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
+            visible: !Theme.m3Expressive
             text: Qt.formatDateTime(clock.date, "HH:mm")
             font.family: Theme.mono
             font.pixelSize: 96
@@ -277,8 +335,10 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatDateTime(clock.date, "dddd, d MMMM yyyy")
-            font.family: Theme.mono
-            font.pixelSize: 17
+            font.family: Theme.m3Expressive ? Theme.font : Theme.mono
+            font.pixelSize: Theme.m3Expressive ? 18 : 17
+            font.weight: Theme.m3Expressive ? Font.Medium : Font.Normal
+            font.letterSpacing: Theme.m3Expressive ? 0.2 : 0.0
             color: Theme.subtext
         }
 
@@ -360,23 +420,42 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 8
 
-            Text {
-                id: fpIcon
+            Item {
                 visible: root.fpAvailable
-                text: "󰈷"
-                font.family: Theme.font
-                font.pixelSize: 16
-                color: root.messageError
-                    ? Theme.red
-                    : (root.fpWorking ? Theme.accent : Theme.subtext)
+                width: Theme.m3Expressive ? 28 : fpIcon.implicitWidth
+                height: Theme.m3Expressive ? 28 : fpIcon.implicitHeight
                 anchors.verticalCenter: parent.verticalCenter
 
-                SequentialAnimation on opacity {
-                    running: root.fpWorking
-                    loops: Animation.Infinite
-                    alwaysRunToEnd: true
-                    NumberAnimation { to: 0.3; duration: 700; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutSine }
+                M3WavyRing {
+                    anchors.fill: parent
+                    visible: Theme.m3Expressive
+                        && (root.fpWorking || root.unlocking)
+                    value: root.fpWorking ? -1 : 0.86
+                    wavy: true
+                    thick: 2
+                    color: root.messageError ? Theme.red : Theme.primary
+                    track: Theme.surfaceContainerHighest
+                    running: (root.fpWorking || root.unlocking)
+                        && !Theme.reducedMotion && !Theme.performanceMode
+                }
+
+                Text {
+                    id: fpIcon
+                    anchors.centerIn: parent
+                    text: "󰈷"
+                    font.family: Theme.font
+                    font.pixelSize: 16
+                    color: root.messageError
+                        ? Theme.red
+                        : (root.fpWorking ? Theme.accent : Theme.subtext)
+
+                    SequentialAnimation on opacity {
+                        running: root.fpWorking
+                        loops: Animation.Infinite
+                        alwaysRunToEnd: true
+                        NumberAnimation { to: 0.3; duration: 700; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutSine }
+                    }
                 }
             }
 

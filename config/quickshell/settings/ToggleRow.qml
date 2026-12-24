@@ -93,6 +93,14 @@ RowLayout {
             }
         }
 
+        M3StateLayer {
+            active: Theme.m3Expressive
+            area: toggleMouse
+            ink: root.checked ? Theme.onPrimary : Theme.onSurfaceVariant
+            hoverOpacity: 0.10
+            pressOpacity: 0.16
+        }
+
         Rectangle {
             x: root.checked ? parent.width - width - 3 : 3
             y: (parent.height - height) / 2

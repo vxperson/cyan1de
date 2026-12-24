@@ -30,6 +30,7 @@ Item {
     }
 
     Rectangle {
+        id: surface
         anchors.fill: parent
         radius: Theme.m3Expressive
             ? (hover.containsPress ? 12 : (hover.containsMouse ? height / 2 : 16))
@@ -76,6 +77,13 @@ Item {
                 mass: Theme.m3eMass
                 epsilon: Theme.m3eEpsilon
             }
+        }
+
+        M3StateLayer {
+            active: Theme.m3Expressive
+            area: hover
+            ink: root.primary ? Theme.onPrimary
+                : (root.danger ? Theme.red : Theme.text)
         }
     }
 

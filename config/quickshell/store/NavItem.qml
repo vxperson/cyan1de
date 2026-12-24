@@ -81,6 +81,12 @@ Item {
                 duration: Theme.m3Expressive ? Theme.m3eMorphDuration : Theme.motionFast
             }
         }
+
+        M3StateLayer {
+            active: Theme.m3Expressive
+            area: hover
+            ink: root.active ? Theme.onSecondaryContainer : Theme.text
+        }
     }
 
     Row {

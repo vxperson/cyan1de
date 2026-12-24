@@ -73,6 +73,13 @@ Rectangle {
         }
     }
 
+    M3StateLayer {
+        active: Theme.m3Expressive
+        area: mouse
+        ink: root.primary ? Theme.onPrimary
+            : (root.danger ? Theme.red : Theme.text)
+    }
+
     Row {
         id: label
         anchors.centerIn: parent

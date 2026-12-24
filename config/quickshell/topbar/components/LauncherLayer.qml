@@ -1030,18 +1030,53 @@ Item {
                 anchors.margins: 18
                 spacing: 12
 
-                RowLayout {
+                Rectangle {
+                    id: searchBar
                     Layout.fillWidth: true
-                    spacing: 10
+                    Layout.preferredHeight: Theme.m3Expressive ? 44 : 34
+                    radius: Theme.m3Expressive ? height / 2 : 0
+                    color: Theme.m3Expressive
+                        ? (field.activeFocus ? Theme.surfaceContainerHighest
+                            : Theme.surfaceContainerHigh)
+                        : "transparent"
+                    border.width: Theme.m3Expressive ? 1 : 0
+                    border.color: Theme.m3Expressive
+                        ? (field.activeFocus ? Theme.primary
+                            : Theme.outlineVariant)
+                        : "transparent"
 
-                    Text {
-                        text: root.webMode
-                            ? "󰖟"
-                            : (root.calcMode ? "󰓎" : (root.fileMode ? "󰱽" : "󰍉"))
-                        font.family: Theme.font
-                        font.pixelSize: 18
-                        color: Theme.dim
-                    }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.m3Expressive ? 14 : 0
+                        anchors.rightMargin: Theme.m3Expressive ? 6 : 0
+                        spacing: 10
+
+                        Text {
+                            id: searchIcon
+                            text: root.webMode
+                                ? "󰖟"
+                                : (root.calcMode ? "󰓎"
+                                    : (root.fileMode ? "󰱽" : "󰍉"))
+                            font.family: Theme.font
+                            font.pixelSize: 18
+                            color: Theme.m3Expressive ? Theme.primary : Theme.dim
+                            rotation: Theme.m3Expressive
+                                && (root.webMode || root.calcMode
+                                    || root.fileMode || root.query.length > 0)
+                                ? -12 : 0
+                            Behavior on rotation {
+                                enabled: Theme.m3Expressive && !Theme.motionOff
+                                NumberAnimation {
+                                    duration: Theme.motionSpringFast
+                                    easing.type: Easing.OutBack
+                                    easing.overshoot: 1.3
+                                }
+                            }
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                        }
 
                     TextField {
                         id: field
@@ -1134,6 +1169,17 @@ Item {
                     }
 
                     LauncherToolButton {
+                        visible: Theme.m3Expressive && field.text.length > 0
+                        icon: "󰅖"
+                        onClicked: {
+                            field.text = "";
+                            root.query = "";
+                            root.selected = 0;
+                            field.forceActiveFocus();
+                        }
+                    }
+
+                    LauncherToolButton {
                         icon: "󰏗"
                         silent: true
                         onClicked: {
@@ -1145,17 +1191,19 @@ Item {
                     LauncherToolButton {
                         icon: "󰒓"
                         silent: true
+                        spin: true
                         onClicked: {
                             root.close(true);
                             Quickshell.execDetached([root.home + "/.config/quickshell/settings/toggle.sh"]);
                         }
+                    }
                     }
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
-                    color: Theme.border
+                    color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
                 }
 
                 Item {
@@ -1174,6 +1222,7 @@ Item {
                         property real targetY: 0
                         property bool visibleTarget: false
                         property bool animateY: false
+                        property real pop: 1
                         readonly property real rowStep: 46 + list.spacing
                         readonly property bool scrollingNow: list.moving
                             || list.flicking || list.dragging
@@ -1183,11 +1232,29 @@ Item {
                         y: targetY
                         width: list.width
                         height: 46
-                        radius: Theme.controlRadius
-                        color: Theme.active
+                        radius: Theme.m3Expressive
+                            ? height / 2 : Theme.controlRadius
+                        color: Theme.m3Expressive
+                            ? Theme.secondaryContainer : Theme.active
                         border.width: 0
                         opacity: visibleTarget ? 1 : 0
+                        scale: Theme.m3Expressive ? pop : 1
+                        transformOrigin: Item.Center
                         z: 0
+
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                        SequentialAnimation {
+                            id: selectionPop
+                            NumberAnimation {
+                                target: selectionHighlight
+                                property: "pop"
+                                from: 0.78
+                                to: 1
+                                duration: Theme.motionSpringBase
+                                easing.type: Theme.springEasing
+                                easing.overshoot: Theme.m3eOvershootBounce
+                            }
+                        }
 
                         Behavior on y {
                             enabled: selectionHighlight.animateY
@@ -1252,6 +1319,8 @@ Item {
                             target: root
                             function onSelectedChanged() {
                                 selectionHighlight.sync(false);
+                                if (Theme.m3Expressive && !Theme.motionOff)
+                                    selectionPop.restart();
                             }
                             function onResultsChanged() {
                                 if (list)
@@ -1399,7 +1468,8 @@ Item {
                                     text: row.iconName
                                     font.family: Theme.iconFont
                                     font.pixelSize: 20
-                                    color: Theme.accent
+                                    color: row.highlighted && Theme.m3Expressive
+                                        ? Theme.onSecondaryContainer : Theme.accent
                                     scale: row.highlighted && Theme.m3Expressive ? 1.06 : 1
                                     Behavior on scale {
                                         NumberAnimation {
@@ -1474,34 +1544,61 @@ Item {
                         }
                     }
 
-                    Text {
+                    ColumnLayout {
                         anchors.centerIn: parent
                         visible: list.count === 0
-                        text: {
-                            if (root.webMode) {
-                                if (root.webTerm === "")
-                                    return "Type a query to search the web…";
-                                return "Press ↵ to search…";
+                        spacing: 10
+
+                        M3Shape {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: 56
+                            Layout.preferredHeight: 56
+                            visible: Theme.m3Expressive
+                            width: 56
+                            height: 56
+                            kind: "cookie"
+                            color: Theme.primaryContainer
+                            line: Theme.withAlpha(Theme.primary, 0.35)
+                            lineWidth: 1
+                            RotationAnimator on rotation {
+                                from: 0
+                                to: 360
+                                duration: 60000
+                                loops: Animation.Infinite
+                                running: Theme.m3Expressive && !Theme.motionOff
+                                    && root.shown && list.count === 0
                             }
-                            if (root.calcMode) {
-                                if (root.calcExpr === "")
-                                    return "Type an expression — e.g. =16*11…";
-                                return "Press ↵ to copy the result…";
-                            }
-                            if (root.fileMode) {
-                                if (root.fileTerm === "")
-                                    return "Type a file name or text to search…";
-                                if (root.searching)
-                                    return "Searching files…";
-                                return "No files match “" + root.fileTerm + "”";
-                            }
-                            return root.query === ""
-                                ? "Loading applications…"
-                                : "No applications match “" + root.query + "”";
                         }
-                        font.family: Theme.mono
-                        font.pixelSize: 12
-                        color: Theme.subtext
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: {
+                                if (root.webMode) {
+                                    if (root.webTerm === "")
+                                        return "Type a query to search the web…";
+                                    return "Press ↵ to search…";
+                                }
+                                if (root.calcMode) {
+                                    if (root.calcExpr === "")
+                                        return "Type an expression — e.g. =16*11…";
+                                    return "Press ↵ to copy the result…";
+                                }
+                                if (root.fileMode) {
+                                    if (root.fileTerm === "")
+                                        return "Type a file name or text to search…";
+                                    if (root.searching)
+                                        return "Searching files…";
+                                    return "No files match “" + root.fileTerm + "”";
+                                }
+                                return root.query === ""
+                                    ? "Loading applications…"
+                                    : "No applications match “" + root.query + "”";
+                            }
+                            font.family: Theme.m3Expressive
+                                ? Theme.font : Theme.mono
+                            font.pixelSize: Theme.m3Expressive ? 13 : 12
+                            color: Theme.subtext
+                        }
                     }
                 }
 
@@ -1531,11 +1628,23 @@ Item {
                         Item {
                             id: calcHint
                             Layout.preferredWidth: calcHintText.width
-                            Layout.preferredHeight: calcHintText.height
+                                + (Theme.m3Expressive ? 16 : 0)
+                            Layout.preferredHeight: Theme.m3Expressive
+                                ? 22 : calcHintText.height
                             Layout.alignment: Qt.AlignVCenter
+
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: Theme.m3Expressive
+                                radius: 7
+                                color: Theme.surfaceContainerHigh
+                                border.width: 1
+                                border.color: Theme.outlineVariant
+                            }
 
                             Text {
                                 id: calcHintText
+                                anchors.centerIn: parent
                                 text: "= calc"
                                 font.family: Theme.mono
                                 font.pixelSize: 10
@@ -1559,11 +1668,23 @@ Item {
                         Item {
                             id: fileHint
                             Layout.preferredWidth: fileHintText.width
-                            Layout.preferredHeight: fileHintText.height
+                                + (Theme.m3Expressive ? 16 : 0)
+                            Layout.preferredHeight: Theme.m3Expressive
+                                ? 22 : fileHintText.height
                             Layout.alignment: Qt.AlignVCenter
+
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: Theme.m3Expressive
+                                radius: 7
+                                color: Theme.surfaceContainerHigh
+                                border.width: 1
+                                border.color: Theme.outlineVariant
+                            }
 
                             Text {
                                 id: fileHintText
+                                anchors.centerIn: parent
                                 text: ": files"
                                 font.family: Theme.mono
                                 font.pixelSize: 10
@@ -1587,11 +1708,23 @@ Item {
                         Item {
                             id: webHint
                             Layout.preferredWidth: webHintText.width
-                            Layout.preferredHeight: webHintText.height
+                                + (Theme.m3Expressive ? 16 : 0)
+                            Layout.preferredHeight: Theme.m3Expressive
+                                ? 22 : webHintText.height
                             Layout.alignment: Qt.AlignVCenter
+
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: Theme.m3Expressive
+                                radius: 7
+                                color: Theme.surfaceContainerHigh
+                                border.width: 1
+                                border.color: Theme.outlineVariant
+                            }
 
                             Text {
                                 id: webHintText
+                                anchors.centerIn: parent
                                 text: "' web"
                                 font.family: Theme.mono
                                 font.pixelSize: 10

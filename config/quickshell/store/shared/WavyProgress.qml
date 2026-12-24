@@ -18,6 +18,7 @@ Item {
     property color trackColor: "#1e2430"
     property color edgeColor: "#2a3342"
     property bool showEdge: false
+    property bool showEndStop: false
 
     property bool animateValue: false
     property int valueDuration: 160
@@ -141,6 +142,7 @@ Item {
     onTrackColorChanged: root.requestCanvasPaint()
     onEdgeColorChanged: root.requestCanvasPaint()
     onShowEdgeChanged: root.requestCanvasPaint()
+    onShowEndStopChanged: root.requestCanvasPaint()
     onLiveAmplitudeChanged: root.requestCanvasPaint()
     onWidthChanged: root.requestCanvasPaint()
     onHeightChanged: root.requestCanvasPaint()
@@ -242,6 +244,14 @@ Item {
                     ? Math.min(w, activeW + gap) : activeW;
                 if (w - trackStart > 0.5)
                     drawTrack(trackStart, w);
+            }
+
+            if (root.showEndStop && progress < 0.96 && w > th * 2) {
+                ctx.fillStyle = root.activeColor;
+                ctx.beginPath();
+                ctx.arc(w - th / 2, cy, Math.max(1.5, th / 2 - 0.5),
+                    0, Math.PI * 2);
+                ctx.fill();
             }
 
             if (activeW <= 0.5)

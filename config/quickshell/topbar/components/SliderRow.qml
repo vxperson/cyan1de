@@ -56,21 +56,54 @@ ColumnLayout {
         }
 
         Item {
-            implicitWidth: 24
-            implicitHeight: 24
+            implicitWidth: Theme.m3Expressive ? 28 : 24
+            implicitHeight: Theme.m3Expressive ? 28 : 24
             visible: root.showMute
             property bool keyboardFocused: false
             activeFocusOnTab: root.showMute
+            scale: Theme.m3Expressive && muteMouse.containsPress ? 0.86
+                : (Theme.m3Expressive && muteMouse.containsMouse ? 1.06 : 1)
+
+            Behavior on scale {
+                enabled: Theme.m3Expressive && !Theme.motionOff
+                NumberAnimation {
+                    duration: Theme.motionSpringFast
+                    easing.type: Easing.OutBack
+                    easing.overshoot: 1.3
+                }
+            }
 
             Rectangle {
                 anchors.fill: parent
-                radius: 6
-                color: muteMouse.containsMouse || parent.activeFocus
-                    || parent.keyboardFocused ? Theme.hover : "transparent"
-                border.width: parent.activeFocus || parent.keyboardFocused ? 1 : 0
-                border.color: Theme.accentSoft
-
+                radius: Theme.m3Expressive
+                    ? (muteMouse.containsPress ? 9 : height / 2) : 6
+                color: Theme.m3Expressive
+                    ? (muteMouse.containsMouse || parent.activeFocus
+                        || parent.keyboardFocused
+                            ? Theme.surfaceContainerHighest
+                            : Theme.surfaceContainerHigh)
+                    : (muteMouse.containsMouse || parent.activeFocus
+                        || parent.keyboardFocused ? Theme.hover : "transparent")
+                border.width: Theme.m3Expressive
+                    ? (parent.activeFocus || parent.keyboardFocused ? 2 : 0)
+                    : (parent.activeFocus || parent.keyboardFocused ? 1 : 0)
+                border.color: Theme.m3Expressive
+                    ? Theme.primary : Theme.accentSoft
                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                Behavior on radius {
+                    enabled: Theme.m3Expressive && !Theme.motionOff
+                    NumberAnimation {
+                        duration: Theme.m3eMorphDuration
+                        easing.type: Theme.springEasing
+                        easing.overshoot: Theme.m3eMorphOvershoot
+                    }
+                }
+
+                M3StateLayer {
+                    active: Theme.m3Expressive
+                    area: muteMouse
+                    ink: Theme.text
+                }
             }
 
             Text {
@@ -187,24 +220,46 @@ ColumnLayout {
                     ? Theme.surfaceContainerHighest : Theme.surfaceAlt
                 showEdge: Theme.m3Expressive
                 edgeColor: Theme.outlineVariant
+                showEndStop: Theme.m3Expressive
             }
         }
 
         handle: Rectangle {
-            x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
+            x: slider.leftPadding + slider.visualPosition
+                * (slider.availableWidth - width)
             y: slider.topPadding + slider.availableHeight / 2 - height / 2
-            width: Theme.m3Expressive ? 20 : 14
-            height: Theme.m3Expressive ? 20 : 14
-            radius: width / 2
+            width: Theme.m3Expressive
+                ? (slider.pressed ? 8 : 20) : 14
+            height: Theme.m3Expressive
+                ? (slider.pressed ? 28 : 20) : 14
+            radius: Theme.m3Expressive
+                ? Math.min(width, height) / 2 : width / 2
             color: root.muted ? Theme.subtext
                 : (Theme.m3Expressive ? Theme.primary : Theme.accentSoft)
-            border.width: 2
+            border.width: Theme.m3Expressive && slider.pressed ? 0 : 2
             border.color: slider.activeFocus || slider.keyboardFocused
                 ? (Theme.m3Expressive ? Theme.onPrimary : Theme.accentSoft)
                 : (Theme.m3Expressive ? Theme.onPrimary : Theme.surface)
-            scale: slider.pressed ? 1.15 : 1
+            scale: slider.pressed
+                ? (Theme.m3Expressive ? 1.06 : 1.15) : 1
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            Behavior on width {
+                enabled: Theme.m3Expressive && !Theme.motionOff
+                NumberAnimation {
+                    duration: Theme.m3eMorphDuration
+                    easing.type: Theme.springEasing
+                    easing.overshoot: Theme.m3eOvershootBounce
+                }
+            }
+            Behavior on height {
+                enabled: Theme.m3Expressive && !Theme.motionOff
+                NumberAnimation {
+                    duration: Theme.m3eMorphDuration
+                    easing.type: Theme.springEasing
+                    easing.overshoot: Theme.m3eOvershootBounce
+                }
+            }
             Behavior on scale {
                 NumberAnimation {
                     duration: Theme.m3Expressive

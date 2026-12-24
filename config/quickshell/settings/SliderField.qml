@@ -73,28 +73,49 @@ RowLayout {
                     : Theme.withAlpha(Theme.outlineVariant, 0.28)
                 showEdge: Theme.m3Expressive && root.enabled
                 edgeColor: Theme.outlineVariant
+                showEndStop: Theme.m3Expressive && root.enabled
             }
         }
 
         handle: Rectangle {
-            x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
+            x: slider.leftPadding + slider.visualPosition
+                * (slider.availableWidth - width)
             y: slider.topPadding + (slider.availableHeight - height) / 2
-            width: Theme.m3Expressive ? 20 : 14
-            height: Theme.m3Expressive ? 20 : 14
-            radius: width / 2
+            width: Theme.m3Expressive
+                ? (slider.pressed ? 8 : 20) : 14
+            height: Theme.m3Expressive
+                ? (slider.pressed ? 28 : 20) : 14
+            radius: Theme.m3Expressive
+                ? Math.min(width, height) / 2 : width / 2
             color: !root.enabled
                 ? Theme.withAlpha(Theme.outline, 0.5)
                 : (slider.pressed
                     ? (Theme.m3Expressive ? Theme.primary : Theme.accentSoft)
                     : (Theme.m3Expressive ? Theme.primary : Theme.accent))
-            border.width: Theme.m3Expressive ? 2 : 2
+            border.width: Theme.m3Expressive && slider.pressed ? 0 : 2
             border.color: !root.enabled
                 ? Theme.withAlpha(Theme.bg, 0.45)
                 : (Theme.m3Expressive ? Theme.onPrimary : Theme.bg)
             scale: root.enabled && slider.pressed
-                ? (Theme.m3Expressive ? 1.22 : 1.05) : 1
+                ? (Theme.m3Expressive ? 1.06 : 1.05) : 1
             opacity: root.enabled ? 1 : 0.8
 
+            Behavior on width {
+                enabled: Theme.m3Expressive && !Theme.motionOff
+                NumberAnimation {
+                    duration: Theme.m3eMorphDuration
+                    easing.type: Theme.springEasing
+                    easing.overshoot: Theme.m3eOvershootBounce
+                }
+            }
+            Behavior on height {
+                enabled: Theme.m3Expressive && !Theme.motionOff
+                NumberAnimation {
+                    duration: Theme.m3eMorphDuration
+                    easing.type: Theme.springEasing
+                    easing.overshoot: Theme.m3eOvershootBounce
+                }
+            }
             Behavior on scale {
                 enabled: !Theme.motionOff
                 SpringAnimation {
