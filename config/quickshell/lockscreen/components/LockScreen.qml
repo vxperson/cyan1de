@@ -184,6 +184,7 @@ Item {
             if (result === PamResult.Success) {
                 root.unlock();
             } else {
+                SoundFX.wrongPassword();
                 root.message = "Incorrect password";
                 root.messageError = true;
                 root.queuedPassword = "";

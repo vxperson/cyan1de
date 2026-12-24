@@ -146,6 +146,12 @@ Item {
     }
 
     SoundEffect {
+        id: wrongPasswordEffect
+        source: root.soundDir + "passwordwrong.wav"
+        volume: root.volume
+    }
+
+    SoundEffect {
         id: openCloseAppletEffect
         source: root.soundDir + "opencloseqsapplet.wav"
         volume: root.volume
@@ -212,6 +218,7 @@ Item {
         case "lowbattery": return lowBatteryEffect;
         case "lock": return lockEffect;
         case "unlock": return unlockEffect;
+        case "passwordwrong": return wrongPasswordEffect;
         case "opencloseqsapplet": return openCloseAppletEffect;
         case "slidersnap": return sliderSnapEffect0;
         case "workspaceswitch": return workspaceSwitchEffect;
@@ -322,6 +329,10 @@ Item {
 
     function unlock() {
         root.play("unlock");
+    }
+
+    function wrongPassword() {
+        root.play("passwordwrong");
     }
 
     function openCloseApplet() {
