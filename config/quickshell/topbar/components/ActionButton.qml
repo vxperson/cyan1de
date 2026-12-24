@@ -53,9 +53,11 @@ Rectangle {
     color: mouse.containsMouse
         ? (danger ? "#2a181b" : Theme.hover)
         : (danger ? "#1e1416" : Theme.surfaceAlt)
-    scale: (root.press > 0.5 ? Theme.m3ePressScale
-            : (mouse.containsMouse && Theme.m3Expressive ? Theme.m3eHoverScale : 1))
-        * (0.94 + 0.06 * root.entrance)
+    // Hover feedback uses colour, radius morph and the state layer instead of
+    // scaling up: a hover scale grows past the popup's clipped content area
+    // and cuts the button sides off. Press scaling only shrinks inward.
+    scale: (root.press > 0.5 ? Theme.m3ePressScale : 1)
+        * (0.94 + 0.06 * Math.min(1, root.entrance))
     opacity: root.entrance
     transform: Translate {
         y: (1 - root.entrance) * (Theme.m3Expressive ? 12 : 7)
