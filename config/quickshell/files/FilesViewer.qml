@@ -334,6 +334,8 @@ Item {
                     visible: (root.imageKind && mainImage.status === Image.Ready)
                         || (root.pdfKind && root.pdfImage !== "" && !root.pdfLoading
                             && mainImage.status === Image.Ready)
+                        || (root.videoKind && root.thumb !== ""
+                            && mainImage.status === Image.Ready)
                     anchors.fill: parent
                     anchors.margins: 6
                     source: root.open && root.e
