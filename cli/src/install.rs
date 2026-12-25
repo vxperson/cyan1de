@@ -234,22 +234,115 @@ pub fn remove(home: &Path, options: &RemoveOptions) -> Result<()> {
     Ok(())
 }
 
-fn migrate_topbar_autostart(home: &Path) -> Result<bool> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LegacyAutostart {
+    Topbar,
+    Welcome,
+    Lockscreen,
+    RetiredApp,
+}
+
+fn classify_legacy_qs_command(command: &str) -> Option<LegacyAutostart> {
+    let mut tokens = command.split_whitespace();
+    let mut program = tokens.next()?;
+    if program == "env" {
+        loop {
+            let token = tokens.next()?;
+            if token.contains('=') {
+                continue;
+            }
+            program = token;
+            break;
+        }
+    }
+    if program != "qs" || tokens.next()? != "-c" {
+        return None;
+    }
+    let config = tokens.next()?;
+    if tokens.any(|arg| arg != "-d" && arg != "-n") {
+        return None;
+    }
+    match config {
+        "topbar" => Some(LegacyAutostart::Topbar),
+        "welcome" => Some(LegacyAutostart::Welcome),
+        "lockscreen" => Some(LegacyAutostart::Lockscreen),
+        "osd" | "launcher" | "emoji" | "background" | "settings" | "notifications" => {
+            Some(LegacyAutostart::RetiredApp)
+        }
+        _ => None,
+    }
+}
+
+fn exec_cmd_body(line: &str) -> Option<&str> {
+    line.trim()
+        .strip_prefix("hl.exec_cmd(\"")?
+        .strip_suffix("\")")
+}
+
+fn replace_exec_cmd(line: &str, command: &str) -> String {
+    let indent = &line[..line.len() - line.trim_start().len()];
+    format!("{indent}hl.exec_cmd(\"{command}\")")
+}
+
+/// Remove Quickshell app daemons from older autostart.lua files and move the
+/// topbar/welcome/lockscreen entries to their current wrappers. Older cyan1de
+/// releases launched osd, launcher, emoji, background, settings, notifications
+/// and welcome on every Hyprland start; upgrades preserve ~/.config/hypr, so
+/// repair must migrate those legacy entries instead of leaving every app open.
+pub(crate) fn migrate_legacy_autostart(home: &Path) -> Result<bool> {
+    const TOPBAR: &str = "~/.config/quickshell/shared/qs-run.sh -c topbar -d";
+    const WELCOME: &str = "~/.config/quickshell/welcome/autostart.sh";
+    const LOCKSCREEN: &str = "~/.config/quickshell/lockscreen/lock.sh";
+
     let path = paths::hypr_dir(home).join("hyprland/autostart.lua");
     let Ok(text) = fs::read_to_string(&path) else {
         return Ok(false);
     };
-    let old = "env QSG_RENDER_LOOP=threaded qs -c topbar -d";
-    if !text.contains(old) {
+
+    let mut have_topbar = false;
+    let mut have_welcome = false;
+    let mut have_lockscreen = false;
+    for command in text.lines().filter_map(exec_cmd_body) {
+        match command {
+            TOPBAR => have_topbar = true,
+            WELCOME => have_welcome = true,
+            LOCKSCREEN => have_lockscreen = true,
+            _ => {}
+        }
+    }
+
+    let mut changed = false;
+    let mut lines = Vec::new();
+    for line in text.lines() {
+        if let Some(kind) = exec_cmd_body(line).and_then(classify_legacy_qs_command) {
+            changed = true;
+            let (command, present) = match kind {
+                LegacyAutostart::Topbar => (TOPBAR, &mut have_topbar),
+                LegacyAutostart::Welcome => (WELCOME, &mut have_welcome),
+                LegacyAutostart::Lockscreen => (LOCKSCREEN, &mut have_lockscreen),
+                LegacyAutostart::RetiredApp => {
+                    continue;
+                }
+            };
+            if *present {
+                continue;
+            }
+            *present = true;
+            lines.push(replace_exec_cmd(line, command));
+            continue;
+        }
+        lines.push(line.to_string());
+    }
+
+    if !changed {
         return Ok(false);
     }
-    let updated = text.replacen(
-        old,
-        "~/.config/quickshell/shared/qs-run.sh -c topbar -d",
-        1,
-    );
-    fs::write(&path, updated)
-        .with_context(|| format!("unable to update {}", path.display()))?;
+
+    let mut updated = lines.join("\n");
+    if text.ends_with('\n') {
+        updated.push('\n');
+    }
+    fs::write(&path, updated).with_context(|| format!("unable to update {}", path.display()))?;
     Ok(true)
 }
 
@@ -316,8 +409,8 @@ pub fn repair(home: &Path, dry_run: bool, no_packages: bool) -> Result<RepairRep
 
     if !dry_run {
         packages::refresh_font_cache();
-        if migrate_topbar_autostart(home)? {
-            ui::ok("Updated topbar autostart to the low-memory launcher");
+        if migrate_legacy_autostart(home)? {
+            ui::ok("Removed legacy cyan1de app launches from Hyprland autostart");
         }
         ui::heading("Default applications");
         packages::set_mime_defaults(home);
@@ -349,4 +442,99 @@ pub fn repair(home: &Path, dry_run: bool, no_packages: bool) -> Result<RepairRep
     }
 
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temp_home(label: &str) -> PathBuf {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "cyanctl-install-test-{label}-{}-{stamp}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn write_autostart(home: &Path, text: &str) -> PathBuf {
+        let path = home.join(".config/hypr/hyprland/autostart.lua");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, text).unwrap();
+        path
+    }
+
+    #[test]
+    fn migrates_legacy_quickshell_autostart_apps() {
+        let home = temp_home("legacy-autostart");
+        let path = write_autostart(
+            &home,
+            "hl.on(\"hyprland.start\", function ()\n\
+             \x20   hl.exec_cmd(\"env QSG_RENDER_LOOP=threaded qs -c topbar -d\")\n\
+             \x20   hl.exec_cmd(\"env QSG_RENDER_LOOP=threaded qs -c osd -d\")\n\
+             \x20   hl.exec_cmd(\"env QSG_RENDER_LOOP=threaded qs -c launcher -d\")\n\
+             \x20   hl.exec_cmd(\"env QSG_RENDER_LOOP=threaded qs -c emoji -d\")\n\
+             \x20   hl.exec_cmd(\"env QSG_RENDER_LOOP=threaded qs -c background -d\")\n\
+             \x20   hl.exec_cmd(\"env QSG_RENDER_LOOP=threaded qs -c settings -d\")\n\
+             \x20   hl.exec_cmd(\"env QSG_RENDER_LOOP=threaded qs -c notifications -d\")\n\
+             \x20   hl.exec_cmd(\"env QSG_RENDER_LOOP=threaded qs -c welcome -d\")\n\
+             \x20   hl.exec_cmd(\"~/.config/quickshell/lockscreen/lock.sh\")\n\
+             \x20   hl.exec_cmd(\"discord\")\n\
+             \x20   hl.exec_cmd(\"~/.config/quickshell/calculator/toggle.sh\")\n\
+             end)\n",
+        );
+
+        assert!(migrate_legacy_autostart(&home).unwrap());
+        let updated = fs::read_to_string(&path).unwrap();
+        assert!(updated.contains("~/.config/quickshell/shared/qs-run.sh -c topbar -d"));
+        assert!(updated.contains("~/.config/quickshell/welcome/autostart.sh"));
+        assert!(updated.contains("~/.config/quickshell/lockscreen/lock.sh"));
+        assert!(updated.contains("hl.exec_cmd(\"discord\")"));
+        assert!(updated.contains("hl.exec_cmd(\"~/.config/quickshell/calculator/toggle.sh\")"));
+        for retired in [
+            "osd",
+            "launcher",
+            "emoji",
+            "background",
+            "settings",
+            "notifications",
+        ] {
+            assert!(!updated.contains(&format!("qs -c {retired}")));
+        }
+        assert!(!updated.contains("qs -c welcome"));
+        assert!(!updated.contains("qs -c topbar"));
+        assert!(updated.ends_with("end)\n"));
+        assert_eq!(updated.matches("qs-run.sh -c topbar -d").count(), 1);
+
+        assert!(!migrate_legacy_autostart(&home).unwrap());
+        assert_eq!(fs::read_to_string(&path).unwrap(), updated);
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn legacy_autostart_does_not_drop_duplicate_current_entries() {
+        let home = temp_home("legacy-dedup");
+        let path = write_autostart(
+            &home,
+            "hl.on(\"hyprland.start\", function ()\n\
+             \x20   hl.exec_cmd(\"~/.config/quickshell/shared/qs-run.sh -c topbar -d\")\n\
+             \x20   hl.exec_cmd(\"qs -c topbar -d\")\n\
+             \x20   hl.exec_cmd(\"qs -c osd -d\")\n\
+             \x20   hl.exec_cmd(\"qs -c emoji -n -d\")\n\
+             end)",
+        );
+
+        assert!(migrate_legacy_autostart(&home).unwrap());
+        let updated = fs::read_to_string(&path).unwrap();
+        assert_eq!(updated.matches("qs-run.sh -c topbar -d").count(), 1);
+        assert!(!updated.contains("qs -c osd"));
+        assert!(!updated.contains("qs -c emoji"));
+        assert!(!updated.ends_with('\n'));
+        fs::remove_dir_all(&home).unwrap();
+    }
 }

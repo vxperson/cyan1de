@@ -2792,9 +2792,20 @@ ShellRoot {
 
     function normalizeAutostartCommand(command) {
         const value = String(command || "").trim();
-        // Migrate older sessions to the shared low-memory launcher wrapper.
-        if (/^(?:env\s+QSG_RENDER_LOOP=\S+\s+)?qs\s+-c\s+topbar\b/.test(value))
-            return "~/.config/quickshell/shared/qs-run.sh -c topbar -d";
+        // Migrate older sessions from standalone Quickshell app daemons to the
+        // single topbar process and the first-run welcome/lockscreen wrappers.
+        const legacy = /^(?:env\s+(?:\S+=\S+\s+)*)?qs\s+-c\s+([a-z0-9_-]+)(?:\s+(?:-n|-d))*$/i.exec(value);
+        if (legacy) {
+            const config = legacy[1].toLowerCase();
+            if (config === "topbar")
+                return "~/.config/quickshell/shared/qs-run.sh -c topbar -d";
+            if (config === "welcome")
+                return "~/.config/quickshell/welcome/autostart.sh";
+            if (config === "lockscreen")
+                return "~/.config/quickshell/lockscreen/lock.sh";
+            if (["osd", "launcher", "emoji", "background", "settings", "notifications"].indexOf(config) >= 0)
+                return "";
+        }
         return value;
     }
 
@@ -2803,8 +2814,13 @@ ShellRoot {
         const list = [];
         const re = /hl\s*\.\s*exec_cmd\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)/g;
         let m;
-        while ((m = re.exec(t)) !== null)
-            list.push(root.normalizeAutostartCommand(m[1].replace(/\\"/g, "\"").replace(/\\\\/g, "\\")));
+        while ((m = re.exec(t)) !== null) {
+            const raw = m[1].replace(/\\"/g, "\"").replace(/\\\\/g, "\\");
+            const command = root.normalizeAutostartCommand(raw);
+            if (command === "" || list.indexOf(command) >= 0)
+                continue;
+            list.push(command);
+        }
         autostart = list;
         autostartLoaded = true;
     }

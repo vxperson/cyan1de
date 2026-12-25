@@ -346,6 +346,7 @@ pub fn import_settings(home: &Path, input: &Path) -> Result<usize> {
         write_file_atomic(&destination, bytes, *mode)
             .with_context(|| format!("unable to restore {relative}"))?;
     }
+    let migrated_autostart = crate::install::migrate_legacy_autostart(home)?;
 
     crate::ui::heading("Import settings");
     crate::ui::ok(&format!(
@@ -354,6 +355,9 @@ pub fn import_settings(home: &Path, input: &Path) -> Result<usize> {
         if restore.len() == 1 { "" } else { "s" },
         input.display()
     ));
+    if migrated_autostart {
+        crate::ui::note("Removed legacy cyan1de app launches from Hyprland autostart.");
+    }
     crate::ui::note("Reload Hyprland or log out and back in to apply all imported settings.");
     Ok(restore.len())
 }
@@ -444,6 +448,35 @@ mod tests {
         );
         assert_eq!(fs::read_to_string(&firefox).unwrap(), "// cyan1de\n");
 
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn import_migrates_legacy_autostart_apps() {
+        let home = temp_home("legacy-autostart");
+        let autostart = home.join(".config/hypr/hyprland/autostart.lua");
+        fs::create_dir_all(autostart.parent().unwrap()).unwrap();
+        fs::write(
+            &autostart,
+            "hl.on(\"hyprland.start\", function ()\n\
+             \x20   hl.exec_cmd(\"env QSG_RENDER_LOOP=threaded qs -c topbar -d\")\n\
+             \x20   hl.exec_cmd(\"env QSG_RENDER_LOOP=threaded qs -c settings -d\")\n\
+             \x20   hl.exec_cmd(\"qs -c osd -d\")\n\
+             \x20   hl.exec_cmd(\"qs -c welcome -d\")\n\
+             end)\n",
+        )
+        .unwrap();
+        let output = home.join("backup.cyanset");
+        backup_settings(&home, Some(&output), false).unwrap();
+        fs::remove_file(&autostart).unwrap();
+
+        import_settings(&home, &output).unwrap();
+        let restored = fs::read_to_string(&autostart).unwrap();
+        assert!(restored.contains("~/.config/quickshell/shared/qs-run.sh -c topbar -d"));
+        assert!(restored.contains("~/.config/quickshell/welcome/autostart.sh"));
+        assert!(!restored.contains("qs -c settings"));
+        assert!(!restored.contains("qs -c osd"));
+        assert!(!restored.contains("qs -c welcome"));
         fs::remove_dir_all(&home).unwrap();
     }
 
