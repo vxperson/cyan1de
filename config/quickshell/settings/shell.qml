@@ -3032,7 +3032,7 @@ ShellRoot {
         if (/xf86/.test(key) || /wpctl|brightnessctl|playerctl/.test(command))
             return "MEDIA & HARDWARE";
 
-        if (/recorder\/toggle|replay\.sh|hyprpicker|input\/layout\.sh|power\/inhibit\.sh|toggletheme|qs ipc -c topbar|call screenshot|takescreenshot|performance\/toggle|calculator\/toggle|processes\/toggle/.test(command)
+        if (/recorder\/toggle|replay\.sh|hyprpicker|input\/layout\.sh|power\/inhibit\.sh|toggletheme|qs ipc -c topbar|call screenshot|takescreenshot|performance\/toggle|calculator\/toggle/.test(command)
             || /record|clip|color|keyboard layout|idle|theme|popup|calendar|power\/session|performance|calculator|screenshot|screen ?shot/.test(label))
             return "CAPTURE & UTILITIES";
 
@@ -3040,7 +3040,7 @@ ShellRoot {
             || /focus|workspace|scratchpad|drag floating|resize floating/.test(label))
             return "NAVIGATION & WORKSPACES";
 
-        if (/hl\.dsp\.exec_cmd\(terminal\)|hl\.dsp\.exec_cmd\(filemanager\)|hl\.dsp\.exec_cmd\(browser\)|hl\.dsp\.exec_cmd\(menu\)|hl\.dsp\.window\.close|hl\.dsp\.window\.float|hl\.dsp\.window\.pseudo|togglefullscreen|lockscreen\/lock|settings\/toggle|emoji\/toggle|hl\.dsp\.layout/.test(command)
+        if (/hl\.dsp\.exec_cmd\(terminal\)|hl\.dsp\.exec_cmd\(filemanager\)|hl\.dsp\.exec_cmd\(browser\)|hl\.dsp\.exec_cmd\(menu\)|hl\.dsp\.window\.close|hl\.dsp\.window\.float|hl\.dsp\.window\.pseudo|togglefullscreen|lockscreen\/lock|settings\/toggle|emoji\/toggle|processes\/toggle|hl\.dsp\.layout/.test(command)
             || /terminal|file manager|browser|launcher|close window|floating|fullscreen|pseudo|split direction|lock screen|desktop settings|emoji picker/.test(label))
             return "APPLICATIONS & WINDOWS";
 
