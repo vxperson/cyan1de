@@ -273,6 +273,7 @@ ShellRoot {
         // Lockscreen
         add("Media controller", 6, "", "lock screen now playing music mpris", "Show now-playing controls at the bottom of the lock screen.");
         add("Fingerprint recognition", 6, "", "fingerprint fprintd biometric lock screen unlock toggle", "Allow unlocking the lock screen with an enrolled fingerprint.");
+        add("Fingerprint for sudo", 6, "", "fingerprint sudo pam fprintd authenticate password", "Let sudo accept an enrolled fingerprint first and fall back to the password.");
         add("Enrolled fingerprints", 6, "", "fingerprint fprintd biometric list remove delete", "Fingerprints currently enrolled for this account with fprintd.");
         add("Add fingerprint", 6, "", "fingerprint fprintd enroll biometric add new hand picker password prompt", "Open the hand picker, choose a finger, complete the password prompt and follow the scan progress until you click Done.");
         add("Remove fingerprint", 6, "", "fingerprint fprintd delete biometric remove", "Remove an enrolled fingerprint for this account.");

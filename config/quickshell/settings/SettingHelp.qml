@@ -65,6 +65,7 @@ QtObject {
         "Beat effects": "Make M3 Expressive progress bars, shapes and edge ribbons bounce and spin in time with the music.",
         "Edge waves": "Show wavy beat-reactive ribbons along the left and right screen edges while music plays.",
         "Fingerprint recognition": "Allow the lock screen to unlock with an enrolled fingerprint. Turn it off to require your password only.",
+        "Fingerprint for sudo": "Write a managed pam_fprintd entry to /etc/pam.d/sudo so sudo asks for an enrolled fingerprint first and falls back to your password if it fails or times out.",
         "Enrolled fingerprints": "Fingerprints currently enrolled for your account through fprintd.",
         "Add fingerprint": "Open the two-hand picker and choose a finger. The password prompt opens first, then place and lift your finger until scans complete; click Done when it is ready.",
         "Remove fingerprint": "Delete this enrolled fingerprint from your account.",

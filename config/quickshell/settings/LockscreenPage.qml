@@ -12,6 +12,9 @@ ColumnLayout {
     property var app
 
     readonly property string userName: Quickshell.env("USER") || ""
+    readonly property string fingerprintHelperPath:
+        (Quickshell.env("HOME") || "")
+            + "/.config/quickshell/settings/fingerprint_helper.py"
 
     // --- Fingerprint management (fprintd) --------------------------------
     property bool fpDeviceAvailable: false
@@ -23,6 +26,13 @@ ColumnLayout {
     property var fpFingers: []
     property string fpSelectedFinger: ""
     property string fpHoveredFinger: ""
+    property bool fpPasswordOpen: false
+    property string fpPasswordError: ""
+    property bool fpSudoActive: false
+    property bool fpSudoBusy: false
+    property bool fpSudoPasswordOpen: false
+    property bool fpSudoPending: false
+    property string fpSudoError: ""
     property bool fpEnrolling: false
     property bool fpEnrollCompleted: false
     property bool fpEnrollFailed: false
@@ -31,6 +41,9 @@ ColumnLayout {
     property string fpEnrollFingerName: ""
     property string fpDeletingFinger: ""
     property string fpDeleteError: ""
+    property string fpDeletePending: ""
+    property bool fpDeletePasswordOpen: false
+    property string fpDeletePasswordError: ""
     property string fpActionStatus: ""
     property string fpActionTone: "info"
 
@@ -83,11 +96,19 @@ ColumnLayout {
     }
 
     function fpPrettyError(text) {
-        const s = String(text || "").replace(/^Impossible to enroll:\s*/i, "").trim();
+        const s = String(text || "").replace(/^Impossible to (?:enroll|delete):\s*/i, "").trim();
         if (/No devices available/i.test(s))
             return "No fingerprint reader detected";
         if (/already in use|busy/i.test(s))
             return "Fingerprint reader is busy — try again";
+        if (/incorrect password/i.test(s))
+            return "Incorrect password — try again";
+        if (/sudo is not available/i.test(s))
+            return "sudo is not available";
+        if (/cannot use sudo|not in the sudoers/i.test(s))
+            return "This account cannot use sudo";
+        if (/pam_fprintd\.so is missing/i.test(s))
+            return "pam_fprintd.so is missing — install fprintd first";
         if (/not authorized|permission|polkit/i.test(s))
             return "Fingerprint access was not authorized";
         return s.length > 0 ? s : "Fingerprint operation failed";
@@ -145,26 +166,25 @@ ColumnLayout {
         root.fpListAnnounce = false;
     }
 
-    function startEnrollment(finger) {
+    function startEnrollment(finger, password) {
         const target = String(finger || "").trim();
         if (root.fpBusy || target.length === 0)
             return;
         root.fpSelectedFinger = target;
         root.fpHoveredFinger = "";
+        root.fpPasswordOpen = false;
+        root.fpPasswordError = "";
         root.fpEnrolling = true;
         root.fpEnrollCompleted = false;
         root.fpEnrollFailed = false;
         root.fpEnrollCancelled = false;
         root.fpEnrollStages = 0;
         root.fpEnrollFingerName = target;
-        root.setFpStatus("Complete the password prompt to authorize fingerprint access…",
-            "info");
-        const command = ["env", "LC_ALL=C", "stdbuf", "-oL", "-eL",
-            "fprintd-enroll", "-f", target];
-        if (root.userName !== "")
-            command.push(root.userName);
+        root.setFpStatus("Authorizing fingerprint enrollment…", "info");
+        fpEnrollProc.launchPassword = String(password || "");
         fpEnrollProc.running = false;
-        fpEnrollProc.command = command;
+        fpEnrollProc.command = ["python3", root.fingerprintHelperPath,
+            "enroll", target, root.userName];
         fpEnrollProc.running = true;
     }
 
@@ -205,7 +225,7 @@ ColumnLayout {
             return;
         if (/^Using device\b/i.test(text)) {
             if (root.fpActionStatus === "Starting fingerprint enrollment…"
-                    || root.fpActionStatus.indexOf("Complete the password prompt") === 0)
+                    || root.fpActionStatus === "Authorizing fingerprint enrollment…")
                 root.setFpStatus("Touch the fingerprint reader", "info");
             return;
         }
@@ -257,6 +277,11 @@ ColumnLayout {
             root.setFpStatus("No fingerprint reader detected", "error");
             return;
         }
+        if (/^sudo:|not in the sudoers|cannot use sudo|sudo is not available/i.test(text)) {
+            root.fpEnrollFailed = true;
+            root.setFpStatus(root.fpPrettyError(text), "error");
+            return;
+        }
         if (/^Impossible to enroll/i.test(text)
                 || /^failed to claim device/i.test(text)
                 || /^EnrollStart failed/i.test(text)) {
@@ -269,13 +294,32 @@ ColumnLayout {
         const text = String(line || "").trim();
         if (text.length === 0)
             return;
+        if (/Incorrect password/i.test(text))
+            return; // handled by the exit-code-200 password prompt path
         if (/No devices available/i.test(text)) {
             root.fpEnrollFailed = true;
             root.setFpStatus("No fingerprint reader detected", "error");
+        } else if (/sudo is not available|not in the sudoers|cannot use sudo/i.test(text)) {
+            root.fpEnrollFailed = true;
+            root.setFpStatus(root.fpPrettyError(text), "error");
         } else if (/not authorized|permission|polkit|failed to claim|Impossible/i.test(text)) {
             root.fpEnrollFailed = true;
             root.setFpStatus(root.fpPrettyError(text), "error");
         }
+    }
+
+    function handleEnrollWrongPassword() {
+        cancelGuard.stop();
+        root.fpEnrolling = false;
+        root.fpEnrollCancelled = false;
+        root.fpEnrollStages = 0;
+        root.fpEnrollCompleted = false;
+        root.fpEnrollFailed = false;
+        root.fpEnrollFingerName = root.fpSelectedFinger;
+        root.fpPasswordError = "Incorrect password — try again";
+        root.fpPasswordOpen = true;
+        root.setFpStatus("", "info");
+        fpPasswordFocus.restart();
     }
 
     function openFingerprintPicker() {
@@ -293,13 +337,125 @@ ColumnLayout {
     }
 
     function chooseFinger(finger) {
-        if (root.fpEnrolling || root.fpEnrollCompleted)
+        if (root.fpEnrolling || root.fpEnrollCompleted || root.fpPasswordOpen)
             return;
-        root.startEnrollment(finger);
+        root.fpSelectedFinger = String(finger || "");
+        root.fpHoveredFinger = "";
+        root.fpEnrollCompleted = false;
+        root.fpEnrollFailed = false;
+        root.fpEnrollStages = 0;
+        root.fpEnrollFingerName = root.fpSelectedFinger;
+        root.fpPasswordError = "";
+        root.setFpStatus("", "info");
+        root.fpPasswordOpen = true;
+        fpPasswordFocus.restart();
+    }
+
+    function submitFingerprintPassword() {
+        if (!root.fpPasswordOpen)
+            return;
+        const password = fpPasswordField.text;
+        if (password.length === 0) {
+            root.fpPasswordError = "Enter your password";
+            fpPasswordField.forceActiveFocus();
+            return;
+        }
+        fpPasswordField.text = "";
+        root.fpPasswordError = "";
+        root.startEnrollment(root.fpSelectedFinger, password);
+    }
+
+    function cancelFingerprintPassword() {
+        fpPasswordField.text = "";
+        root.fpPasswordOpen = false;
+        root.fpPasswordError = "";
+        if (!root.fpEnrolling && !root.fpEnrollCompleted) {
+            root.fpSelectedFinger = "";
+            root.fpHoveredFinger = "";
+            root.setFpStatus("", "info");
+        }
     }
 
     function finishFingerprintPicker() {
         fpDialog.close();
+    }
+
+    function refreshSudoFingerprintState() {
+        try {
+            sudoPamFile.reload();
+            sudoPamFile.waitForJob();
+            const text = sudoPamFile.text() || "";
+            root.fpSudoActive = text.indexOf("# BEGIN cyan1de FINGERPRINT SUDO") >= 0
+                && text.indexOf("pam_fprintd.so") >= 0;
+        } catch (e) {
+            root.fpSudoActive = false;
+        }
+    }
+
+    function requestSudoFingerprintToggle(value) {
+        if (root.fpSudoBusy)
+            return;
+        const wanted = value === true;
+        if (wanted === root.fpSudoActive)
+            return;
+        root.fpSudoPending = wanted;
+        root.fpSudoError = "";
+        fpSudoField.text = "";
+        root.fpSudoPasswordOpen = true;
+        fpSudoFocus.restart();
+    }
+
+    function submitSudoPassword() {
+        if (!root.fpSudoPasswordOpen || root.fpSudoBusy)
+            return;
+        const password = fpSudoField.text;
+        if (password.length === 0) {
+            root.fpSudoError = "Enter your password";
+            fpSudoField.forceActiveFocus();
+            return;
+        }
+        fpSudoField.text = "";
+        root.fpSudoError = "";
+        root.fpSudoBusy = true;
+        root.fpSudoPasswordOpen = false;
+        fpSudoProc.lastLine = "";
+        fpSudoProc.launchPassword = password;
+        fpSudoProc.running = false;
+        fpSudoProc.command = ["python3", root.fingerprintHelperPath,
+            root.fpSudoPending ? "pam-enable" : "pam-disable"];
+        fpSudoProc.running = true;
+    }
+
+    function cancelSudoPasswordPrompt() {
+        if (root.fpSudoBusy)
+            return;
+        fpSudoField.text = "";
+        root.fpSudoPasswordOpen = false;
+        root.fpSudoError = "";
+        root.fpSudoPending = root.fpSudoActive;
+    }
+
+    function finishSudoToggle(exitCode) {
+        root.fpSudoBusy = false;
+        if (exitCode === 0) {
+            fpSudoField.text = "";
+            root.fpSudoPasswordOpen = false;
+            root.fpSudoError = "";
+            root.fpSudoActive = root.fpSudoPending;
+            root.setFpStatus(root.fpSudoPending
+                ? "Fingerprint unlock for sudo enabled."
+                : "Fingerprint unlock for sudo disabled.", "success");
+            root.refreshSudoFingerprintState();
+            return;
+        }
+        const message = fpSudoProc.lastLine.length > 0
+            ? root.fpPrettyError(fpSudoProc.lastLine)
+            : (exitCode === 200 ? "Incorrect password — try again"
+                : "Could not update sudo fingerprint authentication");
+        fpSudoField.text = "";
+        root.fpSudoError = message;
+        root.fpSudoPasswordOpen = true;
+        fpSudoFocus.restart();
     }
 
     function fpDialogStatusTitle() {
@@ -316,17 +472,83 @@ ColumnLayout {
         return "Enrollment";
     }
 
-    function removeFingerprint(finger) {
+    function requestRemoveFingerprint(finger) {
+        if (root.fpBusy || !root.fpDeviceAvailable || !finger)
+            return;
+        root.fpDeletePending = finger;
+        root.fpDeletePasswordError = "";
+        root.fpDeleteError = "";
+        fpDeleteField.text = "";
+        root.fpDeletePasswordOpen = true;
+        fpDeleteFocus.restart();
+    }
+
+    function startFingerprintRemoval(finger, password) {
         if (root.fpBusy || !root.fpDeviceAvailable || !finger)
             return;
         root.fpDeletingFinger = finger;
         root.fpDeleteError = "";
         root.setFpStatus("Removing " + root.fpFingerLabel(finger) + "…", "info");
         root.fpDeleteOutput = "";
+        fpDeleteProc.launchPassword = String(password || "");
         fpDeleteProc.running = false;
-        fpDeleteProc.command = ["env", "LC_ALL=C", "fprintd-delete",
-            root.userName, "-f", finger];
+        fpDeleteProc.command = ["python3", root.fingerprintHelperPath,
+            "delete", finger, root.userName];
         fpDeleteProc.running = true;
+    }
+
+    function submitDeletePassword() {
+        if (!root.fpDeletePasswordOpen || root.fpDeletingFinger !== "")
+            return;
+        const password = fpDeleteField.text;
+        if (password.length === 0) {
+            root.fpDeletePasswordError = "Enter your password";
+            fpDeleteField.forceActiveFocus();
+            return;
+        }
+        const finger = root.fpDeletePending;
+        fpDeleteField.text = "";
+        root.fpDeletePasswordError = "";
+        root.fpDeletePasswordOpen = false;
+        root.startFingerprintRemoval(finger, password);
+    }
+
+    function cancelDeletePasswordPrompt() {
+        if (root.fpDeletingFinger !== "")
+            return;
+        fpDeleteField.text = "";
+        root.fpDeletePasswordError = "";
+        root.fpDeletePasswordOpen = false;
+        root.fpDeletePending = "";
+    }
+
+    function handleDeleteFinished(exitCode) {
+        const finger = root.fpDeletingFinger || root.fpDeletePending;
+        root.fpDeletingFinger = "";
+        if (exitCode === 200) {
+            root.fpDeletePasswordError = "Incorrect password — try again";
+            root.fpDeletePasswordOpen = true;
+            root.setFpStatus("", "info");
+            fpDeleteFocus.restart();
+            return;
+        }
+        if (exitCode === 0) {
+            root.fpDeletePending = "";
+            root.fpDeletePasswordOpen = false;
+            root.fpDeletePasswordError = "";
+            root.fpDeleteError = "";
+            root.setFpStatus(root.fpFingerLabel(finger) + " removed", "success");
+        } else {
+            const detail = root.fpDeleteError.trim() || root.fpDeleteOutput.trim();
+            const message = detail.length > 0
+                ? root.fpPrettyError(detail) : "Could not remove fingerprint";
+            root.setFpStatus("Could not remove " + root.fpFingerLabel(finger)
+                + (detail.length > 0 ? " — " + message : ""), "error");
+            root.fpDeletePasswordError = message;
+            root.fpDeletePasswordOpen = true;
+            fpDeleteFocus.restart();
+        }
+        root.refreshFingerprints(false);
     }
 
     property string fpDeleteOutput: ""
@@ -335,12 +557,48 @@ ColumnLayout {
         target: root.app
         ignoreUnknownSignals: true
         function onShownChanged() {
-            if (root.app && root.app.shown)
+            if (root.app && root.app.shown) {
                 root.refreshFingerprints(false);
+                root.refreshSudoFingerprintState();
+            }
         }
     }
 
-    Component.onCompleted: root.refreshFingerprints(false)
+    Component.onCompleted: {
+        root.refreshFingerprints(false);
+        root.refreshSudoFingerprintState();
+    }
+
+    onFpSudoPasswordOpenChanged: {
+        if (root.fpSudoPasswordOpen) {
+            fpSudoAuthDialog.open();
+            fpSudoField.text = "";
+            fpSudoFocus.restart();
+        } else if (fpSudoAuthDialog.opened) {
+            fpSudoAuthDialog.close();
+        }
+    }
+
+    onFpDeletePasswordOpenChanged: {
+        if (root.fpDeletePasswordOpen) {
+            fpDeleteAuthDialog.open();
+            fpDeleteField.text = "";
+            fpDeleteFocus.restart();
+        } else if (fpDeleteAuthDialog.opened) {
+            fpDeleteAuthDialog.close();
+        }
+    }
+
+    FileView {
+        id: sudoPamFile
+        path: "/etc/pam.d/sudo"
+        preload: true
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onLoadedChanged: if (loaded) root.refreshSudoFingerprintState()
+        onFileChanged: root.refreshSudoFingerprintState()
+    }
 
     Process {
         id: fpListProc
@@ -384,8 +642,15 @@ ColumnLayout {
 
     Process {
         id: fpEnrollProc
+        property string launchPassword: ""
         running: false
+        stdinEnabled: true
         command: []
+        onStarted: {
+            if (launchPassword.length > 0)
+                write(launchPassword + "\n");
+            launchPassword = "";
+        }
         stdout: SplitParser {
             onRead: function (line) {
                 root.handleEnrollLine(line);
@@ -397,8 +662,63 @@ ColumnLayout {
             }
         }
         onExited: function (exitCode) {
-            root.finishEnrollment(exitCode);
+            if (exitCode === 200)
+                root.handleEnrollWrongPassword();
+            else
+                root.finishEnrollment(exitCode);
         }
+    }
+
+    Process {
+        id: fpSudoProc
+        property string launchPassword: ""
+        property string lastLine: ""
+        running: false
+        stdinEnabled: true
+        command: []
+        onStarted: {
+            if (launchPassword.length > 0)
+                write(launchPassword + "\n");
+            launchPassword = "";
+        }
+        stdout: SplitParser {
+            onRead: function (line) {
+                const text = String(line || "").trim();
+                if (text.length > 0)
+                    fpSudoProc.lastLine = text;
+            }
+        }
+        stderr: SplitParser {
+            onRead: function (line) {
+                const text = String(line || "").trim();
+                if (text.length > 0)
+                    fpSudoProc.lastLine = text;
+            }
+        }
+        onExited: function (exitCode) {
+            root.finishSudoToggle(exitCode);
+        }
+    }
+
+    Timer {
+        id: fpPasswordFocus
+        interval: 50
+        onTriggered: if (root.fpPasswordOpen && fpPasswordField)
+            fpPasswordField.forceActiveFocus()
+    }
+
+    Timer {
+        id: fpSudoFocus
+        interval: 50
+        onTriggered: if (root.fpSudoPasswordOpen && fpSudoField)
+            fpSudoField.forceActiveFocus()
+    }
+
+    Timer {
+        id: fpDeleteFocus
+        interval: 50
+        onTriggered: if (root.fpDeletePasswordOpen && fpDeleteField)
+            fpDeleteField.forceActiveFocus()
     }
 
     Timer {
@@ -417,8 +737,15 @@ ColumnLayout {
 
     Process {
         id: fpDeleteProc
+        property string launchPassword: ""
         running: false
+        stdinEnabled: true
         command: []
+        onStarted: {
+            if (launchPassword.length > 0)
+                write(launchPassword + "\n");
+            launchPassword = "";
+        }
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: root.fpDeleteOutput = text
@@ -428,18 +755,7 @@ ColumnLayout {
             onStreamFinished: root.fpDeleteError = text
         }
         onExited: function (exitCode) {
-            const finger = root.fpDeletingFinger;
-            root.fpDeletingFinger = "";
-            if (exitCode === 0) {
-                root.setFpStatus(root.fpFingerLabel(finger) + " removed", "success");
-            } else {
-                const detail = root.fpDeleteError.trim() || root.fpDeleteOutput.trim();
-                root.setFpStatus("Could not remove "
-                    + root.fpFingerLabel(finger)
-                    + (detail.length > 0 ? " — " + root.fpPrettyError(detail) : ""),
-                    "error");
-            }
-            root.refreshFingerprints(false);
+            root.handleDeleteFinished(exitCode);
         }
     }
 
@@ -499,6 +815,16 @@ ColumnLayout {
                 root.app.lockFingerprint = value
                 root.app.queueSave()
             }
+        }
+
+        ToggleRow {
+            Layout.fillWidth: true
+            label: "Fingerprint for sudo"
+            hint: "Let sudo accept an enrolled fingerprint first, then fall back to your password"
+            tooltip: SettingHelp.textFor("Fingerprint for sudo")
+            checked: root.fpSudoActive
+            enabled: !root.fpSudoBusy
+            onToggled: value => root.requestSudoFingerprintToggle(value)
         }
 
         RowLayout {
@@ -581,7 +907,7 @@ ColumnLayout {
                             tooltip: SettingHelp.textFor("Remove fingerprint")
                             danger: true
                             enabled: !root.fpBusy
-                            onClicked: root.removeFingerprint(fingerRow.modelData)
+                            onClicked: root.requestRemoveFingerprint(fingerRow.modelData)
                         }
                     }
                 }
@@ -651,7 +977,7 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: "Clicking Add fingerprint opens the hand picker. Choosing a finger opens the password prompt, then the reader shows scan progress until you click Done."
+            text: "Add fingerprint opens the hand picker. Choosing a finger asks for your password in-app, then shows scan progress until you click Done. Fingerprint for sudo writes /etc/pam.d/sudo."
             font.family: Theme.mono
             font.pixelSize: 10
             color: Theme.dim
@@ -788,6 +1114,9 @@ ColumnLayout {
             const completed = root.fpEnrollCompleted;
             if (root.fpEnrolling)
                 root.cancelEnrollment();
+            fpPasswordField.text = "";
+            root.fpPasswordOpen = false;
+            root.fpPasswordError = "";
             root.fpSelectedFinger = "";
             root.fpHoveredFinger = "";
             if (completed && finger.length > 0) {
@@ -849,7 +1178,7 @@ ColumnLayout {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Click a finger to enroll. The password prompt opens next, then follow the scan prompts."
+                        text: "Click a finger to enroll. Enter your password in the next step, then follow the scan prompts."
                         font.family: Theme.mono
                         font.pixelSize: 10
                         color: Theme.subtext
@@ -889,11 +1218,12 @@ ColumnLayout {
                     FingerprintHand {
                         side: "left"
                         enabled: !root.fpEnrolling && !root.fpEnrollCompleted
+                            && !root.fpPasswordOpen
                         opacity: enabled ? 1 : 0.78
                         enrolledFingers: root.fpFingers
                         activeFinger: root.fpSelectedFinger
                         interactive: !root.fpEnrolling
-                            && !root.fpEnrollCompleted
+                            && !root.fpEnrollCompleted && !root.fpPasswordOpen
                         onFingerChosen: finger => root.chooseFinger(finger)
                         onFingerHovered: function (finger, hovered) {
                             if (hovered)
@@ -918,11 +1248,12 @@ ColumnLayout {
                     FingerprintHand {
                         side: "right"
                         enabled: !root.fpEnrolling && !root.fpEnrollCompleted
+                            && !root.fpPasswordOpen
                         opacity: enabled ? 1 : 0.78
                         enrolledFingers: root.fpFingers
                         activeFinger: root.fpSelectedFinger
                         interactive: !root.fpEnrolling
-                            && !root.fpEnrollCompleted
+                            && !root.fpEnrollCompleted && !root.fpPasswordOpen
                         onFingerChosen: finger => root.chooseFinger(finger)
                         onFingerHovered: function (finger, hovered) {
                             if (hovered)
@@ -969,8 +1300,132 @@ ColumnLayout {
 
             Rectangle {
                 Layout.fillWidth: true
-                visible: root.fpSelectedFinger !== ""
-                    || root.fpActionStatus !== ""
+                visible: root.fpPasswordOpen
+                implicitHeight: fpPasswordColumn.implicitHeight + 24
+                radius: Theme.m3Expressive ? 18 : Theme.controlRadius
+                color: Theme.m3Expressive
+                    ? Theme.surfaceContainerLow : Theme.surfaceAlt
+                border.width: 1
+                border.color: Theme.m3Expressive
+                    ? Theme.outlineVariant : Theme.border
+
+                ColumnLayout {
+                    id: fpPasswordColumn
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 12
+                    spacing: 8
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        PixelGlyph {
+                            glyph: "󰌾"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 15
+                            pixelIconSize: 22
+                            pixelArt: !Theme.m3Expressive
+                            color: Theme.primary
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Password required"
+                                font.family: Theme.mono
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                color: Theme.text
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Enter your password to authorize enrolling "
+                                    + root.fpFingerLabel(root.fpSelectedFinger) + "."
+                                font.family: Theme.mono
+                                font.pixelSize: 10
+                                color: Theme.subtext
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 38
+                        radius: Theme.m3Expressive ? 19 : Theme.controlRadius
+                        color: Theme.m3Expressive
+                            ? Theme.surfaceContainerHighest : Theme.surface
+                        border.width: 1
+                        border.color: fpPasswordField.activeFocus
+                            ? Theme.primary : (Theme.m3Expressive
+                                ? Theme.outlineVariant : Theme.border)
+
+                        TextInput {
+                            id: fpPasswordField
+                            anchors.fill: parent
+                            leftPadding: 12
+                            rightPadding: 12
+                            verticalAlignment: TextInput.AlignVCenter
+                            font.family: Theme.mono
+                            font.pixelSize: 12
+                            color: Theme.text
+                            selectionColor: Theme.accent
+                            selectedTextColor: Theme.bg
+                            echoMode: TextInput.Password
+                            passwordCharacter: "•"
+                            inputMethodHints: Qt.ImhSensitiveData
+                                | Qt.ImhNoPredictiveText
+                            clip: true
+                            activeFocusOnTab: root.fpPasswordOpen
+                            onAccepted: root.submitFingerprintPassword()
+                            Keys.onEscapePressed: function (event) {
+                                event.accepted = true;
+                                root.cancelFingerprintPassword();
+                            }
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        visible: root.fpPasswordError !== ""
+                        text: root.fpPasswordError
+                        font.family: Theme.mono
+                        font.pixelSize: 10
+                        color: Theme.red
+                        wrapMode: Text.WordWrap
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Item { Layout.fillWidth: true }
+
+                        SettingsButton {
+                            text: "Cancel"
+                            onClicked: root.cancelFingerprintPassword()
+                        }
+
+                        SettingsButton {
+                            icon: "󰄬"
+                            text: "Continue"
+                            primary: true
+                            onClicked: root.submitFingerprintPassword()
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                visible: !root.fpPasswordOpen && (root.fpSelectedFinger !== ""
+                    || root.fpActionStatus !== "")
                 implicitHeight: fpStatusRow.implicitHeight + 24
                 radius: Theme.m3Expressive ? 18 : Theme.controlRadius
                 color: Theme.m3Expressive
@@ -1065,6 +1520,7 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
+                visible: !root.fpPasswordOpen
 
                 Item { Layout.fillWidth: true }
 
@@ -1089,6 +1545,334 @@ ColumnLayout {
                     primary: true
                     sound: "apply"
                     onClicked: root.finishFingerprintPicker()
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: fpSudoAuthDialog
+
+        parent: Overlay.overlay
+        x: parent ? Math.round((parent.width - width) / 2) : 0
+        y: parent ? Math.round((parent.height - height) / 2) : 0
+        width: Math.min(460, parent ? parent.width - 40 : 420)
+        height: Math.min(parent ? parent.height - 40 : 560,
+            fpSudoBody.implicitHeight + 40)
+        padding: 20
+        modal: true
+        focus: true
+        closePolicy: root.fpSudoBusy
+            ? Popup.NoAutoClose : Popup.CloseOnEscape
+
+        background: Rectangle {
+            radius: Theme.m3Expressive ? 24 : Theme.panelRadius
+            color: Theme.surface
+            border.width: 1
+            border.color: Theme.m3Expressive
+                ? Theme.outlineVariant : Theme.border
+        }
+
+        Overlay.modal: Rectangle {
+            color: "#99000000"
+        }
+
+        onClosed: {
+            if (!root.fpSudoBusy && root.fpSudoPasswordOpen) {
+                fpSudoField.text = "";
+                root.fpSudoError = "";
+                root.fpSudoPasswordOpen = false;
+                root.fpSudoPending = root.fpSudoActive;
+            }
+        }
+
+        contentItem: ColumnLayout {
+            id: fpSudoBody
+
+            width: fpSudoAuthDialog.availableWidth
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                Item {
+                    width: 34
+                    height: 34
+
+                    PixelGlyph {
+                        anchors.centerIn: parent
+                        glyph: "󰈷"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 15
+                        pixelIconSize: 22
+                        pixelArt: !Theme.m3Expressive
+                        color: Theme.primary
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.fpSudoPending
+                            ? "Enable fingerprint for sudo"
+                            : "Disable fingerprint for sudo"
+                        font.family: Theme.mono
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        color: Theme.text
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Enter your password to update /etc/pam.d/sudo."
+                        font.family: Theme.mono
+                        font.pixelSize: 10
+                        color: Theme.subtext
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: root.fpSudoPending
+                    ? "sudo will ask for an enrolled fingerprint first and fall back to your password if it fails or times out."
+                    : "Removing this stops sudo from asking for a fingerprint."
+                font.family: Theme.mono
+                font.pixelSize: 10
+                color: Theme.dim
+                wrapMode: Text.WordWrap
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 38
+                radius: Theme.m3Expressive ? 19 : Theme.controlRadius
+                color: Theme.m3Expressive
+                    ? Theme.surfaceContainerHighest : Theme.surfaceAlt
+                border.width: 1
+                border.color: fpSudoField.activeFocus
+                    ? Theme.primary : (Theme.m3Expressive
+                        ? Theme.outlineVariant : Theme.border)
+
+                TextInput {
+                    id: fpSudoField
+                    anchors.fill: parent
+                    leftPadding: 12
+                    rightPadding: 12
+                    verticalAlignment: TextInput.AlignVCenter
+                    font.family: Theme.mono
+                    font.pixelSize: 12
+                    color: Theme.text
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.bg
+                    echoMode: TextInput.Password
+                    passwordCharacter: "•"
+                    inputMethodHints: Qt.ImhSensitiveData
+                        | Qt.ImhNoPredictiveText
+                    clip: true
+                    activeFocusOnTab: root.fpSudoPasswordOpen
+                    onAccepted: root.submitSudoPassword()
+                    Keys.onEscapePressed: function (event) {
+                        event.accepted = true;
+                        root.cancelSudoPasswordPrompt();
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: root.fpSudoError !== ""
+                text: root.fpSudoError
+                font.family: Theme.mono
+                font.pixelSize: 10
+                color: Theme.red
+                wrapMode: Text.WordWrap
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Item { Layout.fillWidth: true }
+
+                SettingsButton {
+                    text: "Cancel"
+                    enabled: !root.fpSudoBusy
+                    onClicked: root.cancelSudoPasswordPrompt()
+                }
+
+                SettingsButton {
+                    icon: "󰄬"
+                    text: "Continue"
+                    primary: true
+                    enabled: !root.fpSudoBusy
+                    sound: "apply"
+                    onClicked: root.submitSudoPassword()
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: fpDeleteAuthDialog
+
+        parent: Overlay.overlay
+        x: parent ? Math.round((parent.width - width) / 2) : 0
+        y: parent ? Math.round((parent.height - height) / 2) : 0
+        width: Math.min(460, parent ? parent.width - 40 : 420)
+        height: Math.min(parent ? parent.height - 40 : 560,
+            fpDeleteBody.implicitHeight + 40)
+        padding: 20
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape
+
+        background: Rectangle {
+            radius: Theme.m3Expressive ? 24 : Theme.panelRadius
+            color: Theme.surface
+            border.width: 1
+            border.color: Theme.m3Expressive
+                ? Theme.outlineVariant : Theme.border
+        }
+
+        Overlay.modal: Rectangle {
+            color: "#99000000"
+        }
+
+        onClosed: {
+            if (root.fpDeletePasswordOpen && root.fpDeletingFinger === "") {
+                fpDeleteField.text = "";
+                root.fpDeletePasswordError = "";
+                root.fpDeletePasswordOpen = false;
+                root.fpDeletePending = "";
+            }
+        }
+
+        contentItem: ColumnLayout {
+            id: fpDeleteBody
+
+            width: fpDeleteAuthDialog.availableWidth
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                Item {
+                    width: 34
+                    height: 34
+
+                    PixelGlyph {
+                        anchors.centerIn: parent
+                        glyph: "󰈷"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 15
+                        pixelIconSize: 22
+                        pixelArt: !Theme.m3Expressive
+                        color: Theme.red
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Remove " + root.fpFingerLabel(root.fpDeletePending) + "?"
+                        font.family: Theme.mono
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        color: Theme.text
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Enter your password to delete this fingerprint from your account."
+                        font.family: Theme.mono
+                        font.pixelSize: 10
+                        color: Theme.subtext
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: "You will need to enroll this finger again to use it for unlock or sudo."
+                font.family: Theme.mono
+                font.pixelSize: 10
+                color: Theme.dim
+                wrapMode: Text.WordWrap
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 38
+                radius: Theme.m3Expressive ? 19 : Theme.controlRadius
+                color: Theme.m3Expressive
+                    ? Theme.surfaceContainerHighest : Theme.surfaceAlt
+                border.width: 1
+                border.color: fpDeleteField.activeFocus
+                    ? Theme.primary : (Theme.m3Expressive
+                        ? Theme.outlineVariant : Theme.border)
+
+                TextInput {
+                    id: fpDeleteField
+                    anchors.fill: parent
+                    leftPadding: 12
+                    rightPadding: 12
+                    verticalAlignment: TextInput.AlignVCenter
+                    font.family: Theme.mono
+                    font.pixelSize: 12
+                    color: Theme.text
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.bg
+                    echoMode: TextInput.Password
+                    passwordCharacter: "•"
+                    inputMethodHints: Qt.ImhSensitiveData
+                        | Qt.ImhNoPredictiveText
+                    clip: true
+                    activeFocusOnTab: root.fpDeletePasswordOpen
+                    onAccepted: root.submitDeletePassword()
+                    Keys.onEscapePressed: function (event) {
+                        event.accepted = true;
+                        root.cancelDeletePasswordPrompt();
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: root.fpDeletePasswordError !== ""
+                text: root.fpDeletePasswordError
+                font.family: Theme.mono
+                font.pixelSize: 10
+                color: Theme.red
+                wrapMode: Text.WordWrap
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Item { Layout.fillWidth: true }
+
+                SettingsButton {
+                    text: "Cancel"
+                    onClicked: root.cancelDeletePasswordPrompt()
+                }
+
+                SettingsButton {
+                    icon: "󰆴"
+                    text: "Remove"
+                    danger: true
+                    onClicked: root.submitDeletePassword()
                 }
             }
         }
