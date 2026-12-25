@@ -1374,13 +1374,17 @@ ShellRoot {
                             iconFont: Theme.iconFont
                         }
 
-                        Text {
+                        PixelGlyph {
                             visible: !Theme.m3Expressive
                             x: 14
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "󰍉"
-                            font.family: Theme.font
-                            font.pixelSize: 14
+                            glyph: "󰍉"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 14
+
+                            pixelIconSize: 22
+
+                            pixelArt: !Theme.m3Expressive
                             color: field.activeFocus ? Theme.accent : Theme.dim
                         }
 
@@ -1525,11 +1529,15 @@ ShellRoot {
                                 }
                             }
 
-                            Text {
+                            PixelGlyph {
                                 anchors.centerIn: parent
-                                text: "󰅖"
-                                font.family: Theme.iconFont
-                                font.pixelSize: 11
+                                glyph: "󰅖"
+                                fontFamily: Theme.iconFont
+                                pixelSize: 11
+
+                                pixelIconSize: 15
+
+                                pixelArt: !Theme.m3Expressive
                                 color: clearArea.containsMouse ? Theme.text : Theme.subtext
                             }
 
@@ -1638,11 +1646,15 @@ ShellRoot {
                             ? Theme.hover : "transparent"
                         opacity: root.actionRunning ? 0.45 : 1
 
-                        Text {
+                        PixelGlyph {
                             anchors.centerIn: parent
-                            text: "󰑐"
-                            font.family: Theme.font
-                            font.pixelSize: 14
+                            glyph: "󰑐"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 14
+
+                            pixelIconSize: 22
+
+                            pixelArt: !Theme.m3Expressive
                             color: refreshArea.containsMouse || refreshButton.activeFocus
                                 ? Theme.text : Theme.subtext
                         }
@@ -1699,11 +1711,15 @@ ShellRoot {
                         color: closeArea.containsMouse || activeFocus
                             ? Theme.withAlpha(Theme.red, 0.16) : "transparent"
 
-                        Text {
+                        PixelGlyph {
                             anchors.centerIn: parent
-                            text: "󰅖"
-                            font.family: Theme.font
-                            font.pixelSize: 14
+                            glyph: "󰅖"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 14
+
+                            pixelIconSize: 22
+
+                            pixelArt: !Theme.m3Expressive
                             color: closeArea.containsMouse || closeButton.activeFocus
                                 ? Theme.red : Theme.subtext
                         }
@@ -2652,26 +2668,34 @@ ShellRoot {
                                     }
                                 }
 
-                                Text {
+                                PixelGlyph {
                                     anchors.centerIn: parent
-                                    text: root.errorText.length > 0 ? "󰅚"
+                                    glyph: root.errorText.length > 0 ? "󰅚"
                                         : (root.view === "updates" ? "󰄬"
                                         : (root.query.length > 0 ? "󰍉" : "󰏗"))
-                                    font.family: Theme.font
-                                    font.pixelSize: 28
+                                    fontFamily: Theme.iconFont
+                                    pixelSize: 28
+
+                                    pixelIconSize: 32
+
+                                    pixelArt: !Theme.m3Expressive
                                     color: root.errorText.length > 0
                                         ? Theme.red : Theme.onPrimaryContainer
                                 }
                             }
 
-                            Text {
+                            PixelGlyph {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 visible: !Theme.m3Expressive
-                                text: root.errorText.length > 0 ? "󰅚"
+                                glyph: root.errorText.length > 0 ? "󰅚"
                                     : (root.view === "updates" ? "󰄬"
                                     : (root.query.length > 0 ? "󰍉" : "󰏗"))
-                                font.family: Theme.font
-                                font.pixelSize: 34
+                                fontFamily: Theme.iconFont
+                                pixelSize: 34
+
+                                pixelIconSize: 38
+
+                                pixelArt: !Theme.m3Expressive
                                 color: root.errorText.length > 0
                                     ? Theme.red : Theme.dim
                             }

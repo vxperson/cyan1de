@@ -143,6 +143,18 @@ pub fn shell_runtime_install_list(missing: &[String]) -> Vec<String> {
     packages
 }
 
+
+pub fn refresh_font_cache() {
+    if !command_available("fc-cache") {
+        return;
+    }
+    let _ = Command::new("fc-cache")
+        .arg("-f")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
 pub fn install_shell_runtime_packages(missing: &[String]) -> Result<()> {
     if missing.is_empty() {
         return Ok(());

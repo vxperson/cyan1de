@@ -249,10 +249,13 @@ ColumnLayout {
                         radius: 9
                         color: Theme.accent
 
-                        Text {
+                        PixelGlyph {
                             anchors.centerIn: parent
-                            text: "✓"
-                            font.pixelSize: 10
+                            glyph: "✓"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 10
+                            pixelIconSize: 14
+                            pixelArt: !Theme.m3Expressive
                             color: Theme.bg
                         }
                     }

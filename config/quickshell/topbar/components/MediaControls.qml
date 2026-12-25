@@ -627,11 +627,15 @@ ColumnLayout {
                     maskSource: artMask
                 }
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "󰎇"
-                    font.family: Theme.font
-                    font.pixelSize: 18
+                    glyph: "󰎇"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 18
+
+                    pixelIconSize: 22
+
+                    pixelArt: !Theme.m3Expressive
                     color: Theme.subtext
                     visible: coverImage.status !== Image.Ready
                 }
@@ -905,11 +909,15 @@ ColumnLayout {
                         }
                     }
 
-                    Text {
+                    PixelGlyph {
                         anchors.centerIn: parent
-                        text: "󰒮"
-                        font.family: Theme.font
-                        font.pixelSize: 15
+                        glyph: "󰒮"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 15
+
+                        pixelIconSize: 19
+
+                        pixelArt: !Theme.m3Expressive
                         color: Theme.text
                     }
 
@@ -1003,6 +1011,7 @@ ColumnLayout {
 
                     M3AnimatedText {
                         anchors.centerIn: parent
+                        visible: Theme.m3Expressive
                         text: root.playing ? "󰏤" : "󰐊"
                         font.family: Theme.font
                         font.pixelSize: Theme.m3Expressive ? 21 : 15
@@ -1015,6 +1024,20 @@ ColumnLayout {
                         m3Expressive: Theme.m3Expressive
                         reducedMotion: Theme.reducedMotion
                         performanceMode: Theme.performanceMode
+                    }
+
+                    PixelGlyph {
+                        anchors.centerIn: parent
+                        visible: !Theme.m3Expressive
+                        glyph: root.playing ? "󰏤" : "󰐊"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 15
+                        pixelIconSize: 22
+                        pixelArt: true
+                        color: toggleButton.toggleEnabled
+                            ? (toggleMouse.containsMouse
+                                ? Theme.accent : Theme.text)
+                            : Theme.dim
                     }
 
                     MouseArea {
@@ -1090,11 +1113,15 @@ ColumnLayout {
                         }
                     }
 
-                    Text {
+                    PixelGlyph {
                         anchors.centerIn: parent
-                        text: "󰒭"
-                        font.family: Theme.font
-                        font.pixelSize: 15
+                        glyph: "󰒭"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 15
+
+                        pixelIconSize: 19
+
+                        pixelArt: !Theme.m3Expressive
                         color: Theme.text
                     }
 

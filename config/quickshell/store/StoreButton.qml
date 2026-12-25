@@ -104,11 +104,13 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
 
-        Text {
+        PixelGlyph {
             visible: root.icon.length > 0 && !root.busy
-            text: root.icon
-            font.family: Theme.font
-            font.pixelSize: 13
+            glyph: root.icon
+            fontFamily: Theme.iconFont
+            pixelSize: 13
+            pixelIconSize: 22
+            pixelArt: !Theme.m3Expressive
             color: root.primary
                 ? (Theme.m3Expressive ? Theme.onPrimary : Theme.accentInk)
                 : (root.danger ? Theme.red : Theme.text)

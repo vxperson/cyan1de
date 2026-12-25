@@ -30,10 +30,12 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
 
-        Text {
-            text: root.icon
-            font.family: Theme.font
-            font.pixelSize: Theme.iconSize + 1
+        PixelGlyph {
+            glyph: root.icon
+            fontFamily: Theme.iconFont
+            pixelSize: Theme.iconSize + 1
+            pixelIconSize: 22
+            pixelArt: !Theme.m3Expressive
             color: root.muted ? Theme.dim : Theme.text
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -108,11 +110,13 @@ ColumnLayout {
                 }
             }
 
-            Text {
+            PixelGlyph {
                 anchors.centerIn: parent
-                text: root.muted ? "󰖁" : "󰕾"
-                font.family: Theme.font
-                font.pixelSize: Theme.iconSize
+                glyph: root.muted ? "󰖁" : "󰕾"
+                fontFamily: Theme.iconFont
+                pixelSize: Theme.iconSize
+                pixelIconSize: 22
+                pixelArt: !Theme.m3Expressive
                 color: root.muted ? Theme.red : Theme.subtext
 
                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }

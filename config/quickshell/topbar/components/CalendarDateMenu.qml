@@ -216,11 +216,15 @@ Rectangle {
                             || dateCloseButton.keyboardFocused ? Theme.hover : "transparent"
                     }
 
-                    Text {
+                    PixelGlyph {
                         anchors.centerIn: parent
-                        text: "󰅖"
-                        font.family: Theme.iconFont
-                        font.pixelSize: 12
+                        glyph: "󰅖"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 12
+
+                        pixelIconSize: 16
+
+                        pixelArt: !Theme.m3Expressive
                         color: Theme.subtext
                     }
 
@@ -303,11 +307,15 @@ Rectangle {
                                 ? Theme.withAlpha(Theme.red, 0.16) : "transparent"
                         }
 
-                        Text {
+                        PixelGlyph {
                             anchors.centerIn: parent
-                            text: "󰆴"
-                            font.family: Theme.iconFont
-                            font.pixelSize: 11
+                            glyph: "󰆴"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 11
+
+                            pixelIconSize: 15
+
+                            pixelArt: !Theme.m3Expressive
                             color: markDeleteMouse.containsMouse
                                 || markDeleteButton.activeFocus
                                 || markDeleteButton.keyboardFocused
@@ -453,11 +461,15 @@ Rectangle {
                             }
                         }
 
-                        Text {
+                        PixelGlyph {
                             visible: eventRow.ev.notify
-                            text: "󰂚"
-                            font.family: Theme.iconFont
-                            font.pixelSize: 10
+                            glyph: "󰂚"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 10
+
+                            pixelIconSize: 14
+
+                            pixelArt: !Theme.m3Expressive
                             color: Theme.accent
                         }
 
@@ -476,11 +488,15 @@ Rectangle {
                                     ? Theme.hover : "transparent"
                             }
 
-                            Text {
+                            PixelGlyph {
                                 anchors.centerIn: parent
-                                text: "󰏫"
-                                font.family: Theme.iconFont
-                                font.pixelSize: 11
+                                glyph: "󰏫"
+                                fontFamily: Theme.iconFont
+                                pixelSize: 11
+
+                                pixelIconSize: 15
+
+                                pixelArt: !Theme.m3Expressive
                                 color: Theme.subtext
                             }
 
@@ -526,11 +542,15 @@ Rectangle {
                                     ? Theme.withAlpha(Theme.red, 0.16) : "transparent"
                             }
 
-                            Text {
+                            PixelGlyph {
                                 anchors.centerIn: parent
-                                text: "󰆴"
-                                font.family: Theme.iconFont
-                                font.pixelSize: 11
+                                glyph: "󰆴"
+                                fontFamily: Theme.iconFont
+                                pixelSize: 11
+
+                                pixelIconSize: 15
+
+                                pixelArt: !Theme.m3Expressive
                                 color: deleteMouse.containsMouse
                                     || eventDeleteButton.activeFocus
                                     || eventDeleteButton.keyboardFocused
@@ -693,10 +713,14 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 8
 
-                Text {
-                    text: "󰂚"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 12
+                PixelGlyph {
+                    glyph: "󰂚"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 12
+
+                    pixelIconSize: 16
+
+                    pixelArt: !Theme.m3Expressive
                     color: root.reminderOn ? Theme.accent : Theme.dim
                 }
 

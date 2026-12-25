@@ -103,11 +103,13 @@ Item {
                     iconFont: Theme.iconFont
                 }
 
-                Text {
+                PixelGlyph {
                     visible: !Theme.m3Expressive
-                    text: "󰈈"
-                    font.family: Theme.font
-                    font.pixelSize: 13
+                    glyph: "󰈈"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 13
+                    pixelIconSize: 22
+                    pixelArt: true
                     color: Theme.accent
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -133,11 +135,13 @@ Item {
                 activeFocusOnTab: true
                 color: closeArea.containsMouse || activeFocus ? Theme.hover : "transparent"
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "󰅖"
-                    font.family: Theme.font
-                    font.pixelSize: 13
+                    glyph: "󰅖"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 13
+                    pixelIconSize: 22
+                    pixelArt: !Theme.m3Expressive
                     color: closeArea.containsMouse || closeButton.activeFocus
                         ? Theme.text : Theme.subtext
                 }

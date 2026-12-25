@@ -204,11 +204,13 @@ Item {
                 iconFont: Theme.iconFont
             }
 
-            Text {
+            PixelGlyph {
                 visible: !Theme.m3Expressive
-                text: popup.btOn ? "󰂯" : "󰂲"
-                font.family: Theme.font
-                font.pixelSize: 18
+                glyph: popup.btOn ? "󰂯" : "󰂲"
+                fontFamily: Theme.iconFont
+                pixelSize: 18
+                pixelIconSize: 22
+                pixelArt: true
                 color: popup.btOn ? Theme.accent : Theme.dim
             }
 
@@ -285,10 +287,12 @@ Item {
                         anchors.rightMargin: deviceRow.device.paired ? 38 : 10
                         spacing: 10
 
-                        Text {
-                            text: popup.deviceIcon(deviceRow.device)
-                            font.family: Theme.font
-                            font.pixelSize: 17
+                        PixelGlyph {
+                            glyph: popup.deviceIcon(deviceRow.device)
+                            fontFamily: Theme.iconFont
+                            pixelSize: 17
+                            pixelIconSize: 20
+                            pixelArt: !Theme.m3Expressive
                             color: deviceRow.device.connected ? Theme.accent : Theme.subtext
                         }
 
@@ -316,11 +320,13 @@ Item {
                             }
                         }
 
-                        Text {
+                        PixelGlyph {
                             visible: deviceRow.device.connected
-                            text: "󰄬"
-                            font.family: Theme.font
-                            font.pixelSize: 15
+                            glyph: "󰄬"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 15
+                            pixelIconSize: 18
+                            pixelArt: !Theme.m3Expressive
                             color: Theme.green
                         }
 
@@ -372,11 +378,13 @@ Item {
                         border.color: Theme.red
                         activeFocusOnTab: visible
 
-                        Text {
+                        PixelGlyph {
                             anchors.centerIn: parent
-                            text: "󰅖"
-                            font.family: Theme.font
-                            font.pixelSize: 13
+                            glyph: "󰅖"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 13
+                            pixelIconSize: 18
+                            pixelArt: !Theme.m3Expressive
                             color: forgetMouse.containsMouse ? Theme.red : Theme.dim
                         }
 

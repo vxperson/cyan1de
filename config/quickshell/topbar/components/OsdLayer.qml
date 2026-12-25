@@ -533,13 +533,15 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 14
 
-                Text {
+                PixelGlyph {
                     id: iconText
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    text: osd.glyph
-                    font.family: Theme.font
-                    font.pixelSize: 20
+                    glyph: osd.glyph
+                    fontFamily: Theme.iconFont
+                    pixelSize: 20
+                    pixelIconSize: 24
+                    pixelArt: !Theme.m3Expressive
                     color: osd.tone
                 }
 

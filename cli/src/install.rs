@@ -102,6 +102,7 @@ pub fn install(home: &Path, options: &InstallOptions) -> Result<()> {
         let count = assets::install_assets(home)?;
         ui::ok(&format!("Installed {count} configuration entries"));
     }
+    packages::refresh_font_cache();
 
     ui::heading("Default applications");
     packages::set_mime_defaults(home);
@@ -295,6 +296,7 @@ pub fn repair(home: &Path, dry_run: bool, no_packages: bool) -> Result<RepairRep
     }
 
     if !dry_run {
+        packages::refresh_font_cache();
         ui::heading("Default applications");
         packages::set_mime_defaults(home);
     }

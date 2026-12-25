@@ -210,11 +210,15 @@ Rectangle {
                     color: editorCloseMouse.containsMouse ? Theme.hover : "transparent"
                 }
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "󰅖"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 12
+                    glyph: "󰅖"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 12
+
+                    pixelIconSize: 16
+
+                    pixelArt: !Theme.m3Expressive
                     color: Theme.subtext
                 }
 
@@ -481,10 +485,14 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 8
 
-            Text {
-                text: "󰂚"
-                font.family: Theme.iconFont
-                font.pixelSize: 12
+            PixelGlyph {
+                glyph: "󰂚"
+                fontFamily: Theme.iconFont
+                pixelSize: 12
+
+                pixelIconSize: 16
+
+                pixelArt: !Theme.m3Expressive
                 color: root.formNotify ? Theme.accent : Theme.dim
 
                 Behavior on color {
@@ -648,10 +656,14 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 8
 
-            Text {
-                text: "󰆴"
-                font.family: Theme.iconFont
-                font.pixelSize: 12
+            PixelGlyph {
+                glyph: "󰆴"
+                fontFamily: Theme.iconFont
+                pixelSize: 12
+
+                pixelIconSize: 16
+
+                pixelArt: !Theme.m3Expressive
                 color: root.formDeleteOnTrigger ? Theme.red : Theme.dim
 
                 Behavior on color {

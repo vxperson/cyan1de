@@ -126,11 +126,13 @@ Item {
                 iconFont: Theme.iconFont
             }
 
-            Text {
+            PixelGlyph {
                 visible: !Theme.m3Expressive
-                text: "󰤨"
-                font.family: Theme.font
-                font.pixelSize: 18
+                glyph: "󰤨"
+                fontFamily: Theme.iconFont
+                pixelSize: 18
+                pixelIconSize: 22
+                pixelArt: true
                 color: Networking.wifiEnabled ? Theme.accent : Theme.dim
             }
 
@@ -246,19 +248,23 @@ Item {
                             }
                         }
 
-                        Text {
+                        PixelGlyph {
                             visible: networkRow.net.security !== WifiSecurityType.Open
-                            text: "󰌾"
-                            font.family: Theme.font
-                            font.pixelSize: 11
+                            glyph: "󰌾"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 11
+                            pixelIconSize: 16
+                            pixelArt: !Theme.m3Expressive
                             color: Theme.dim
                         }
 
-                        Text {
+                        PixelGlyph {
                             visible: networkRow.net.connected
-                            text: "󰄬"
-                            font.family: Theme.font
-                            font.pixelSize: 15
+                            glyph: "󰄬"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 15
+                            pixelIconSize: 18
+                            pixelArt: !Theme.m3Expressive
                             color: Theme.green
                         }
                     }
@@ -372,10 +378,12 @@ Item {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Text {
-                        text: "󰌾"
-                        font.family: Theme.font
-                        font.pixelSize: 18
+                    PixelGlyph {
+                        glyph: "󰌾"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 18
+                        pixelIconSize: 22
+                        pixelArt: !Theme.m3Expressive
                         color: Theme.accent
                     }
 

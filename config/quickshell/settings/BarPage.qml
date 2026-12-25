@@ -486,11 +486,13 @@ ColumnLayout {
                                         ? Theme.accent : Theme.border
                                     property bool keyboardFocused: false
 
-                                    Text {
+                                    PixelGlyph {
                                         anchors.centerIn: parent
-                                        text: "✕"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 9
+                                        glyph: "✕"
+                                        fontFamily: Theme.iconFont
+                                        pixelSize: 9
+                                        pixelIconSize: 14
+                                        pixelArt: !Theme.m3Expressive
                                         color: clearMouse.containsMouse ? Theme.red : Theme.dim
                                     }
 
@@ -899,11 +901,13 @@ ColumnLayout {
                             width: parent.width - 24
                             spacing: 4
 
-                            Text {
+                            PixelGlyph {
                                 Layout.alignment: Qt.AlignHCenter
-                                text: "󰉏"
-                                font.family: Theme.iconFont
-                                font.pixelSize: 24
+                                glyph: "󰉏"
+                                fontFamily: Theme.iconFont
+                                pixelSize: 24
+                                pixelIconSize: 28
+                                pixelArt: !Theme.m3Expressive
                                 color: dropZone.dropActive ? Theme.primary : Theme.accent
                             }
 

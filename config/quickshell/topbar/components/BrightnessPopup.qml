@@ -65,11 +65,13 @@ Item {
                 iconFont: Theme.iconFont
             }
 
-            Text {
+            PixelGlyph {
                 visible: !Theme.m3Expressive
-                text: "󰃠"
-                font.family: Theme.font
-                font.pixelSize: 18
+                glyph: "󰃠"
+                fontFamily: Theme.iconFont
+                pixelSize: 18
+                pixelIconSize: 22
+                pixelArt: true
                 color: Theme.yellow
             }
 
@@ -154,10 +156,12 @@ Item {
             Layout.fillWidth: true
             spacing: 8
 
-            Text {
-                text: "󱩌"
-                font.family: Theme.font
-                font.pixelSize: Theme.iconSize + 1
+            PixelGlyph {
+                glyph: "󱩌"
+                fontFamily: Theme.iconFont
+                pixelSize: Theme.iconSize + 1
+                pixelIconSize: 20
+                pixelArt: !Theme.m3Expressive
                 color: NightLight.enabled ? Theme.yellow : Theme.dim
             }
 

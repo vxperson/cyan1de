@@ -355,11 +355,15 @@ Rectangle {
                         || closeButton.keyboardFocused ? Theme.hover : "transparent"
                 }
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "󰅖"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 11
+                    glyph: "󰅖"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 11
+
+                    pixelIconSize: 15
+
+                    pixelArt: !Theme.m3Expressive
                     color: Theme.subtext
                 }
 
@@ -1146,10 +1150,14 @@ Rectangle {
                     Layout.fillWidth: true
                     spacing: 6
 
-                    Text {
-                        text: "󰂚"
-                        font.family: Theme.iconFont
-                        font.pixelSize: 11
+                    PixelGlyph {
+                        glyph: "󰂚"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 11
+
+                        pixelIconSize: 15
+
+                        pixelArt: !Theme.m3Expressive
                         color: root.formNotify ? Theme.accent : Theme.dim
 
                         Behavior on color {
@@ -1498,11 +1506,15 @@ Rectangle {
                                             ? Theme.hover : "transparent"
                                     }
 
-                                    Text {
+                                    PixelGlyph {
                                         anchors.centerIn: parent
-                                        text: "󰏫"
-                                        font.family: Theme.iconFont
-                                        font.pixelSize: 10
+                                        glyph: "󰏫"
+                                        fontFamily: Theme.iconFont
+                                        pixelSize: 10
+
+                                        pixelIconSize: 14
+
+                                        pixelArt: !Theme.m3Expressive
                                         color: Theme.subtext
                                     }
 
@@ -1554,11 +1566,15 @@ Rectangle {
                                                 ? Theme.hover : "transparent")
                                     }
 
-                                    Text {
+                                    PixelGlyph {
                                         anchors.centerIn: parent
-                                        text: "󰅍"
-                                        font.family: Theme.iconFont
-                                        font.pixelSize: 10
+                                        glyph: "󰅍"
+                                        fontFamily: Theme.iconFont
+                                        pixelSize: 10
+
+                                        pixelIconSize: 14
+
+                                        pixelArt: !Theme.m3Expressive
                                         color: root.duplicatingId
                                             === entryDelegate.entry.id
                                             ? Theme.accent : Theme.subtext
@@ -1609,11 +1625,15 @@ Rectangle {
                                             : "transparent"
                                     }
 
-                                    Text {
+                                    PixelGlyph {
                                         anchors.centerIn: parent
-                                        text: "󰆴"
-                                        font.family: Theme.iconFont
-                                        font.pixelSize: 10
+                                        glyph: "󰆴"
+                                        fontFamily: Theme.iconFont
+                                        pixelSize: 10
+
+                                        pixelIconSize: 14
+
+                                        pixelArt: !Theme.m3Expressive
                                         color: delSlotMouse.containsMouse
                                             ? Theme.red : Theme.subtext
                                     }

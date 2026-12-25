@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // State-driven status glyphs for the topbar action buttons. BarButton owns the
 // layout width/height; this component paints inside a fixed visual box so
@@ -83,11 +84,72 @@ Item {
         function onUiStyleChanged() { root.themeRevision++; }
     }
 
+    function pixelGlyph() {
+        switch (root.kind) {
+        case "bluetooth": return root.glyph || "󰂯";
+        case "network": return root.glyph || "󰤨";
+        case "volume": return root.glyph || "󰕾";
+        case "brightness": return root.glyph || "󰃠";
+        case "battery": return root.glyph || "󰁹";
+        case "power": return root.glyph || "⏻";
+        }
+        return root.glyph;
+    }
+
+    function pixelColor() {
+        switch (root.kind) {
+        case "bluetooth":
+            return root.iconOn
+                ? (root.iconConnected ? root.accent : root.ink)
+                : root.mutedInk;
+        case "network":
+            return root.iconOn && (root.iconConnected || root.iconBusy)
+                ? root.accent : root.mutedInk;
+        case "volume":
+            return root.iconMuted ? root.danger
+                : (root.iconOn ? root.accent : root.mutedInk);
+        case "brightness": return root.ink;
+        case "battery":
+            if (root.iconCharging) return root.accent;
+            return root.iconLow ? root.danger : root.ink;
+        case "power":
+            return root.iconHovered || root.iconPressed
+                ? root.danger : root.ink;
+        }
+        return root.ink;
+    }
+
+    // Default mode uses crisp pixel-art icons; M3 Expressive keeps the
+    // animated vector glyphs below.
+    Item {
+        id: pixelLayer
+
+        visible: !Theme.m3Expressive
+        anchors.fill: parent
+
+        PixelIcon {
+            anchors.centerIn: parent
+            iconSize: 22
+            glyph: root.pixelGlyph()
+            color: root.pixelColor()
+            accentColor: root.accent
+            fallbackFamily: Theme.iconFont
+            fallbackFontSize: Theme.iconSize + 1
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: root.iconFast
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+    }
+
     // ---- Bluetooth: drawn slash retracts on toggle, pulses on state change --
     Item {
         id: bluetoothIcon
 
-        visible: root.kind === "bluetooth"
+        visible: Theme.m3Expressive && root.kind === "bluetooth"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize
@@ -205,7 +267,7 @@ Item {
     Item {
         id: networkIcon
 
-        visible: root.kind === "network"
+        visible: Theme.m3Expressive && root.kind === "network"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize
@@ -233,7 +295,7 @@ Item {
         Item {
             id: ethernetLayer
 
-            visible: root.kind === "network"
+            visible: Theme.m3Expressive && root.kind === "network"
                 && networkIcon.ethernetPresence > 0.001
             anchors.fill: parent
 
@@ -341,7 +403,7 @@ Item {
         Item {
             id: wifiLayer
 
-            visible: root.kind === "network"
+            visible: Theme.m3Expressive && root.kind === "network"
                 && networkIcon.wifiPresence > 0.001
             anchors.fill: parent
             opacity: root.clamp01(networkIcon.wifiPresence)
@@ -482,7 +544,7 @@ Item {
     Item {
         id: volumeLayer
 
-        visible: root.kind === "volume"
+        visible: Theme.m3Expressive && root.kind === "volume"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize
@@ -665,7 +727,7 @@ Item {
     Item {
         id: brightnessIcon
 
-        visible: root.kind === "brightness"
+        visible: Theme.m3Expressive && root.kind === "brightness"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize
@@ -773,7 +835,7 @@ Item {
     Item {
         id: batteryIcon
 
-        visible: root.kind === "battery"
+        visible: Theme.m3Expressive && root.kind === "battery"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize
@@ -952,7 +1014,7 @@ Item {
     Item {
         id: powerIcon
 
-        visible: root.kind === "power"
+        visible: Theme.m3Expressive && root.kind === "power"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize

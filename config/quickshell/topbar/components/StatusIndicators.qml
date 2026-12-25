@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 // Compact status cluster that sits immediately before Bluetooth. Every active
 // status gets its own small symbol; a trailing rule separates this cluster
@@ -68,11 +69,15 @@ Flow {
             border.color: Theme.barBorder
         }
 
-        Text {
+        PixelGlyph {
             anchors.centerIn: parent
-            text: "󰅶"
-            font.family: Theme.mono
-            font.pixelSize: 13
+            glyph: "󰅶"
+            fontFamily: Theme.iconFont
+            pixelSize: 13
+
+            pixelIconSize: 17
+
+            pixelArt: !Theme.m3Expressive
             color: Theme.barInk
         }
     }
@@ -107,11 +112,13 @@ Flow {
             border.color: Theme.barBorder
         }
 
-        Text {
+        PixelGlyph {
             anchors.centerIn: parent
-            text: "\uf11b"
-            font.family: Theme.mono
-            font.pixelSize: 14
+            glyph: "\uf11b"
+            fontFamily: Theme.mono
+            pixelSize: 14
+            pixelIconSize: 18
+            pixelArt: !Theme.m3Expressive
             color: Theme.barInk
         }
     }

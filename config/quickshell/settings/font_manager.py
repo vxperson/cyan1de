@@ -922,6 +922,59 @@ def cmd_apply(family):
     })
 
 
+
+def cmd_ensure_style():
+    """Apply the font required by the saved UI style on session startup."""
+    data = {}
+    try:
+        raw = (CONFIG / "quickshell" / "settings.json").read_text(
+            encoding="utf-8", errors="replace")
+        parsed = json.loads(raw)
+        if isinstance(parsed, dict):
+            data = parsed
+    except Exception:
+        data = {}
+
+    ui_style = data.get("uiStyle") if isinstance(data, dict) else ""
+    fonts = data.get("fonts") if isinstance(data, dict) else {}
+    if not isinstance(fonts, dict):
+        fonts = {}
+    custom = fonts.get("custom") is True
+    saved_family = str(fonts.get("family") or "").strip()
+
+    if custom and saved_family:
+        family = saved_family
+    elif ui_style == "m3_expressive":
+        family = google_sans_family() or "Google Sans"
+    else:
+        family = DEFAULT_FONT
+
+    fams = families_raw()
+    resolved = next((f for f in fams if f.lower() == family.lower()), "")
+    if not resolved and family == DEFAULT_FONT:
+        resolved = next((f for f in fams
+                         if f.lower().startswith("jetbrainsmono nerd font")), "")
+    if not resolved:
+        emit({
+            "ok": False,
+            "family": family,
+            "error": "Style font is not installed: " + family,
+        }, 1)
+    family = resolved
+
+    fontconfig_text = read_text(FONTCONFIG_FILE)
+    gtk_text = read_text(GTK_FILES[0])
+    family_tag = "<family>" + xml_escape(family) + "</family>"
+    if (family_tag in fontconfig_text
+            and ("gtk-font-name=" + family + " ") in gtk_text):
+        emit({
+            "ok": True,
+            "family": family,
+            "applied": False,
+            "message": family + " already active",
+        })
+    cmd_apply(family)
+
 def main():
     args = sys.argv[1:]
     if not args:
@@ -935,6 +988,8 @@ def main():
         cmd_provision_google_sans()
     elif cmd == "apply":
         cmd_apply(args[1] if len(args) > 1 else "")
+    elif cmd == "ensure-style":
+        cmd_ensure_style()
     else:
         emit({"ok": False, "error": "Unknown command: " + cmd}, 1)
 

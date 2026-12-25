@@ -84,12 +84,14 @@ Rectangle {
             iconFont: Theme.iconFont
         }
 
-        Text {
+        PixelGlyph {
             id: iconText
             visible: !Theme.m3Expressive
-            text: root.icon
-            font.family: Theme.font
-            font.pixelSize: 16
+            glyph: root.icon
+            fontFamily: Theme.iconFont
+            pixelSize: 16
+            pixelIconSize: 22
+            pixelArt: true
             color: root.active ? Theme.accent : Theme.subtext
             anchors.verticalCenter: parent.verticalCenter
         }

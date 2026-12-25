@@ -424,13 +424,17 @@ Rectangle {
                     border.width: 1
                     border.color: closeMa.containsMouse ? "transparent" : Theme.outlineVariant
                     Behavior on color { ColorAnimation { duration: Theme.d(130) } }
-                    Text {
+                    PixelGlyph {
                         anchors.centerIn: parent
-                        text: "✕"
+                        glyph: "✕"
                         color: closeMa.containsMouse ? Theme.inkErrorC : Theme.inkVar
-                        font.family: Theme.mono
-                        font.pixelSize: 12
-                        font.weight: 600
+                        fontFamily: Theme.iconFont
+                        pixelSize: 12
+
+                        pixelIconSize: 16
+
+                        pixelArt: !Theme.m3Expressive
+                        bold: true
                     }
                     MouseArea {
                         id: closeMa

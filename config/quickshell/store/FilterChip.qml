@@ -130,11 +130,13 @@ Item {
                     }
                 }
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "✓"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 10
+                    glyph: "✓"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 10
+                    pixelIconSize: 14
+                    pixelArt: !Theme.m3Expressive
                     color: Theme.onSecondaryContainer
                     scale: root.active ? 1 : 0.3
                     Behavior on scale {

@@ -15,6 +15,19 @@ ShellRoot {
     readonly property string discordPresenceScript: (Quickshell.env("HOME") || "")
         + "/.config/quickshell/discord/game-presence.py"
 
+    // Apply the font required by the saved UI style once per session:
+    // JetBrains Mono Nerd Font in Default mode, Google Sans in M3 Expressive.
+    // The helper exits immediately when the style font is already active.
+    Process {
+        id: styleFontSync
+        command: ["python3", Quickshell.env("HOME")
+            + "/.config/quickshell/settings/font_manager.py", "ensure-style"]
+        running: true
+        stdout: StdioCollector {
+            waitForEnd: true
+        }
+    }
+
     // Persistent calendar events/marks and the notification scheduler live
     // once for the whole shell so they survive popup closure.
     CalendarStore { id: calendarEvents }

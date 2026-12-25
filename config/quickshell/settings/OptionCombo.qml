@@ -85,10 +85,12 @@ ComboBox {
         elide: Text.ElideRight
     }
 
-    indicator: Text {
-        text: "󰸾"
-        font.family: Theme.font
-        font.pixelSize: 12
+    indicator: PixelGlyph {
+        glyph: "󰸾"
+        fontFamily: Theme.iconFont
+        pixelSize: 12
+        pixelIconSize: 18
+        pixelArt: !Theme.m3Expressive
         color: Theme.subtext
         anchors.right: parent.right
         anchors.rightMargin: 7

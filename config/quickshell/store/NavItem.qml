@@ -123,13 +123,14 @@ Item {
             iconFont: Theme.iconFont
         }
 
-        Text {
+        PixelGlyph {
             visible: !Theme.m3Expressive
-            text: root.icon
+            glyph: root.icon
             width: 20
-            horizontalAlignment: Text.AlignHCenter
-            font.family: Theme.font
-            font.pixelSize: 16
+            fontFamily: Theme.iconFont
+            pixelSize: 16
+            pixelIconSize: 22
+            pixelArt: true
             color: root.active ? Theme.accent : Theme.dim
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }

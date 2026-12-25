@@ -113,9 +113,9 @@ Item {
                 iconFont: Theme.iconFont
             }
 
-            Text {
+            PixelGlyph {
                 visible: !Theme.m3Expressive
-                text: {
+                glyph: {
                     if (!popup.battery)
                         return "󰂑";
                     if (popup.battery.state === UPowerDeviceState.Charging)
@@ -128,8 +128,10 @@ Item {
                         return "󰁾";
                     return "󰁹";
                 }
-                font.family: Theme.font
-                font.pixelSize: 20
+                fontFamily: Theme.iconFont
+                pixelSize: 20
+                pixelIconSize: 24
+                pixelArt: true
                 color: popup.battery && popup.percent < 20
                     ? Theme.red
                     : Theme.green

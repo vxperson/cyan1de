@@ -224,11 +224,13 @@ Rectangle {
                     }
                 }
 
-                Text {
+                PixelGlyph {
                     visible: row.ev.notify === true
-                    text: "󰂚"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 10
+                    glyph: "󰂚"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 10
+                    pixelIconSize: 16
+                    pixelArt: !Theme.m3Expressive
                     color: Theme.accent
                 }
             }

@@ -74,11 +74,13 @@ Item {
                 iconFont: Theme.iconFont
             }
 
-            Text {
+            PixelGlyph {
                 visible: !Theme.m3Expressive
-                text: "⏻"
-                font.family: Theme.iconFont
-                font.pixelSize: 18
+                glyph: "⏻"
+                fontFamily: Theme.iconFont
+                pixelSize: 18
+                pixelIconSize: 22
+                pixelArt: true
                 color: Theme.red
             }
 

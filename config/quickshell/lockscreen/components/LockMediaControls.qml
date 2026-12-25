@@ -626,11 +626,15 @@ ColumnLayout {
                     maskSource: artMask
                 }
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "󰎇"
-                    font.family: Theme.font
-                    font.pixelSize: 18
+                    glyph: "󰎇"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 18
+
+                    pixelIconSize: 22
+
+                    pixelArt: !Theme.m3Expressive
                     color: Theme.subtext
                     visible: coverImage.status !== Image.Ready
                 }
@@ -904,11 +908,15 @@ ColumnLayout {
                         }
                     }
 
-                    Text {
+                    PixelGlyph {
                         anchors.centerIn: parent
-                        text: "󰒮"
-                        font.family: Theme.font
-                        font.pixelSize: 15
+                        glyph: "󰒮"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 15
+
+                        pixelIconSize: 19
+
+                        pixelArt: !Theme.m3Expressive
                         color: Theme.text
                     }
 
@@ -1089,11 +1097,15 @@ ColumnLayout {
                         }
                     }
 
-                    Text {
+                    PixelGlyph {
                         anchors.centerIn: parent
-                        text: "󰒭"
-                        font.family: Theme.font
-                        font.pixelSize: 15
+                        glyph: "󰒭"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 15
+
+                        pixelIconSize: 19
+
+                        pixelArt: !Theme.m3Expressive
                         color: Theme.text
                     }
 

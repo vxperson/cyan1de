@@ -56,11 +56,13 @@ Item {
         }
     }
 
-    Text {
+    PixelGlyph {
         anchors.centerIn: parent
-        text: root.icon
-        font.family: Theme.iconFont
-        font.pixelSize: 15
+        glyph: root.icon
+        fontFamily: Theme.iconFont
+        pixelSize: 15
+        pixelIconSize: 22
+        pixelArt: !Theme.m3Expressive
         color: hover.containsMouse ? Theme.text : Theme.subtext
         rotation: Theme.m3Expressive && root.spin && hover.containsMouse ? 90 : 0
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }

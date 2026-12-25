@@ -166,10 +166,12 @@ Rectangle {
         spacing: 7
         visible: !root.hasTodaySchedule
 
-        Text {
-            text: "󰃭"
-            font.family: Theme.iconFont
-            font.pixelSize: 13
+        PixelGlyph {
+            glyph: "󰃭"
+            fontFamily: Theme.iconFont
+            pixelSize: 13
+            pixelIconSize: 18
+            pixelArt: !Theme.m3Expressive
             color: Theme.dim
         }
 

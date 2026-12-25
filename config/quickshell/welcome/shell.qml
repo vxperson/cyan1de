@@ -454,11 +454,15 @@ ShellRoot {
                         border.color: activeFocus ? Theme.accent
                             : (closeMouse.containsMouse ? Theme.border : "transparent")
 
-                        Text {
+                        PixelGlyph {
                             anchors.centerIn: parent
-                            text: "󰅖"
-                            font.family: Theme.font
-                            font.pixelSize: 15
+                            glyph: "󰅖"
+                            fontFamily: Theme.iconFont
+                            pixelSize: 15
+
+                            pixelIconSize: 19
+
+                            pixelArt: !Theme.m3Expressive
                             color: Theme.subtext
                         }
 

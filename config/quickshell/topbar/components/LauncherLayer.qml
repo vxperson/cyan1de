@@ -1160,15 +1160,19 @@ Item {
                             }
                         }
 
-                        Text {
+                        PixelGlyph {
                             id: searchIcon
                             visible: !Theme.m3Expressive
-                            text: root.webMode
+                            glyph: root.webMode
                                 ? "󰖟"
                                 : (root.calcMode ? "󰓎"
                                     : (root.fileMode ? "󰱽" : "󰍉"))
-                            font.family: Theme.font
-                            font.pixelSize: 18
+                            fontFamily: Theme.iconFont
+                            pixelSize: 18
+
+                            pixelIconSize: 22
+
+                            pixelArt: !Theme.m3Expressive
                             color: Theme.dim
                         }
 
@@ -1580,12 +1584,14 @@ Item {
                                     Layout.preferredHeight: 30
                                     Layout.alignment: Qt.AlignVCenter
 
-                                    Text {
+                                    PixelGlyph {
                                         visible: row.iconIsGlyph
                                         anchors.centerIn: parent
-                                        text: row.iconName
-                                        font.family: Theme.iconFont
-                                        font.pixelSize: 20
+                                        glyph: row.iconName
+                                        fontFamily: Theme.iconFont
+                                        pixelSize: 20
+                                        pixelIconSize: 24
+                                        pixelArt: !Theme.m3Expressive
                                         color: row.highlighted && Theme.m3Expressive
                                             ? Theme.onSecondaryContainer : Theme.accent
                                         scale: row.highlighted && Theme.m3Expressive ? 1.06 : 1
@@ -1598,8 +1604,6 @@ Item {
                                                 easing.overshoot: Theme.m3Expressive ? 1.15 : 1.0
                                             }
                                         }
-                                        horizontalAlignment: Text.AlignHCenter
-                                        verticalAlignment: Text.AlignVCenter
                                     }
 
                                     Image {

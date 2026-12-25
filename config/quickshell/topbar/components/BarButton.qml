@@ -31,6 +31,7 @@ Item {
     property string iconMode: ""
     property bool animationsActive: true
     readonly property bool customIcon: root.iconKind !== ""
+    readonly property bool pixelMode: !Theme.m3Expressive
     readonly property Item activeIconItem: root.vertical ? verticalIcon : horizontalIcon
 
     // Optional hover-expanding inline progress pill (used by Volume/Brightness).
@@ -71,6 +72,8 @@ Item {
         const target = root.activeIconItem;
         if (!target)
             return root.width / 2;
+        if (root.pixelMode)
+            return target.mapToItem(root, target.width / 2, 0).x;
         const ink = iconMetrics.tightBoundingRect(root.icon);
         const center = ink.width > 0
             ? ink.x + ink.width / 2
@@ -82,6 +85,8 @@ Item {
         const target = root.activeIconItem;
         if (!target)
             return root.height / 2;
+        if (root.pixelMode)
+            return target.mapToItem(root, 0, target.height / 2).y;
         const ink = iconMetrics.tightBoundingRect(root.icon);
         if (ink.height > 0 && isFinite(ink.height)) {
             const center = iconMetrics.ascent + ink.y + ink.height / 2;
@@ -103,6 +108,8 @@ Item {
             default: return 14;
             }
         }
+        if (root.pixelMode)
+            return 16;
         const target = root.activeIconItem;
         const ink = iconMetrics.tightBoundingRect(root.icon);
         if (ink.width > 0)
@@ -111,6 +118,8 @@ Item {
     }
 
     function iconYFor(item, boxHeight) {
+        if (root.pixelMode)
+            return item ? Math.round((boxHeight - item.height) / 2) : 0;
         const ink = iconMetrics.tightBoundingRect(root.icon);
         if (ink.height > 0 && isFinite(ink.height)) {
             const center = iconMetrics.ascent + ink.y + ink.height / 2;
@@ -120,6 +129,8 @@ Item {
     }
 
     function iconXFor(item, boxWidth) {
+        if (root.pixelMode)
+            return item ? Math.round((boxWidth - item.width) / 2) : 0;
         const ink = iconMetrics.tightBoundingRect(root.icon);
         if (ink.width > 0 && isFinite(ink.width))
             return boxWidth / 2 - (ink.x + ink.width / 2);
@@ -402,12 +413,14 @@ Item {
             width: horizontalIcon.implicitWidth
             height: 26
 
-            Text {
+            PixelGlyph {
                 id: horizontalIcon
                 visible: !root.customIcon && root.icon !== "" && root.badgeText === ""
-                text: root.icon
-                font.family: Theme.iconFont
-                font.pixelSize: Theme.iconSize + 1
+                glyph: root.icon
+                fontFamily: Theme.iconFont
+                pixelSize: Theme.iconSize + 1
+                pixelIconSize: 22
+                pixelArt: root.pixelMode
                 color: Theme.barInk
                 x: root.iconXFor(horizontalIcon, horizontalIconBox.width)
                 y: root.iconYFor(horizontalIcon, horizontalIconBox.height)
@@ -576,13 +589,15 @@ Item {
         }
     }
 
-    Text {
+    PixelGlyph {
         id: verticalIcon
         visible: !root.customIcon && root.vertical && root.icon !== ""
             && root.badgeText === ""
-        text: root.icon
-        font.family: Theme.iconFont
-        font.pixelSize: Theme.iconSize + 1
+        glyph: root.icon
+        fontFamily: Theme.iconFont
+        pixelSize: Theme.iconSize + 1
+        pixelIconSize: 22
+        pixelArt: root.pixelMode
         color: Theme.barInk
         x: root.iconXFor(verticalIcon, 26)
         y: root.iconYFor(verticalIcon, 26)

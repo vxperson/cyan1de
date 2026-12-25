@@ -483,11 +483,15 @@ Item {
                     }
                 }
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "󰌾"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 15
+                    glyph: "󰌾"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 15
+
+                    pixelIconSize: 19
+
+                    pixelArt: !Theme.m3Expressive
                     color: input.activeFocus
                         ? (Theme.m3Expressive
                             ? Theme.onPrimaryContainer : Theme.accent)
@@ -565,12 +569,16 @@ Item {
                         && !Theme.reducedMotion && !Theme.performanceMode
                 }
 
-                Text {
+                PixelGlyph {
                     id: fpIcon
                     anchors.centerIn: parent
-                    text: "󰈷"
-                    font.family: Theme.font
-                    font.pixelSize: 16
+                    glyph: "󰈷"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 16
+
+                    pixelIconSize: 20
+
+                    pixelArt: !Theme.m3Expressive
                     color: root.messageError
                         ? Theme.red
                         : (root.fpWorking ? Theme.accent : Theme.subtext)

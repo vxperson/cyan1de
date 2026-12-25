@@ -143,11 +143,13 @@ Item {
                 activeFocusOnTab: true
                 color: hideArea.containsMouse || activeFocus ? Theme.hover : "transparent"
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "󰅀"
-                    font.family: Theme.font
-                    font.pixelSize: 11
+                    glyph: "󰅀"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 11
+                    pixelIconSize: 16
+                    pixelArt: !Theme.m3Expressive
                     color: hideArea.containsMouse || hideButton.activeFocus
                         ? Theme.text : Theme.subtext
                 }

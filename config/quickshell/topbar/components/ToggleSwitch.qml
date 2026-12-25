@@ -102,11 +102,13 @@ Rectangle {
             }
         }
 
-        Text {
+        PixelGlyph {
             anchors.centerIn: parent
-            text: "✓"
-            font.family: Theme.iconFont
-            font.pixelSize: 10
+            glyph: "✓"
+            fontFamily: Theme.iconFont
+            pixelSize: 10
+            pixelIconSize: 14
+            pixelArt: !Theme.m3Expressive
             color: Theme.m3Expressive ? Theme.primary : Theme.accent
             opacity: root.checked ? 1 : 0
             scale: root.checked ? (Theme.m3Expressive ? 1.08 : 1) : 0.35

@@ -369,12 +369,14 @@ Item {
                                 }
                             }
 
-                            Text {
+                            PixelGlyph {
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: "✓"
-                                font.family: Theme.iconFont
-                                font.pixelSize: 11
+                                glyph: "✓"
+                                fontFamily: Theme.iconFont
+                                pixelSize: 11
+                                pixelIconSize: 15
+                                pixelArt: !Theme.m3Expressive
                                 color: Theme.onPrimary
                                 opacity: root.value === modelData.value ? 1 : 0
                                 scale: root.value === modelData.value ? 1 : 0.3

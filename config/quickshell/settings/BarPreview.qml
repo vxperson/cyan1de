@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "shared"
 
 // Fixed three-slot editor for the panel. The preview deliberately ignores
 // the live layout (pills / unified / island) and always shows three pills,
@@ -889,8 +890,22 @@ Rectangle {
                                         }
                                     }
 
+                                    PixelGlyph {
+                                        anchors.centerIn: parent
+                                        visible: root.elementIsIcon(elementKey)
+                                            && !Theme.m3Expressive
+                                        glyph: root.elementLabel(elementKey)
+                                        fontFamily: Theme.iconFont
+                                        pixelSize: root.elementFontSize(elementKey)
+                                        pixelIconSize: 18
+                                        pixelArt: true
+                                        color: Theme.accent
+                                    }
+
                                     Text {
                                         anchors.centerIn: parent
+                                        visible: !(root.elementIsIcon(elementKey)
+                                            && !Theme.m3Expressive)
                                         width: parent.width
                                             - (root.mode === "elements" ? 10 : 4)
                                         text: root.elementLabel(elementKey)
@@ -1047,8 +1062,22 @@ Rectangle {
                             width: root.elementChipWidth(elementKey)
                             height: root.elementChipHeight(elementKey)
 
+                            PixelGlyph {
+                                anchors.centerIn: parent
+                                visible: root.elementIsIcon(elementKey)
+                                    && !Theme.m3Expressive
+                                glyph: root.elementLabel(elementKey)
+                                fontFamily: Theme.iconFont
+                                pixelSize: root.elementFontSize(elementKey)
+                                pixelIconSize: 16
+                                pixelArt: true
+                                color: Theme.accent
+                            }
+
                             Text {
                                 anchors.centerIn: parent
+                                visible: !(root.elementIsIcon(elementKey)
+                                    && !Theme.m3Expressive)
                                 width: parent.width - 4
                                 text: root.elementLabel(elementKey)
                                 font.family: root.elementIsIcon(elementKey)
@@ -1101,8 +1130,22 @@ Rectangle {
                     border.color: Theme.accent
                 }
 
+                PixelGlyph {
+                    anchors.centerIn: parent
+                    visible: root.elementIsIcon(elementGhost.elementKey)
+                        && !Theme.m3Expressive
+                    glyph: root.elementLabel(elementGhost.elementKey)
+                    fontFamily: Theme.iconFont
+                    pixelSize: root.elementFontSize(elementGhost.elementKey)
+                    pixelIconSize: 16
+                    pixelArt: true
+                    color: Theme.accent
+                }
+
                 Text {
                     anchors.centerIn: parent
+                    visible: !(root.elementIsIcon(elementGhost.elementKey)
+                        && !Theme.m3Expressive)
                     width: parent.width - 4
                     text: root.elementLabel(elementGhost.elementKey)
                     font.family: root.elementIsIcon(elementGhost.elementKey)
@@ -1171,8 +1214,23 @@ Rectangle {
                         opacity: root.draggingElement === heldKey
                             && root.draggingElement !== "" ? 0.25 : 1
 
+                        PixelGlyph {
+                            anchors.centerIn: parent
+                            visible: root.elementIsIcon(heldKey)
+                                && !Theme.m3Expressive
+                            glyph: root.elementLabel(heldKey)
+                            fontFamily: Theme.iconFont
+                            pixelSize: Math.min(
+                                root.elementFontSize(heldKey), 12)
+                            pixelIconSize: 16
+                            pixelArt: true
+                            color: Theme.accent
+                        }
+
                         Text {
                             anchors.centerIn: parent
+                            visible: !(root.elementIsIcon(heldKey)
+                                && !Theme.m3Expressive)
                             width: parent.width - 4
                             text: root.elementLabel(heldKey)
                             font.family: root.elementIsIcon(heldKey)

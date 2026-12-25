@@ -130,11 +130,13 @@ Item {
         }
     }
 
-    Text {
+    PixelGlyph {
         anchors.centerIn: parent
-        text: root.glyph
-        font.family: Theme.font
-        font.pixelSize: 14
+        glyph: root.glyph
+        fontFamily: Theme.iconFont
+        pixelSize: 14
+        pixelIconSize: 18
+        pixelArt: !Theme.m3Expressive
         color: arrowMouse.containsMouse || root.activeFocus
             ? Theme.accentSoft : Theme.subtext
 

@@ -1,4 +1,5 @@
 import QtQuick
+import "shared"
 
 Item {
     id: root
@@ -55,13 +56,15 @@ Item {
             anchors.rightMargin: 14
             spacing: 9
 
-            Text {
+            PixelGlyph {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.kind === "success" ? "󰄬"
+                glyph: root.kind === "success" ? "󰄬"
                     : (root.kind === "error" ? "󰅚"
                         : (root.kind === "warning" ? "󰀪" : "󰋼"))
-                font.family: Theme.font
-                font.pixelSize: 13
+                fontFamily: Theme.iconFont
+                pixelSize: 13
+                pixelIconSize: 18
+                pixelArt: !Theme.m3Expressive
                 color: root.tone
             }
 

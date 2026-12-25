@@ -160,11 +160,13 @@ Rectangle {
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
 
-        Text {
+        PixelGlyph {
             visible: !root.hasEvent
-            text: "󰐕"
-            font.family: Theme.iconFont
-            font.pixelSize: 12
+            glyph: "󰐕"
+            fontFamily: Theme.iconFont
+            pixelSize: 12
+            pixelIconSize: 18
+            pixelArt: !Theme.m3Expressive
             color: pillMouse.containsMouse ? Theme.accent : Theme.dim
         }
 
@@ -201,11 +203,13 @@ Rectangle {
             }
         }
 
-        Text {
+        PixelGlyph {
             visible: root.notifyOn
-            text: "󰂚"
-            font.family: Theme.iconFont
-            font.pixelSize: 12
+            glyph: "󰂚"
+            fontFamily: Theme.iconFont
+            pixelSize: 12
+            pixelIconSize: 18
+            pixelArt: !Theme.m3Expressive
             color: Theme.accent
         }
 
@@ -243,11 +247,13 @@ Rectangle {
                     }
                 }
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "󰅃"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 12
+                    glyph: "󰅃"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 12
+                    pixelIconSize: 18
+                    pixelArt: !Theme.m3Expressive
                     color: toggleMouse.containsMouse || root.dropdownOpen
                         ? Theme.accent : Theme.subtext
                 }

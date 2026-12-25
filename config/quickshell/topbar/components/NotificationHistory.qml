@@ -420,11 +420,15 @@ Rectangle {
                 radius: Theme.m3Expressive ? width / 2 : Theme.controlRadius
                 color: Theme.m3Expressive ? Theme.primaryContainer : Theme.active
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "󰂚"
-                    font.family: Theme.iconFont
-                    font.pixelSize: 13
+                    glyph: "󰂚"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 13
+
+                    pixelIconSize: 17
+
+                    pixelArt: !Theme.m3Expressive
                     color: Theme.m3Expressive
                         ? Theme.onPrimaryContainer : Theme.accent
                 }
@@ -508,11 +512,15 @@ Rectangle {
                     }
                 }
 
-                Text {
+                PixelGlyph {
                     anchors.centerIn: parent
-                    text: "✕"
-                    font.family: Theme.mono
-                    font.pixelSize: 10
+                    glyph: "✕"
+                    fontFamily: Theme.iconFont
+                    pixelSize: 10
+
+                    pixelIconSize: 14
+
+                    pixelArt: !Theme.m3Expressive
                     color: clearArea.containsMouse ? Theme.red : Theme.subtext
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                 }
@@ -763,11 +771,15 @@ Rectangle {
                                     }
                                 }
 
-                                Text {
+                                PixelGlyph {
                                     anchors.centerIn: parent
-                                    text: "✕"
-                                    font.family: Theme.mono
-                                    font.pixelSize: 9
+                                    glyph: "✕"
+                                    fontFamily: Theme.iconFont
+                                    pixelSize: 9
+
+                                    pixelIconSize: 13
+
+                                    pixelArt: !Theme.m3Expressive
                                     color: entryCloseButton.hovered
                                         ? Theme.red : Theme.dim
 
@@ -891,11 +903,15 @@ Rectangle {
                         color: Theme.surface
                     }
 
-                    Text {
+                    PixelGlyph {
                         anchors.centerIn: parent
-                        text: "󰂚"
-                        font.family: Theme.iconFont
-                        font.pixelSize: 20
+                        glyph: "󰂚"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 20
+
+                        pixelIconSize: 24
+
+                        pixelArt: !Theme.m3Expressive
                         color: Theme.m3Expressive
                             ? Theme.onPrimaryContainer : Theme.dim
                     }

@@ -87,11 +87,13 @@ Rectangle {
         anchors.centerIn: parent
         spacing: root.icon !== "" && root.label !== "" ? 6 : 0
 
-        Text {
+        PixelGlyph {
             visible: root.icon !== ""
-            text: root.icon
-            font.family: Theme.font
-            font.pixelSize: Theme.iconSize
+            glyph: root.icon
+            fontFamily: Theme.iconFont
+            pixelSize: Theme.iconSize
+            pixelIconSize: 20
+            pixelArt: !Theme.m3Expressive
             color: root.danger ? Theme.red : root.accent
             anchors.verticalCenter: parent.verticalCenter
         }

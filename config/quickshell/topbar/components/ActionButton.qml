@@ -233,12 +233,14 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 5
 
-        Text {
+        PixelGlyph {
             id: iconText
             anchors.horizontalCenter: parent.horizontalCenter
-            text: root.icon
-            font.family: Theme.iconFont
-            font.pixelSize: 19
+            glyph: root.icon
+            fontFamily: Theme.iconFont
+            pixelSize: 19
+            pixelIconSize: 22
+            pixelArt: !Theme.m3Expressive
             color: root.danger ? Theme.red : root.accent
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }

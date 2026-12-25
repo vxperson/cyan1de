@@ -460,7 +460,7 @@ PopupWindow {
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                 }
 
-                Text {
+                PixelGlyph {
                     id: checkMark
 
                     anchors.left: parent.left
@@ -468,12 +468,13 @@ PopupWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 14
                     color: Theme.accent
-                    font.family: Theme.font
-                    font.pixelSize: Theme.barFontSize
-                    horizontalAlignment: Text.AlignHCenter
+                    fontFamily: Theme.iconFont
+                    pixelSize: Theme.barFontSize
+                    pixelIconSize: 16
+                    pixelArt: !Theme.m3Expressive
                     visible: !row.isSeparator && row.entry && row.entry.buttonType !== 0
 
-                    text: row.entry && row.entry.checkState === Qt.Checked
+                    glyph: row.entry && row.entry.checkState === Qt.Checked
                         ? "✓"
                         : (row.entry && row.entry.buttonType === 2 ? "○" : "")
                 }

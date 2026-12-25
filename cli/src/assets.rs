@@ -42,6 +42,9 @@ pub fn asset_destination(home: &Path, asset_path: &str) -> Option<PathBuf> {
     if let Some(rest) = asset_path.strip_prefix("icons/") {
         return Some(home.join(".local/share/icons").join(rest));
     }
+    if let Some(rest) = asset_path.strip_prefix("fonts/") {
+        return Some(home.join(".local/share/fonts").join(rest));
+    }
     None
 }
 

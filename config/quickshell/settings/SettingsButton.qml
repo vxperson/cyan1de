@@ -85,11 +85,13 @@ Rectangle {
         anchors.centerIn: parent
         spacing: root.icon !== "" && root.text !== "" ? 6 : 0
 
-        Text {
+        PixelGlyph {
             visible: root.icon !== ""
-            text: root.icon
-            font.family: Theme.font
-            font.pixelSize: 13
+            glyph: root.icon
+            fontFamily: Theme.iconFont
+            pixelSize: 13
+            pixelIconSize: 22
+            pixelArt: !Theme.m3Expressive
             color: root.primary
                 ? (Theme.m3Expressive ? Theme.onPrimary : Theme.bg)
                 : (root.danger ? Theme.red : Theme.accent)

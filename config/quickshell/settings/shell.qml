@@ -93,7 +93,7 @@ ShellRoot {
             subtitle: "Lock screen media controls, idle dimming and lock" },
         { icon: "󰎟", title: "Notifications",
             subtitle: "Notification style and behavior" },
-        { icon: "󰒲", title: "Autostart",
+        { icon: "󱓞", title: "Autostart",
             subtitle: "Applications launched with your session" },
         { icon: "󰀻", title: "Programs",
             subtitle: "Default terminal, browser and utilities" },
@@ -5062,11 +5062,13 @@ ShellRoot {
                                 iconFont: Theme.iconFont
                             }
 
-                            Text {
+                            PixelGlyph {
                                 visible: !Theme.m3Expressive
-                                text: "\uf002"
-                                font.family: Theme.font
-                                font.pixelSize: 13
+                                glyph: "\uf002"
+                                fontFamily: Theme.iconFont
+                                pixelSize: 13
+                                pixelIconSize: 18
+                                pixelArt: true
                                 color: Theme.dim
                             }
 
@@ -5117,11 +5119,13 @@ ShellRoot {
                                     }
                                 }
 
-                                Text {
+                                PixelGlyph {
                                     anchors.centerIn: parent
-                                    text: "✕"
-                                    font.family: Theme.mono
-                                    font.pixelSize: 9
+                                    glyph: "✕"
+                                    fontFamily: Theme.iconFont
+                                    pixelSize: 9
+                                    pixelIconSize: 14
+                                    pixelArt: !Theme.m3Expressive
                                     color: Theme.dim
                                 }
 
@@ -5636,10 +5640,12 @@ ShellRoot {
                                     anchors.margins: 6
                                     spacing: 8
 
-                                    Text {
-                                        text: "\uf002"
-                                        font.family: Theme.font
-                                        font.pixelSize: 13
+                                    PixelGlyph {
+                                        glyph: "\uf002"
+                                        fontFamily: Theme.iconFont
+                                        pixelSize: 13
+                                        pixelIconSize: 18
+                                        pixelArt: !Theme.m3Expressive
                                         color: Theme.accent
                                     }
 

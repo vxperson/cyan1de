@@ -24,7 +24,8 @@ The shipped defaults use JetBrainsMono Nerd Font, a dark surface palette, and a 
 - Single-line OSD for volume, brightness, keyboard brightness, and night light
 - App launcher with application, file, calculator, and web-search actions
 - cyan1de Store: a regular desktop window app for pacman, AUR and Flathub with Browse, Installed, Updates and Settings views; when the window is narrow the sidebar collapses behind a hamburger menu button in the header
-- Custom cyan1de app icons for Files, Calculator, Store, Settings and the cyan1de logo, installed into the hicolor icon theme and shown in desktop entries, the launcher and app headers
+- Custom cyan1de app icons for Files, Calculator, Store, Settings and the cyan1de logo, installed into the hicolor icon theme and shown in desktop entries, the launcher and app headers (the app icons stay the same in both UI styles)
+- Default mode uses crisp pixel-art interface icons throughout the topbar, popups, launcher, Settings, Store, Files, Calculator, Welcome and lockscreen, paired with JetBrains Mono Nerd Font; M3 Expressive keeps the smooth Nerd/Material icons and uses Google Sans
 - cyan1de Welcome desktop entry for the launcher, and a full-row tinted backplate with accent border across every cyan1de native app entry in the launcher to mark them
 - cyan1de Files: an all-in-one explorer with sidebar places/bookmarks/drives/trash, grid and list views, breadcrumbs, search, copy/cut/paste, trash, compress/extract, drag-and-drop, a right-side details pane, and a file viewer that opens over the bottom half of the central file area with a transport/zoom/open/close controller
 - cyan1de Calculator: a regular desktop calculator with keyboard support and a toggleable Scientific keypad (trig/inverse/log/roots/powers/constants/parentheses/factorial/percent, DEG/RAD); launch from the app launcher or `Super + C`
@@ -32,6 +33,7 @@ The shipped defaults use JetBrainsMono Nerd Font, a dark surface palette, and a 
 - Graphical settings app that rewrites the managed Hyprland Lua files
 - Quickshell liquid glass for the bar, launcher, settings and store, with a solid fallback; Hyprland and Alacritty blur remain configurable
 - Material 3 Expressive style with tonal surfaces, a DarkShadow-inspired shape library, rolling expressive clocks, wavy progress bars and ring loaders, state-layer buttons and chips, morphing slider handles, spring motion, plus a system-wide Font Switcher with `.ttf`/`.otf` drag-and-drop
+- Style-aware fonts: Default loads JetBrains Mono Nerd Font, M3 Expressive loads Google Sans; Google Sans fonts are bundled with the installer and installed alongside JetBrains Mono Nerd Font
 - Low-latency Quickshell UI sound effects for buttons, typing, sliders, toggles, applets, top-bar popups, notifications and workspace/lock transitions, with enable and volume controls
 
 ---
@@ -52,11 +54,11 @@ cyan1de targets **Arch Linux** or a derivative because `cyanctl` installs packag
 - `bluez`, `bluez-utils`, `networkmanager`
 - `pipewire`, `wireplumber`
 - `qt6ct`, `adw-gtk-theme`
-- `ttf-jetbrains-mono-nerd`, `noto-fonts-emoji`
+- `ttf-jetbrains-mono-nerd`, `noto-fonts-emoji` (the installer also installs the bundled Google Sans family into `~/.local/share/fonts/cyan1de/google-sans` and refreshes the font cache)
 - `python`, `xdg-utils`, `ripgrep`, `wl-clipboard`
 - `hyprpicker`, `wf-recorder`, `ffmpeg`
 - `flatpak`, `base-devel`, `git` for the package store
-- `fontconfig` (`fc-list`, `fc-cache`, `fc-scan`) and `python` for the Font Switcher and Google Sans provisioning
+- `fontconfig` (`fc-list`, `fc-cache`, `fc-scan`) and `python` for the Font Switcher and style font loading
 
 You can decline package installation with `--no-packages` (or answer `n` to the prompt) and install them yourself.
 
@@ -72,8 +74,8 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.4.10-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./cyanctl-0.2.0-1-x86_64.pkg.tar.zst
+sha256sum -c cyanctl-0.4.11-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-0.4.11-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
 
@@ -81,7 +83,7 @@ cyanctl install
 
 1. Optionally installs the required packages, sets default apps only when their desktop files are present, and best-effort enables `fprintd.service`, `bluetooth.service`, `power-profiles-daemon.service`, and `NetworkManager.service`, plus the PipeWire user units.
 2. Backs up existing `~/.config/hypr` and `~/.config/quickshell` directories with a timestamp (`.bak.YYYYMMDDHHMMSS`).
-3. Copies the embedded `hypr`, `quickshell`, and `cyan1de-store.desktop` files into `~/.config/hypr`, `~/.config/quickshell`, and `~/.local/share/applications`.
+3. Copies the embedded `hypr`, `quickshell`, `fonts`, `icons`, `applications` and `dbus` files into their home-directory locations, including the bundled Google Sans fonts under `~/.local/share/fonts/cyan1de/google-sans`, and runs `fc-cache -f` so both style fonts are immediately available.
 4. Makes all shipped Quickshell helper scripts executable.
 
 After installation, reload Hyprland or log out and back in.
@@ -281,8 +283,8 @@ Hand-edited files that Settings does not rewrite:
 
 The Settings header has a compact **Default | M3 Expressive** segmented toggle directly to the left of the search field. It writes `uiStyle` to `~/.config/quickshell/settings.json` immediately and every Quickshell session reloads it live.
 
-- **Default** keeps the classic cyan1de surfaces and `JetBrainsMono Nerd Font` (with `JetBrainsMono Nerd Font Mono` labels).
-- **M3 Expressive** switches every Quickshell surface (`settings`, `topbar` popups, calendar/media, `osd`, `launcher`, `emoji`, `notifications`, `background`, `welcome`, `store`, `lockscreen`) to a tonal Material 3 scheme derived from the saved accent, surface and dark/light mode. It uses distinct `surfaceContainerLowest` … `surfaceContainerHighest` steps, `primary`/`secondary`/`tertiary` container roles, large card/dialog radii, full-pill controls and secondary-container navigation highlights. Existing liquid-glass behaviour is preserved: glass surfaces stay legible with tonal scrims, while solid mode renders crisp M3 containers.
+- **Default** keeps the classic cyan1de surfaces, loads `JetBrainsMono Nerd Font` (with `JetBrainsMono Nerd Font Mono` labels), and switches interface icons across the topbar, popups, launcher, Settings, Store, Files, Calculator, Welcome and lockscreen to crisp pixel-art sprites (`PixelIcon` / `PixelGlyph` in `config/quickshell/shared/`). The cyan1de application icons themselves stay unchanged in both modes.
+- **M3 Expressive** loads Google Sans and switches every Quickshell surface (`settings`, `topbar` popups, calendar/media, `osd`, `launcher`, `emoji`, `notifications`, `background`, `welcome`, `store`, `lockscreen`) to a tonal Material 3 scheme derived from the saved accent, surface and dark/light mode. It uses distinct `surfaceContainerLowest` … `surfaceContainerHighest` steps, `primary`/`secondary`/`tertiary` container roles, large card/dialog radii, full-pill controls and secondary-container navigation highlights. Existing liquid-glass behaviour is preserved: glass surfaces stay legible with tonal scrims, while solid mode renders crisp M3 containers.
 - Wavy progress bars are used for OSD volume/brightness/keyboard bars, popup volume/brightness sliders, Settings sliders, media progress and the store action console. Waves animate while adjusting or playing and flatten smoothly when idle, paused, under **reduced motion**, or in **performance mode**.
 - Spring/damped motion is applied to popups, segmented controls, toggles, cards and drawers. Reduced motion collapses transitions to a single frame.
 - DarkShadow-inspired expressive details: a Canvas shape library (`cookie`, `clover`, `flower`, `daisy`, `scallop`, `blob`, `star4`, `sun8`, `burst` and more) rotates and morphs behind the lock-screen clock, welcome badge, notification icons, OSD, media artwork, launcher/store empty states; clocks roll their digits with an expressive overshoot; busy spinners use a wavy ring; buttons, chips, nav rows, app cards and toggles get Material state layers; segmented controls pop a check mark with a filled primary selection; and sliders morph into a thin vertical handle bar with an end-stop dot while dragging.
@@ -292,7 +294,7 @@ The Settings header has a compact **Default | M3 Expressive** segmented toggle d
 
 ### Google Sans provisioning and the Font Switcher
 
-When M3 Expressive is selected, the preset UI font becomes **Google Sans**. The store checks `fc-list` first, then local font caches/assets/Downloads, and finally attempts a non-interactive AUR install (`ttf-google-sans-hinted`) when an AUR helper and passwordless sudo are configured. If Google Sans is unavailable, the store falls back to the best matching installed family (usually **Noto Sans**) and reports the fallback in the Settings footer and Font Switcher card. Selecting **Default** restores `JetBrainsMono Nerd Font` unless the user has explicitly chosen a custom font in the Font Switcher.
+Selecting **Default** loads `JetBrainsMono Nerd Font`; selecting **M3 Expressive** loads **Google Sans**. Both font families are installed by `cyanctl install`/`repair` (JetBrains Mono Nerd Font via the `ttf-jetbrains-mono-nerd` package, Google Sans from the bundled `config/fonts/google-sans` assets copied to `~/.local/share/fonts/cyan1de/google-sans`), and the topbar runs `font_manager.py ensure-style` once per session so the active style font is applied at login. Switching styles in Settings applies the selected font across Quickshell, fontconfig, GTK, Qt, Alacritty and Firefox immediately. If Google Sans is unavailable, the store falls back to the best matching installed family (usually **Noto Sans**) and reports the fallback in the Settings footer and Font Switcher card. A custom font chosen in the Font Switcher is preserved across style switches.
 
 Open **Settings → Appearance → Typography** to manage fonts:
 

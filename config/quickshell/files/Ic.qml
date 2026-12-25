@@ -1,10 +1,15 @@
 import QtQuick
+import "shared"
 
 // Nerd Font glyph mapping for the Material-style icon names used by Files.
-Text {
+// Default mode swaps each mapped glyph for a crisp pixel-art sprite while
+// M3 Expressive keeps the original Nerd Font glyph.
+Item {
     id: root
     property string name: ""
     property real size: 22
+    property color color: Theme.text
+
     readonly property var glyphs: ({
         "home": "󰋜", "folder": "󰉋", "folder_open": "󰝰",
         "folder_outline": "󰉖", "star": "󰓎", "star_outline": "󰓒",
@@ -55,11 +60,18 @@ Text {
         "fullscreen": "󰊓", "fullscreen_exit": "󰊔", "save": "󰆓",
         "error": "󰅚", "folder_open_outline": "󰷏"
     })
-    text: root.glyphs[root.name] || "•"
-    font.family: Theme.iconFont
-    font.pixelSize: Math.round(root.size)
-    color: Theme.text
-    horizontalAlignment: Text.AlignHCenter
-    verticalAlignment: Text.AlignVCenter
-    renderType: Text.NativeRendering
+
+    implicitWidth: Math.round(root.size)
+    implicitHeight: Math.round(root.size)
+
+    PixelGlyph {
+        anchors.centerIn: parent
+        name: root.name
+        glyph: root.glyphs[root.name] || "•"
+        fontFamily: Theme.iconFont
+        pixelSize: Math.round(root.size)
+        pixelIconSize: Math.max(16, Math.round(root.size))
+        pixelArt: !Theme.m3Expressive
+        color: root.color
+    }
 }
