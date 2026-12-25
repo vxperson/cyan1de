@@ -75,8 +75,8 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.4.11-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./cyanctl-0.4.11-1-x86_64.pkg.tar.zst
+sha256sum -c cyanctl-0.4.12-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-0.4.12-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
 
