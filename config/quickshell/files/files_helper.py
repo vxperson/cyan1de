@@ -11,7 +11,8 @@
   files_helper.py mkdir DIR NAME | newfile DIR NAME | rename PATH NEWNAME
   files_helper.py extract ARCHIVE | compress OUT.zip SRC...
   files_helper.py run PROGRAM                 run an executable file directly
-  files_helper.py own PATH...                 pkexec chmod 777 a file or folder (recursively for folders)
+  files_helper.py own PATH...                 make the current user the owner (pkexec chown, recursive)
+  files_helper.py selftest                    check the guard of "own"
   files_helper.py owner PATH...               whether files are owned by the current user
   files_helper.py pdf FILE PAGE               render one PDF page as a picture and report the page count
   files_helper.py wallpaper IMAGE              set the cyan1de desktop wallpaper to an image
@@ -720,13 +721,30 @@ def exec_kind(p):
     return ""
 
 
+def system_path(path):
+    """Whether handing this to the user would break or expose the system."""
+    p = os.path.join(os.path.realpath(os.path.dirname(path)), os.path.basename(path))
+    if p in ("/", "/home", "/run", "/opt", "/srv", "/mnt", "/media", "/tmp"):
+        return True
+    trees = ("usr", "etc", "boot", "efi", "bin", "sbin", "lib", "lib64", "proc", "sys", "dev", "var", "root")
+    return p.split("/")[1] in trees
+
+
 def take_ownership(paths):
     paths = [os.path.abspath(p) for p in paths]
-    rc, o, er = run(["pkexec", "chmod", "-R", "777", "--"] + paths, timeout=300)
+    if any(system_path(p) for p in paths):
+        out({"ok": False, "n": 0, "error": "System files must stay owned by root"})
+        return
+    if any(os.path.islink(p) for p in paths):
+        out({"ok": False, "n": 0, "error": "Open the link's target and take ownership there"})
+        return
+    owner_group = "%d:%d" % (os.getuid(), os.getgid())
+    # -P: symlinks inside the tree are changed themselves, never what they point to.
+    rc, o, er = run(["pkexec", "chown", "-R", "-P", owner_group, "--"] + paths, timeout=300)
     if rc == 0:
         out({"ok": True, "n": len(paths), "error": ""})
         return
-    msg = (er.strip().splitlines() or ["chmod failed"])[-1]
+    msg = (er.strip().splitlines() or ["chown failed"])[-1]
     if rc == 126 or "dismissed" in msg.lower() or "cancel" in msg.lower():
         msg = "Authorization cancelled"
     out({"ok": False, "n": 0, "error": msg})
@@ -1291,6 +1309,14 @@ def prefs(app, op, val=None):
     out({"ok": True})
 
 
+def selftest():
+    for p in ("/", "/usr", "/usr/share/x", "/etc/passwd", "/bin/sh", "/home", "/var", "/var/lib/pacman", "/root/.ssh"):
+        assert system_path(p), p
+    for p in ("/home/me", "/home/me/usr", "/mnt/disk", "/opt/app"):
+        assert not system_path(p), p
+    print("ok")
+
+
 def main():
     a = sys.argv[1:]
     if not a:
@@ -1334,6 +1360,8 @@ def main():
         run_program(a[1])
     elif c == "own" and len(a) >= 2:
         take_ownership(a[1:])
+    elif c == "selftest":
+        selftest()
     elif c == "owner" and len(a) >= 2:
         owner(a[1:])
     elif c == "pdf" and len(a) == 3:

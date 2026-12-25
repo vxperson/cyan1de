@@ -502,7 +502,7 @@ Item {
         if (ps.length === 0) return
         Ui.progress("Requesting permission…", -1)
         Sys.run(["own"].concat(ps), function(r) {
-            files.done(r, "Set chmod 777 on " + files.plural(r && r.n ? r.n : ps.length, "item", "items"))
+            files.done(r, "You now own " + files.plural(r && r.n ? r.n : ps.length, "item", "items"))
         })
     }
     function showItemMenu(e, src, mx, my) {

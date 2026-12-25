@@ -2987,6 +2987,7 @@ ShellRoot {
         if (/^hl\.dsp\.exec_cmd\(fileManager\)$/.test(s)) return "Open file manager";
         if (/^hl\.dsp\.exec_cmd\(browser\)$/.test(s)) return "Open browser";
         if (/^hl\.dsp\.exec_cmd\(os\.getenv\("HOME"\)\s*\.\.\s*"\/\.config\/quickshell\/calculator\/toggle\.sh"\)$/.test(s)) return "Open calculator";
+        if (/^hl\.dsp\.exec_cmd\(os\.getenv\("HOME"\)\s*\.\.\s*"\/\.config\/quickshell\/processes\/toggle\.sh"\)$/.test(s)) return "Open processes";
 
         const exec = s.match(/^hl\.dsp\.exec_cmd\((.*)\)$/);
         if (exec) {
@@ -3031,7 +3032,7 @@ ShellRoot {
         if (/xf86/.test(key) || /wpctl|brightnessctl|playerctl/.test(command))
             return "MEDIA & HARDWARE";
 
-        if (/recorder\/toggle|replay\.sh|hyprpicker|input\/layout\.sh|power\/inhibit\.sh|toggletheme|qs ipc -c topbar|call screenshot|takescreenshot|performance\/toggle|calculator\/toggle/.test(command)
+        if (/recorder\/toggle|replay\.sh|hyprpicker|input\/layout\.sh|power\/inhibit\.sh|toggletheme|qs ipc -c topbar|call screenshot|takescreenshot|performance\/toggle|calculator\/toggle|processes\/toggle/.test(command)
             || /record|clip|color|keyboard layout|idle|theme|popup|calendar|power\/session|performance|calculator|screenshot|screen ?shot/.test(label))
             return "CAPTURE & UTILITIES";
 

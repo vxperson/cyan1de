@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=cyan1de Processes
+GenericName=Task Manager
+Comment=Monitor and control running processes
+Exec=sh -c "exec \"$HOME/.config/quickshell/processes/toggle.sh\"" _
+Icon=cyan1de-processes
+Terminal=false
+Categories=System;Monitor;Utility;
+Keywords=processes;tasks;system monitor;cpu;memory;
+StartupNotify=false
+StartupWMClass=org.quickshell

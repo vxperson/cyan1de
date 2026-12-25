@@ -177,6 +177,7 @@ pub fn remove(home: &Path, options: &RemoveOptions) -> Result<()> {
         paths::hypr_dir(home),
         paths::quickshell_dir(home),
         paths::applications_dir(home).join("cyan1de-store.desktop"),
+        paths::applications_dir(home).join("cyan1de-processes.desktop"),
     ];
 
     ui::heading("Remove cyan1de");
@@ -240,9 +241,14 @@ enum LegacyAutostart {
     Welcome,
     Lockscreen,
     RetiredApp,
+    Polkit,
 }
 
 fn classify_legacy_qs_command(command: &str) -> Option<LegacyAutostart> {
+    // The agent is not on PATH, so this shipped line never started it.
+    if command == "command -v hyprpolkitagent >/dev/null 2>&1 && hyprpolkitagent" {
+        return Some(LegacyAutostart::Polkit);
+    }
     let mut tokens = command.split_whitespace();
     let mut program = tokens.next()?;
     if program == "env" {
@@ -321,6 +327,10 @@ pub(crate) fn migrate_legacy_autostart(home: &Path) -> Result<bool> {
                 LegacyAutostart::Welcome => (WELCOME, &mut have_welcome),
                 LegacyAutostart::Lockscreen => (LOCKSCREEN, &mut have_lockscreen),
                 LegacyAutostart::RetiredApp => {
+                    continue;
+                }
+                LegacyAutostart::Polkit => {
+                    lines.push(replace_exec_cmd(line, "systemctl --user start hyprpolkitagent"));
                     continue;
                 }
             };
@@ -467,6 +477,21 @@ mod tests {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, text).unwrap();
         path
+    }
+
+    #[test]
+    fn migrates_broken_polkit_agent_line() {
+        let home = temp_home("polkit-autostart");
+        let path = write_autostart(
+            &home,
+            "    hl.exec_cmd(\"command -v hyprpolkitagent >/dev/null 2>&1 && hyprpolkitagent\")\n",
+        );
+        assert!(migrate_legacy_autostart(&home).unwrap());
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "    hl.exec_cmd(\"systemctl --user start hyprpolkitagent\")\n"
+        );
+        fs::remove_dir_all(&home).unwrap();
     }
 
     #[test]

@@ -1,21 +1,12 @@
 --------------------------------------------------------------------------------
 -- MONITORS CONFIGURATION
 -- Managed by Quickshell Settings - regenerated when you press Apply.
--- One rule per detected output; positions are the top-left corner in pixels.
+-- The empty output name matches every display, so Hyprland auto-detects them.
 --------------------------------------------------------------------------------
 
 hl.monitor({
-    output = "DP-1",
-    mode = "1920x1080@280.00Hz",
-    position = "2380x500",
-    scale = "1",
+    output = "",
+    mode = "preferred",
+    position = "auto",
+    scale = "auto",
 })
-
-hl.monitor({
-    output = "DP-2",
-    mode = "1680x1050@59.95Hz",
-    position = "1330x190",
-    scale = "1",
-    transform = 1,
-})
-
