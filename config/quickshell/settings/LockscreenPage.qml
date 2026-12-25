@@ -33,6 +33,11 @@ ColumnLayout {
     property bool fpSudoPasswordOpen: false
     property bool fpSudoPending: false
     property string fpSudoError: ""
+    property bool fpPolkitActive: false
+    property bool fpPolkitBusy: false
+    property bool fpPolkitPasswordOpen: false
+    property bool fpPolkitPending: false
+    property string fpPolkitError: ""
     property bool fpEnrolling: false
     property bool fpEnrollCompleted: false
     property bool fpEnrollFailed: false
@@ -109,6 +114,12 @@ ColumnLayout {
             return "This account cannot use sudo";
         if (/pam_fprintd\.so is missing/i.test(s))
             return "pam_fprintd.so is missing — install fprintd first";
+        if (/No system polkit-1 PAM file was found/i.test(s))
+            return "No polkit-1 PAM config found — install polkit first";
+        if (/No \/etc\/pam\.d\/sudo file was found/i.test(s))
+            return "No sudo PAM configuration found";
+        if (/Could not (?:update|create) \/etc\/pam\.d\//i.test(s))
+            return "Could not update the PAM configuration";
         if (/not authorized|permission|polkit/i.test(s))
             return "Fingerprint access was not authorized";
         return s.length > 0 ? s : "Fingerprint operation failed";
@@ -458,6 +469,85 @@ ColumnLayout {
         fpSudoFocus.restart();
     }
 
+    function refreshPolkitFingerprintState() {
+        try {
+            polkitPamFile.reload();
+            polkitPamFile.waitForJob();
+            const text = polkitPamFile.text() || "";
+            root.fpPolkitActive = text.indexOf("# BEGIN cyan1de FINGERPRINT POLKIT") >= 0
+                && text.indexOf("# END cyan1de FINGERPRINT POLKIT") >= 0
+                && text.indexOf("pam_fprintd.so") >= 0;
+        } catch (e) {
+            root.fpPolkitActive = false;
+        }
+    }
+
+    function requestPolkitFingerprintToggle(value) {
+        if (root.fpPolkitBusy)
+            return;
+        const wanted = value === true;
+        if (wanted === root.fpPolkitActive)
+            return;
+        root.fpPolkitPending = wanted;
+        root.fpPolkitError = "";
+        fpPolkitField.text = "";
+        root.fpPolkitPasswordOpen = true;
+        fpPolkitFocus.restart();
+    }
+
+    function submitPolkitPassword() {
+        if (!root.fpPolkitPasswordOpen || root.fpPolkitBusy)
+            return;
+        const password = fpPolkitField.text;
+        if (password.length === 0) {
+            root.fpPolkitError = "Enter your password";
+            fpPolkitField.forceActiveFocus();
+            return;
+        }
+        fpPolkitField.text = "";
+        root.fpPolkitError = "";
+        root.fpPolkitBusy = true;
+        root.fpPolkitPasswordOpen = false;
+        fpPolkitProc.lastLine = "";
+        fpPolkitProc.launchPassword = password;
+        fpPolkitProc.running = false;
+        fpPolkitProc.command = ["python3", root.fingerprintHelperPath,
+            root.fpPolkitPending ? "polkit-enable" : "polkit-disable"];
+        fpPolkitProc.running = true;
+    }
+
+    function cancelPolkitPasswordPrompt() {
+        if (root.fpPolkitBusy)
+            return;
+        fpPolkitField.text = "";
+        root.fpPolkitPasswordOpen = false;
+        root.fpPolkitError = "";
+        root.fpPolkitPending = root.fpPolkitActive;
+    }
+
+    function finishPolkitToggle(exitCode) {
+        root.fpPolkitBusy = false;
+        if (exitCode === 0) {
+            fpPolkitField.text = "";
+            root.fpPolkitPasswordOpen = false;
+            root.fpPolkitError = "";
+            root.fpPolkitActive = root.fpPolkitPending;
+            root.setFpStatus(root.fpPolkitPending
+                ? "Fingerprint unlock for polkit enabled."
+                : "Fingerprint unlock for polkit disabled.", "success");
+            root.refreshPolkitFingerprintState();
+            return;
+        }
+        const message = fpPolkitProc.lastLine.length > 0
+            ? root.fpPrettyError(fpPolkitProc.lastLine)
+            : (exitCode === 200 ? "Incorrect password — try again"
+                : "Could not update polkit fingerprint authentication");
+        fpPolkitField.text = "";
+        root.fpPolkitError = message;
+        root.fpPolkitPasswordOpen = true;
+        fpPolkitFocus.restart();
+    }
+
     function fpDialogStatusTitle() {
         if (root.fpEnrollCompleted)
             return "Fingerprint ready";
@@ -560,6 +650,7 @@ ColumnLayout {
             if (root.app && root.app.shown) {
                 root.refreshFingerprints(false);
                 root.refreshSudoFingerprintState();
+                root.refreshPolkitFingerprintState();
             }
         }
     }
@@ -567,6 +658,7 @@ ColumnLayout {
     Component.onCompleted: {
         root.refreshFingerprints(false);
         root.refreshSudoFingerprintState();
+        root.refreshPolkitFingerprintState();
     }
 
     onFpSudoPasswordOpenChanged: {
@@ -576,6 +668,16 @@ ColumnLayout {
             fpSudoFocus.restart();
         } else if (fpSudoAuthDialog.opened) {
             fpSudoAuthDialog.close();
+        }
+    }
+
+    onFpPolkitPasswordOpenChanged: {
+        if (root.fpPolkitPasswordOpen) {
+            fpPolkitAuthDialog.open();
+            fpPolkitField.text = "";
+            fpPolkitFocus.restart();
+        } else if (fpPolkitAuthDialog.opened) {
+            fpPolkitAuthDialog.close();
         }
     }
 
@@ -598,6 +700,17 @@ ColumnLayout {
         printErrors: false
         onLoadedChanged: if (loaded) root.refreshSudoFingerprintState()
         onFileChanged: root.refreshSudoFingerprintState()
+    }
+
+    FileView {
+        id: polkitPamFile
+        path: "/etc/pam.d/polkit-1"
+        preload: true
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onLoadedChanged: if (loaded) root.refreshPolkitFingerprintState()
+        onFileChanged: root.refreshPolkitFingerprintState()
     }
 
     Process {
@@ -698,6 +811,44 @@ ColumnLayout {
         onExited: function (exitCode) {
             root.finishSudoToggle(exitCode);
         }
+    }
+
+    Process {
+        id: fpPolkitProc
+        property string launchPassword: ""
+        property string lastLine: ""
+        running: false
+        stdinEnabled: true
+        command: []
+        onStarted: {
+            if (launchPassword.length > 0)
+                write(launchPassword + "\n");
+            launchPassword = "";
+        }
+        stdout: SplitParser {
+            onRead: function (line) {
+                const text = String(line || "").trim();
+                if (text.length > 0)
+                    fpPolkitProc.lastLine = text;
+            }
+        }
+        stderr: SplitParser {
+            onRead: function (line) {
+                const text = String(line || "").trim();
+                if (text.length > 0)
+                    fpPolkitProc.lastLine = text;
+            }
+        }
+        onExited: function (exitCode) {
+            root.finishPolkitToggle(exitCode);
+        }
+    }
+
+    Timer {
+        id: fpPolkitFocus
+        interval: 50
+        onTriggered: if (root.fpPolkitPasswordOpen && fpPolkitField)
+            fpPolkitField.forceActiveFocus()
     }
 
     Timer {
@@ -803,7 +954,7 @@ ColumnLayout {
     SectionCard {
         Layout.fillWidth: true
         title: "FINGERPRINT"
-        subtitle: "Manage fingerprints for this account with fprintd and control whether the lock screen accepts fingerprint recognition."
+        subtitle: "Manage fingerprints for this account with fprintd and control lock screen, sudo and polkit fingerprint authorization."
 
         ToggleRow {
             Layout.fillWidth: true
@@ -825,6 +976,16 @@ ColumnLayout {
             checked: root.fpSudoActive
             enabled: !root.fpSudoBusy
             onToggled: value => root.requestSudoFingerprintToggle(value)
+        }
+
+        ToggleRow {
+            Layout.fillWidth: true
+            label: "Fingerprint for polkit"
+            hint: "Let polkit authorization prompts accept an enrolled fingerprint first, then fall back to your password"
+            tooltip: SettingHelp.textFor("Fingerprint for polkit")
+            checked: root.fpPolkitActive
+            enabled: !root.fpPolkitBusy
+            onToggled: value => root.requestPolkitFingerprintToggle(value)
         }
 
         RowLayout {
@@ -977,7 +1138,7 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: "Add fingerprint opens the hand picker. Choosing a finger asks for your password in-app, then shows scan progress until you click Done. Fingerprint for sudo writes /etc/pam.d/sudo."
+            text: "Add fingerprint opens the hand picker. Choosing a finger asks for your password in-app, then shows scan progress until you click Done. Fingerprint for sudo writes /etc/pam.d/sudo; Fingerprint for polkit writes /etc/pam.d/polkit-1."
             font.family: Theme.mono
             font.pixelSize: 10
             color: Theme.dim
@@ -1713,6 +1874,174 @@ ColumnLayout {
                     enabled: !root.fpSudoBusy
                     sound: "apply"
                     onClicked: root.submitSudoPassword()
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: fpPolkitAuthDialog
+
+        parent: Overlay.overlay
+        x: parent ? Math.round((parent.width - width) / 2) : 0
+        y: parent ? Math.round((parent.height - height) / 2) : 0
+        width: Math.min(460, parent ? parent.width - 40 : 420)
+        height: Math.min(parent ? parent.height - 40 : 560,
+            fpPolkitBody.implicitHeight + 40)
+        padding: 20
+        modal: true
+        focus: true
+        closePolicy: root.fpPolkitBusy
+            ? Popup.NoAutoClose : Popup.CloseOnEscape
+
+        background: Rectangle {
+            radius: Theme.m3Expressive ? 24 : Theme.panelRadius
+            color: Theme.surface
+            border.width: 1
+            border.color: Theme.m3Expressive
+                ? Theme.outlineVariant : Theme.border
+        }
+
+        Overlay.modal: Rectangle {
+            color: "#99000000"
+        }
+
+        onClosed: {
+            if (!root.fpPolkitBusy && root.fpPolkitPasswordOpen) {
+                fpPolkitField.text = "";
+                root.fpPolkitError = "";
+                root.fpPolkitPasswordOpen = false;
+                root.fpPolkitPending = root.fpPolkitActive;
+            }
+        }
+
+        contentItem: ColumnLayout {
+            id: fpPolkitBody
+
+            width: fpPolkitAuthDialog.availableWidth
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                Item {
+                    width: 34
+                    height: 34
+
+                    PixelGlyph {
+                        anchors.centerIn: parent
+                        glyph: "󰈷"
+                        fontFamily: Theme.iconFont
+                        pixelSize: 15
+                        pixelIconSize: 22
+                        pixelArt: !Theme.m3Expressive
+                        color: Theme.primary
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: root.fpPolkitPending
+                            ? "Enable fingerprint for polkit"
+                            : "Disable fingerprint for polkit"
+                        font.family: Theme.mono
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        color: Theme.text
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Enter your password to update /etc/pam.d/polkit-1."
+                        font.family: Theme.mono
+                        font.pixelSize: 10
+                        color: Theme.subtext
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: root.fpPolkitPending
+                    ? "Polkit authorization prompts will ask for an enrolled fingerprint first and fall back to your password if it fails or times out."
+                    : "Removing this stops polkit authorization prompts from asking for a fingerprint."
+                font.family: Theme.mono
+                font.pixelSize: 10
+                color: Theme.dim
+                wrapMode: Text.WordWrap
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 38
+                radius: Theme.m3Expressive ? 19 : Theme.controlRadius
+                color: Theme.m3Expressive
+                    ? Theme.surfaceContainerHighest : Theme.surfaceAlt
+                border.width: 1
+                border.color: fpPolkitField.activeFocus
+                    ? Theme.primary : (Theme.m3Expressive
+                        ? Theme.outlineVariant : Theme.border)
+
+                TextInput {
+                    id: fpPolkitField
+                    anchors.fill: parent
+                    leftPadding: 12
+                    rightPadding: 12
+                    verticalAlignment: TextInput.AlignVCenter
+                    font.family: Theme.mono
+                    font.pixelSize: 12
+                    color: Theme.text
+                    selectionColor: Theme.accent
+                    selectedTextColor: Theme.bg
+                    echoMode: TextInput.Password
+                    passwordCharacter: "•"
+                    inputMethodHints: Qt.ImhSensitiveData
+                        | Qt.ImhNoPredictiveText
+                    clip: true
+                    activeFocusOnTab: root.fpPolkitPasswordOpen
+                    onAccepted: root.submitPolkitPassword()
+                    Keys.onEscapePressed: function (event) {
+                        event.accepted = true;
+                        root.cancelPolkitPasswordPrompt();
+                    }
+                }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: root.fpPolkitError !== ""
+                text: root.fpPolkitError
+                font.family: Theme.mono
+                font.pixelSize: 10
+                color: Theme.red
+                wrapMode: Text.WordWrap
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Item { Layout.fillWidth: true }
+
+                SettingsButton {
+                    text: "Cancel"
+                    enabled: !root.fpPolkitBusy
+                    onClicked: root.cancelPolkitPasswordPrompt()
+                }
+
+                SettingsButton {
+                    icon: "󰄬"
+                    text: "Continue"
+                    primary: true
+                    enabled: !root.fpPolkitBusy
+                    sound: "apply"
+                    onClicked: root.submitPolkitPassword()
                 }
             }
         }

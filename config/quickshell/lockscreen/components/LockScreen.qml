@@ -17,6 +17,7 @@ Item {
     // fingerprint and Fingerprint recognition is enabled in Settings.
     readonly property bool fpAvailable: root.fpEnrolled && Theme.lockFingerprint
     property bool fpWorking: false
+    property int fpRetryInterval: 1100
     property string message: "Enter your password"
     property bool messageError: false
     property string queuedPassword: ""
@@ -132,20 +133,79 @@ Item {
         fpProc.running = true;
     }
 
+    function fpVerifyErrorText(detail) {
+        const text = String(detail || "");
+        if (/already claimed|already in use|AlreadyInUse|already in progress/i.test(text))
+            return "Fingerprint reader busy — try again";
+        if (/No devices available|NoSuchDevice|No such device/i.test(text))
+            return "Fingerprint reader unavailable — use password";
+        if (/Not Authorized|PermissionDenied|not authorized|polkit/i.test(text))
+            return "Fingerprint not authorized — use password";
+        if (/No fingers enrolled|NoEnrolledPrints|No such print/i.test(text))
+            return "No fingerprints enrolled — use password";
+        if (/failed to claim|Impossible to verify/i.test(text))
+            return "Fingerprint reader unavailable — use password";
+        return "Fingerprint not recognized — try again";
+    }
+
+    // Re-check the reader and enrollment, then start a fresh scan. This runs
+    // on its own at startup and whenever the user clicks or presses Escape on
+    // the lock screen, so a reader that was busy or absent can recover later.
+    function retryFingerprintNow() {
+        if (!Theme.lockFingerprint || root.unlocking)
+            return;
+        if (fpProc.running) {
+            root.message = "Touch the fingerprint sensor";
+            root.messageError = false;
+            return;
+        }
+        fpRetry.stop();
+        if (fpCheck.running)
+            return;
+        fpCheck.running = true;
+    }
+
     // Check whether the current user has any enrolled fingerprints.
     Process {
         id: fpCheck
-        command: ["sh", "-c", "fprintd-list \"$(id -un)\" 2>/dev/null | grep -q -- ' - #'"]
+        property string output: ""
         running: true
+        command: ["env", "LC_ALL=C", "sh", "-c",
+            "fprintd-list \"$(id -un)\""]
+
+        stdout: SplitParser {
+            onRead: function (line) {
+                fpCheck.output += line + "\n";
+            }
+        }
+
+        stderr: SplitParser {
+            onRead: function (line) {
+                fpCheck.output += line + "\n";
+            }
+        }
+
+        onStarted: fpCheck.output = ""
 
         onExited: function (exitCode) {
-            root.fpEnrolled = exitCode === 0;
+            const enrolled = exitCode === 0
+                && /^\s*-\s*#\d+:\s*\S+/m.test(fpCheck.output);
+            root.fpEnrolled = enrolled;
+            if (enrolled) {
+                root.fpRetryInterval = 1100;
+                if (!root.unlocking && !fpProc.running)
+                    root.startFingerprint();
+            } else if (!root.unlocking) {
+                fpRetry.stop();
+                root.message = "Enter your password";
+                root.messageError = false;
+            }
         }
     }
 
     onFpAvailableChanged: {
         if (root.fpAvailable) {
-            if (!root.unlocking && !root.fpProc.running)
+            if (!root.unlocking && !fpProc.running)
                 root.startFingerprint();
         } else {
             fpRetry.stop();
@@ -155,7 +215,11 @@ Item {
             }
             if (!root.unlocking
                     && (root.message === "Touch the fingerprint sensor"
-                        || root.message === "Fingerprint not recognized — try again")) {
+                        || root.message === "Fingerprint not recognized — try again"
+                        || root.message === "Fingerprint reader unavailable — use password"
+                        || root.message === "Fingerprint reader busy — try again"
+                        || root.message === "Fingerprint not authorized — use password"
+                        || root.message === "No fingerprints enrolled — use password")) {
                 root.message = "Enter your password";
                 root.messageError = false;
             }
@@ -165,7 +229,22 @@ Item {
     // A single fingerprint scan. Re-armed after a failed attempt.
     Process {
         id: fpProc
-        command: ["fprintd-verify"]
+        property string output: ""
+        command: ["env", "LC_ALL=C", "fprintd-verify", "-f", "any"]
+
+        stdout: SplitParser {
+            onRead: function (line) {
+                fpProc.output += line + "\n";
+            }
+        }
+
+        stderr: SplitParser {
+            onRead: function (line) {
+                fpProc.output += line + "\n";
+            }
+        }
+
+        onStarted: fpProc.output = ""
 
         onExited: function (exitCode) {
             root.fpWorking = false;
@@ -174,11 +253,36 @@ Item {
 
             if (exitCode === 0) {
                 root.unlock();
-            } else {
-                root.message = "Fingerprint not recognized — try again";
-                root.messageError = true;
-                fpRetry.start();
+                return;
             }
+
+            const detail = fpProc.output;
+            if (/No fingers enrolled|NoEnrolledPrints|No such print/i.test(detail)) {
+                root.fpRetryInterval = 1100;
+                root.fpEnrolled = false;
+                root.message = "Enter your password";
+                root.messageError = false;
+                return;
+            }
+
+            const busy = /already claimed|already in use|AlreadyInUse|already in progress/i.test(detail);
+            const fatal = !busy && /No devices available|NoSuchDevice|No such device|Not Authorized|PermissionDenied|InteractiveAuthorizationRequired|not authorized|polkit|failed to claim|Impossible to verify/i.test(detail);
+            root.message = root.fpVerifyErrorText(detail);
+            root.messageError = true;
+            if (fatal) {
+                // Reader missing or authorization denied: let the password
+                // work without repeatedly flashing an error. Clicking or
+                // pressing Escape re-arms fingerprint verification.
+                root.fpRetryInterval = 1100;
+                fpRetry.stop();
+                return;
+            }
+            if (busy)
+                root.fpRetryInterval = Math.min(5000, root.fpRetryInterval + 900);
+            else
+                root.fpRetryInterval = 1100;
+            fpRetry.interval = root.fpRetryInterval;
+            fpRetry.restart();
         }
     }
 
@@ -272,6 +376,7 @@ Item {
         onClicked: {
             SoundFX.button();
             input.forceActiveFocus();
+            root.retryFingerprintNow();
         }
     }
 
@@ -542,8 +647,12 @@ Item {
                 Keys.onEscapePressed: {
                     SoundFX.button();
                     input.text = "";
-                    root.message = root.fpAvailable ? "Touch the fingerprint sensor" : "Enter your password";
-                    root.messageError = false;
+                    if (fpProc.running) {
+                        root.message = "Touch the fingerprint sensor";
+                        root.messageError = false;
+                    } else {
+                        root.retryFingerprintNow();
+                    }
                 }
             }
 
