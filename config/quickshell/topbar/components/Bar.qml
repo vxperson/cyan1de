@@ -66,13 +66,6 @@ PanelWindow {
 
     // Keep the existing bar bindings while the action popups now live inside
     // one persistent host window.
-    readonly property var volumePopup: actionPopupHost.volumePopup
-    readonly property var brightnessPopup: actionPopupHost.brightnessPopup
-    readonly property var bluetoothPopup: actionPopupHost.bluetoothPopup
-    readonly property var networkPopup: actionPopupHost.networkPopup
-    readonly property var batteryPopup: actionPopupHost.batteryPopup
-    readonly property var powerPopup: actionPopupHost.powerPopup
-    readonly property var overflowPopup: actionPopupHost.overflowPopup
 
     readonly property string notificationHistoryPath: Quickshell.env("HOME")
         + "/.config/quickshell/notification-history.json"
@@ -436,6 +429,18 @@ PanelWindow {
         objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]
     }
 
+    readonly property var sinkAudio: Pipewire.defaultAudioSink
+        ? Pipewire.defaultAudioSink.audio : null
+
+    function popupShown(key) {
+        return bar.activePopup !== null
+            && bar.popupActionKey(bar.activePopup) === key;
+    }
+
+    function toggleAction(key) {
+        actionPopupHost.openKey(key, bar);
+    }
+
     function togglePopup(popup) {
         if (activePopup === popup) {
             closePopup();
@@ -475,7 +480,7 @@ PanelWindow {
         const currentKey = bar.popupActionKey(activePopup);
         const index = keys.indexOf(currentKey);
         const nextKey = keys[(index + 1) % keys.length];
-        bar.togglePopup(actionPopupHost.contentFor(nextKey));
+        bar.toggleAction(nextKey);
     }
 
     function toggleCalendar() {
@@ -717,12 +722,12 @@ PanelWindow {
 
     function activateOverflowKey(key) {
         switch (key) {
-            case "bluetooth": bar.togglePopup(bluetoothPopup); break;
-            case "network": bar.togglePopup(networkPopup); break;
-            case "volume": bar.togglePopup(volumePopup); break;
-            case "brightness": bar.togglePopup(brightnessPopup); break;
-            case "battery": bar.togglePopup(batteryPopup); break;
-            case "power": bar.togglePopup(powerPopup); break;
+            case "bluetooth": bar.toggleAction("bluetooth"); break;
+            case "network": bar.toggleAction("network"); break;
+            case "volume": bar.toggleAction("volume"); break;
+            case "brightness": bar.toggleAction("brightness"); break;
+            case "battery": bar.toggleAction("battery"); break;
+            case "power": bar.toggleAction("power"); break;
             default: break;
         }
     }
@@ -745,8 +750,7 @@ PanelWindow {
             case "network": return Theme.showNetwork;
             case "volume": return Theme.showVolume;
             case "brightness":
-                return Theme.showBrightness && !!brightnessPopup
-                    && brightnessPopup.available;
+                return Theme.showBrightness && Brightness.available;
             case "battery":
                 return Theme.showBattery && bar.battery !== null
                     && bar.battery.isPresent;
@@ -1106,7 +1110,7 @@ PanelWindow {
     }
 
     function volumeIcon() {
-        const audio = volumePopup.sinkAudio;
+        const audio = bar.sinkAudio;
         if (!audio)
             return "󰕾";
         if (audio.muted)
@@ -1605,7 +1609,7 @@ PanelWindow {
             silent: true
             externalActiveFill: true
             vertical: bar.vertical
-            active: bluetoothPopup.visible
+            active: bar.popupShown("bluetooth")
             muted: !bar.btOn && bar.btPrimaryDevice === null
             animationsActive: bar.animationsActive
 
@@ -1620,7 +1624,7 @@ PanelWindow {
             Component.onCompleted: bar.registerElement("bluetooth", bluetoothBtn)
             Component.onDestruction: bar.unregisterElement("bluetooth", bluetoothBtn)
 
-            onClicked: bar.togglePopup(bluetoothPopup)
+            onClicked: bar.toggleAction("bluetooth")
         }
     }
 
@@ -1641,7 +1645,7 @@ PanelWindow {
             silent: true
             externalActiveFill: true
             vertical: bar.vertical
-            active: networkPopup.visible
+            active: bar.popupShown("network")
             animationsActive: bar.animationsActive
 
             iconKind: "network"
@@ -1658,7 +1662,7 @@ PanelWindow {
             Component.onCompleted: bar.registerElement("network", networkBtn)
             Component.onDestruction: bar.unregisterElement("network", networkBtn)
 
-            onClicked: bar.togglePopup(networkPopup)
+            onClicked: bar.toggleAction("network")
         }
     }
 
@@ -1670,33 +1674,33 @@ PanelWindow {
             silent: true
             externalActiveFill: true
             vertical: bar.vertical
-            active: volumePopup.visible
+            active: bar.popupShown("volume")
             animationsActive: bar.animationsActive
 
             iconKind: "volume"
-            iconOn: volumePopup.sinkAudio !== null
-            iconConnected: volumePopup.sinkAudio !== null
-            iconMuted: volumePopup.sinkAudio
-                ? volumePopup.sinkAudio.muted : false
-            iconValue: volumePopup.sinkAudio
-                ? volumePopup.sinkAudio.volume : 0
+            iconOn: bar.sinkAudio !== null
+            iconConnected: bar.sinkAudio !== null
+            iconMuted: bar.sinkAudio
+                ? bar.sinkAudio.muted : false
+            iconValue: bar.sinkAudio
+                ? bar.sinkAudio.volume : 0
 
             icon: bar.volumeIcon()
-            label: volumePopup.sinkAudio
-                ? Math.round(volumePopup.sinkAudio.volume * 100) + "%"
+            label: bar.sinkAudio
+                ? Math.round(bar.sinkAudio.volume * 100) + "%"
                 : "--"
 
             hoverExpand: !bar.vertical
-            progressValue: volumePopup.sinkAudio
-                ? Math.max(0, Math.min(1, volumePopup.sinkAudio.volume || 0))
+            progressValue: bar.sinkAudio
+                ? Math.max(0, Math.min(1, bar.sinkAudio.volume || 0))
                 : 0
             progressColor: Theme.m3Expressive ? Theme.primary : Theme.accent
-            progressMuted: volumePopup.sinkAudio
-                ? volumePopup.sinkAudio.muted : true
+            progressMuted: bar.sinkAudio
+                ? bar.sinkAudio.muted : true
             wheelAdjustable: true
             onExpansionGeometryChanged: bar.syncActionPill()
             onWheelScrolled: function(direction) {
-                const audio = volumePopup.sinkAudio;
+                const audio = bar.sinkAudio;
                 if (!audio)
                     return;
                 const current = Math.round((audio.volume || 0) * 100);
@@ -1708,7 +1712,7 @@ PanelWindow {
             Component.onCompleted: bar.registerElement("volume", volumeBtn)
             Component.onDestruction: bar.unregisterElement("volume", volumeBtn)
 
-            onClicked: bar.togglePopup(volumePopup)
+            onClicked: bar.toggleAction("volume")
         }
     }
 
@@ -1720,25 +1724,25 @@ PanelWindow {
             silent: true
             externalActiveFill: true
             vertical: bar.vertical
-            active: brightnessPopup.visible
+            active: bar.popupShown("brightness")
             animationsActive: bar.animationsActive
 
             iconKind: "brightness"
-            iconValue: brightnessPopup.percent
+            iconValue: Brightness.percent
 
             icon: "󰃠"
-            label: brightnessPopup.percent + "%"
+            label: Brightness.percent + "%"
 
             hoverExpand: !bar.vertical
             progressValue: Math.max(0, Math.min(1,
-                brightnessPopup.percent / 100))
+                Brightness.percent / 100))
             progressColor: Theme.yellow
-            wheelAdjustable: brightnessPopup.available
+            wheelAdjustable: Brightness.available
             onExpansionGeometryChanged: bar.syncActionPill()
             onWheelScrolled: function(direction) {
-                if (!brightnessPopup.available)
+                if (!Brightness.available)
                     return;
-                const current = Math.round(brightnessPopup.percent);
+                const current = Math.round(Brightness.percent);
                 const target = Math.max(1, Math.min(100,
                     current + direction * 5));
                 Brightness.applyAll(target);
@@ -1747,7 +1751,7 @@ PanelWindow {
             Component.onCompleted: bar.registerElement("brightness", brightnessBtn)
             Component.onDestruction: bar.unregisterElement("brightness", brightnessBtn)
 
-            onClicked: bar.togglePopup(brightnessPopup)
+            onClicked: bar.toggleAction("brightness")
         }
     }
 
@@ -1759,7 +1763,7 @@ PanelWindow {
             silent: true
             externalActiveFill: true
             vertical: bar.vertical
-            active: batteryPopup.visible
+            active: bar.popupShown("battery")
             animationsActive: bar.animationsActive
 
             iconKind: "battery"
@@ -1776,7 +1780,7 @@ PanelWindow {
             Component.onCompleted: bar.registerElement("battery", batteryBtn)
             Component.onDestruction: bar.unregisterElement("battery", batteryBtn)
 
-            onClicked: bar.togglePopup(batteryPopup)
+            onClicked: bar.toggleAction("battery")
         }
     }
 
@@ -1822,7 +1826,7 @@ PanelWindow {
                 width: implicitWidth
                 height: implicitHeight
                 vertical: bar.vertical
-                active: powerPopup.visible
+                active: bar.popupShown("power")
                 externalActiveFill: true
                 animationsActive: bar.animationsActive
                 iconKind: "power"
@@ -1838,7 +1842,7 @@ PanelWindow {
                 Component.onCompleted: bar.registerElement("power", powerBtn)
                 Component.onDestruction: bar.unregisterElement("power", powerBtn)
 
-                onClicked: bar.togglePopup(powerPopup)
+                onClicked: bar.toggleAction("power")
             }
         }
     }
@@ -1851,7 +1855,7 @@ PanelWindow {
             silent: true
             externalActiveFill: true
             vertical: bar.vertical
-            active: overflowPopup && overflowPopup.visible
+            active: bar.popupShown("overflow")
 
             icon: "⋯"
             tooltip: "More actions"
@@ -1859,7 +1863,7 @@ PanelWindow {
             Component.onCompleted: bar.registerElement("overflow", overflowBtn)
             Component.onDestruction: bar.unregisterElement("overflow", overflowBtn)
 
-            onClicked: bar.togglePopup(overflowPopup)
+            onClicked: bar.toggleAction("overflow")
         }
     }
 
@@ -2028,7 +2032,7 @@ PanelWindow {
                 ? bar.height - Theme.barOuterInset - height
                 : Theme.barOuterInset)
         radius: Theme.m3BarRadius
-        color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
+        color: Theme.panelFill(Theme.surface, "topbar", 0.78)
         border.width: Theme.glassEnabled ? 0 : 1
         border.color: Theme.pillBorder
         z: -1
@@ -2084,7 +2088,7 @@ PanelWindow {
                 ? bar.height - Theme.barOuterInset - height
                 : Theme.barOuterInset)
         radius: Theme.m3BarRadius
-        color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
+        color: Theme.panelFill(Theme.surface, "topbar", 0.78)
         border.width: Theme.glassEnabled ? 0 : 1
         border.color: Theme.pillBorder
         z: -1
@@ -2140,7 +2144,7 @@ PanelWindow {
                 ? bar.height - Theme.barOuterInset - height
                 : Theme.barOuterInset)
         radius: Theme.m3BarRadius
-        color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
+        color: Theme.panelFill(Theme.surface, "topbar", 0.78)
         border.width: Theme.glassEnabled ? 0 : 1
         border.color: Theme.pillBorder
         z: -1
@@ -2184,7 +2188,7 @@ PanelWindow {
         width: bar.unifiedWidth
         height: bar.unifiedHeight
         radius: bar.unifiedRadius
-        color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
+        color: Theme.panelFill(Theme.surface, "topbar", 0.78)
         border.width: Theme.glassEnabled ? 0 : bar.unifiedBorderWidth
         border.color: Theme.pillBorder
         z: -1
@@ -2298,7 +2302,7 @@ PanelWindow {
         width: bar.vertical ? Theme.panelHeight : bar.islandWidth
         height: bar.vertical ? bar.islandHeight : Theme.panelHeight
         radius: Theme.m3BarRadius
-        color: Theme.panelFill(Theme.pillFill, "topbar", 0.78)
+        color: Theme.panelFill(Theme.surface, "topbar", 0.78)
         border.width: Theme.glassEnabled ? 0 : 1
         border.color: Theme.pillBorder
         z: -1

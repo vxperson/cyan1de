@@ -13,7 +13,7 @@ Item {
     property bool wave: false
     property real amplitude: 3.2
     property real wavelength: 18
-    property real trackThickness: 5
+    property real trackThickness: 6
     property color activeColor: "#7cc7f5"
     property color trackColor: "#1e2430"
     property color edgeColor: "#2a3342"
@@ -47,8 +47,7 @@ Item {
     // capture process under reduced motion / performance mode; gate here too
     // so the wave settles back to its normal idle amplitude.
     readonly property bool beatReactive: root.wave && root.active
-        && root.onScreen && AudioBeat.isBeatSourcePlaying
-        && !AudioBeat.motionOff
+        && root.onScreen && AudioBeat.beatActive
         && !root.reducedMotion && !root.performanceMode
     // Shape the normalized envelope with extra contrast and a boosted visual
     // multiplier so every kick/bass hit makes wavy bars surge dramatically
@@ -74,6 +73,7 @@ Item {
         && !root.reducedMotion && !root.performanceMode
     readonly property bool wantsBeatObserver: root.wave && root.active
         && root.onScreen && !root.reducedMotion && !root.performanceMode
+        && AudioBeat.expressiveStyle && AudioBeat.beatEffectsEnabled
         && !AudioBeat.motionOff
     property bool beatObserving: false
 

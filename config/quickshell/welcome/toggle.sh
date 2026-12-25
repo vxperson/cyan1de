@@ -4,4 +4,4 @@ if qs ipc -c welcome call welcome toggle >/dev/null 2>&1; then
     exit 0
 fi
 
-env QSG_RENDER_LOOP=threaded qs -c welcome -n -d >/dev/null 2>&1
+"$HOME/.config/quickshell/shared/qs-run.sh" -c welcome -n -d >/dev/null 2>&1

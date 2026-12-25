@@ -987,7 +987,7 @@ Item {
                 Ic { name: "photo_size_select_small"; size: 16; color: Theme.inkVar; visible: files.view === "grid"; anchors.verticalCenter: parent.verticalCenter }
                 Slider {
                     visible: files.view === "grid"
-                    width: 110; height: 24; trackH: 6
+                    width: 110; height: 24; trackH: 8
                     value: (files.zoom - 72) / (220 - 72)
                     onMoved: function(v) { files.zoom = Math.round(72 + v * (220 - 72)) }
                     anchors.verticalCenter: parent.verticalCenter

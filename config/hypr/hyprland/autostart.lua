@@ -4,7 +4,7 @@
 --------------------------------------------------------------------------------
 
 hl.on("hyprland.start", function ()
-    hl.exec_cmd("env QSG_RENDER_LOOP=threaded qs -c topbar -d")
+    hl.exec_cmd("~/.config/quickshell/shared/qs-run.sh -c topbar -d")
     hl.exec_cmd("~/.config/quickshell/welcome/autostart.sh")
     hl.exec_cmd("~/.config/quickshell/lockscreen/lock.sh")
     hl.exec_cmd("command -v hyprsunset >/dev/null 2>&1 && hyprsunset")

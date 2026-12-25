@@ -34,7 +34,7 @@ PopupWindow {
     // Unified layouts connect the calendar to the bar. The extra window size
     // on the shared edge holds the concave corners that curve into the bar.
     readonly property bool attached: bar !== null && bar !== undefined
-        && Theme.unifiedSectionPills
+        && Theme.barUnifiedLayout
     readonly property int filletRadius: popup.attached
         ? Math.max(0, Theme.panelRadius) : 0
     readonly property bool horizontalAttach: bar ? !bar.vertical : true

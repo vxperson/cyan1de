@@ -56,6 +56,7 @@ QtObject {
     property var notifyData: data.notifications || ({})
     property var lockscreenData: data.lockscreen || ({})
     readonly property bool lockMediaControls: lockscreenData.mediaControls !== false
+    readonly property bool lockFingerprint: lockscreenData.fingerprint !== false
 
     // Quickshell surfaces use their saved opaque colours. Blur remains a
     // compositor effect for ordinary windows only.

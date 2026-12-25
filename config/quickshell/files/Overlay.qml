@@ -476,13 +476,13 @@ Item {
         }
         Rectangle {
             visible: ov.prog > -2
-            x: 16; width: parent.width - 32; height: 4; radius: Theme.sq ? 0 : (2)
-            anchors.bottom: parent.bottom; anchors.bottomMargin: 14
+            x: 16; width: parent.width - 32; height: 6; radius: Theme.sq ? 0 : (3)
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 13
             color: Theme.alpha(Theme.dark ? "#303034" : "#e3e2e6", 0.18)
             clip: true
             Rectangle {
                 visible: ov.prog >= 0
-                height: parent.height; radius: Theme.sq ? 0 : (2)
+                height: parent.height; radius: Theme.sq ? 0 : (3)
                 color: Theme.mix(Theme.primary, "#000000", Theme.dark ? 0.45 : 0)
                 width: parent.width * Math.max(0, ov.prog)
                 Behavior on width { NumberAnimation { duration: 200 } }
@@ -490,7 +490,7 @@ Item {
             Rectangle {
                 id: bar
                 visible: ov.prog === -1
-                height: parent.height; radius: Theme.sq ? 0 : (2)
+                height: parent.height; radius: Theme.sq ? 0 : (3)
                 width: parent.width * 0.3
                 color: Theme.mix(Theme.primary, "#000000", Theme.dark ? 0.45 : 0)
                 NumberAnimation on x {

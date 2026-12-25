@@ -1,21 +1,24 @@
 pragma Singleton
 import QtQuick
-import QtMultimedia
 import Quickshell
 import Quickshell.Io
 
 // Shared UI sound effects for every cyan1de native app.
 //
-// The clips live in ~/.config/quickshell/shared/sfx and are decoded once per
-// process through QtMultimedia SoundEffect, which keeps click feedback
-// low-latency and supports simultaneous sounds. Live settings come from
-// settings.json -> effects.uiSounds / effects.uiSoundVolume.
+// The clips live in ~/.config/quickshell/shared/sfx and are played through
+// PipeWire's lightweight `pw-play` client. Avoiding QtMultimedia here is
+// deliberate: importing QtMultimedia pulls the FFmpeg plugin and the GPU
+// driver stack (NVIDIA/LLVM/Mesa) into every Quickshell process, adding
+// hundreds of megabytes of RSS before a window even opens. pw-play is a short
+// detached process, mixes overlapping sounds naturally and costs no resident
+// memory between clicks.
 Item {
     id: root
 
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string soundDir: root.home
         + "/.config/quickshell/shared/sfx/"
+    readonly property string player: "pw-play"
 
     property var settings: ({})
     property bool enabled: true
@@ -23,7 +26,6 @@ Item {
     property real lastKeyMs: 0
     property real lastBackspaceMs: 0
     property real lastWorkspaceMs: 0
-    property int sliderSnapVoiceIndex: 0
 
     function loadSettings() {
         let text = "";
@@ -61,217 +63,58 @@ Item {
         onLoadFailed: root.loadSettings()
     }
 
-    SoundEffect {
-        id: genericButtonPressEffect
-        source: root.soundDir + "genericbuttonpress.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: typeEffect
-        source: root.soundDir + "type.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: backspaceEffect
-        source: root.soundDir + "backspace.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: tabSelectEffect
-        source: root.soundDir + "tabselect.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: toggleOnEffect
-        source: root.soundDir + "toggleon-and-enter.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: toggleOffEffect
-        source: root.soundDir + "toggleoff.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: checkUncheckEffect
-        source: root.soundDir + "checkuncheck.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: applyEffect
-        source: root.soundDir + "apply.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: topbarPopupOpenEffect
-        source: root.soundDir + "topbarpopupopen.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: calendarTimetableEffect
-        source: root.soundDir + "calendartimetable.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: notificationEffect
-        source: root.soundDir + "notification.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: lowBatteryEffect
-        source: root.soundDir + "lowbattery.mp3"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: lockEffect
-        source: root.soundDir + "lock.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: unlockEffect
-        source: root.soundDir + "unlock.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: wrongPasswordEffect
-        source: root.soundDir + "passwordwrong.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: openCloseAppletEffect
-        source: root.soundDir + "opencloseqsapplet.wav"
-        volume: root.volume
-    }
-
-    // A small voice pool for the quick slider tick: snapping while dragging
-    // can start a new tick before the previous 88 ms clip has finished. Each
-    // voice plays independently so a new snap never cuts the previous one off.
-    SoundEffect {
-        id: sliderSnapEffect0
-        source: root.soundDir + "slidersnap.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: sliderSnapEffect1
-        source: root.soundDir + "slidersnap.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: sliderSnapEffect2
-        source: root.soundDir + "slidersnap.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: sliderSnapEffect3
-        source: root.soundDir + "slidersnap.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: sliderSnapEffect4
-        source: root.soundDir + "slidersnap.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: sliderSnapEffect5
-        source: root.soundDir + "slidersnap.wav"
-        volume: root.volume
-    }
-
-    SoundEffect {
-        id: workspaceSwitchEffect
-        source: root.soundDir + "workspaceswitch.wav"
-        volume: root.volume
-    }
-
-    function effectFor(name) {
+    function fileFor(name) {
         switch (String(name)) {
-        case "genericbuttonpress": return genericButtonPressEffect;
-        case "type": return typeEffect;
-        case "backspace": return backspaceEffect;
-        case "tabselect": return tabSelectEffect;
-        case "toggleon": return toggleOnEffect;
-        case "toggleoff": return toggleOffEffect;
-        case "checkuncheck": return checkUncheckEffect;
-        case "apply": return applyEffect;
-        case "topbarpopupopen": return topbarPopupOpenEffect;
-        case "calendartimetable": return calendarTimetableEffect;
-        case "notification": return notificationEffect;
-        case "lowbattery": return lowBatteryEffect;
-        case "lock": return lockEffect;
-        case "unlock": return unlockEffect;
-        case "passwordwrong": return wrongPasswordEffect;
-        case "opencloseqsapplet": return openCloseAppletEffect;
-        case "slidersnap": return sliderSnapEffect0;
-        case "workspaceswitch": return workspaceSwitchEffect;
+        case "genericbuttonpress": return "genericbuttonpress.wav";
+        case "type": return "type.wav";
+        case "backspace": return "backspace.wav";
+        case "tabselect": return "tabselect.wav";
+        case "toggleon": return "toggleon-and-enter.wav";
+        case "toggleoff": return "toggleoff.wav";
+        case "checkuncheck": return "checkuncheck.wav";
+        case "apply": return "apply.wav";
+        case "topbarpopupopen": return "topbarpopupopen.wav";
+        case "calendartimetable": return "calendartimetable.wav";
+        case "notification": return "notification.wav";
+        case "lowbattery": return "lowbattery.mp3";
+        case "lock": return "lock.wav";
+        case "unlock": return "unlock.wav";
+        case "passwordwrong": return "passwordwrong.wav";
+        case "opencloseqsapplet": return "opencloseqsapplet.wav";
+        case "slidersnap": return "slidersnap.wav";
+        case "workspaceswitch": return "workspaceswitch.wav";
         }
-        return null;
+        return "";
     }
 
-    // Instantiating the singleton and touching every effect lets QSoundEffect
-    // decode the clips before the first user interaction.
+    function playFile(name, forceVolume) {
+        if (!root.enabled)
+            return;
+        const vol = forceVolume === undefined ? root.volume : forceVolume;
+        if (vol <= 0.0001)
+            return;
+        const file = root.fileFor(name);
+        if (file.length === 0)
+            return;
+        Quickshell.execDetached([
+            root.player,
+            "--latency", "25ms",
+            "--volume", String(Math.max(0, Math.min(1, vol))),
+            root.soundDir + file
+        ]);
+    }
+
+    // Kept for API compatibility; nothing needs pre-decoding now.
     function preload() {
         return root.enabled;
     }
 
-    function playSliderSnap() {
-        if (!root.enabled || root.volume <= 0.0001)
-            return;
-        const voices = [
-            sliderSnapEffect0, sliderSnapEffect1, sliderSnapEffect2,
-            sliderSnapEffect3, sliderSnapEffect4, sliderSnapEffect5
-        ];
-        const count = voices.length;
-        for (let i = 0; i < count; i++) {
-            const idx = (root.sliderSnapVoiceIndex + i) % count;
-            const voice = voices[idx];
-            if (voice && voice.status !== SoundEffect.Error
-                    && !voice.playing) {
-                root.sliderSnapVoiceIndex = (idx + 1) % count;
-                voice.play();
-                return;
-            }
-        }
-        // Every voice is busy (an extremely fast drag): recycle the oldest
-        // voice in round-robin order rather than stopping all sound.
-        const fallback = voices[root.sliderSnapVoiceIndex % count];
-        root.sliderSnapVoiceIndex = (root.sliderSnapVoiceIndex + 1) % count;
-        if (!fallback || fallback.status === SoundEffect.Error)
-            return;
-        fallback.stop();
-        fallback.play();
+    function play(name) {
+        root.playFile(name);
     }
 
-    function play(name) {
-        if (!root.enabled || root.volume <= 0.0001)
-            return;
-        if (String(name) === "slidersnap") {
-            root.playSliderSnap();
-            return;
-        }
-        const effect = root.effectFor(name);
-        if (!effect || effect.status === SoundEffect.Error)
-            return;
-        effect.stop();
-        effect.play();
+    function playSliderSnap() {
+        root.playFile("slidersnap");
     }
 
     function button() {

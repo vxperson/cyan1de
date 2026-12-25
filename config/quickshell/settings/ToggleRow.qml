@@ -14,9 +14,10 @@ RowLayout {
 
     signal toggled(bool value)
 
-    spacing: 10
+    spacing: root.label.length > 0 || root.hint.length > 0 ? 10 : 0
 
     ColumnLayout {
+        visible: root.label.length > 0 || root.hint.length > 0
         Layout.preferredWidth: root.labelWidth
         spacing: 0
 

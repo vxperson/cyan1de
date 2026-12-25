@@ -10,6 +10,8 @@ Item {
     property real radius: size * 0.24
     property color fallbackColor: "#7cc7f5"
     property string fallbackFont: "JetBrainsMono Nerd Font"
+    readonly property bool softwareRenderer:
+        (Quickshell.env("QT_QUICK_BACKEND") || "") === "software"
     implicitWidth: size
     implicitHeight: size
 
@@ -48,12 +50,12 @@ Item {
         asynchronous: true
         cache: true
         smooth: true
-        visible: false
+        visible: root.softwareRenderer && img.status === Image.Ready
     }
     MultiEffect {
         anchors.fill: parent
         source: img
-        visible: img.status === Image.Ready
+        visible: !root.softwareRenderer && img.status === Image.Ready
         autoPaddingEnabled: false
         maskEnabled: true
         maskSource: mask

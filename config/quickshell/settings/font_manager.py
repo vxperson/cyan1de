@@ -32,7 +32,12 @@ GTK_FILES = [
 ]
 QT6CT_FILE = CONFIG / "qt6ct" / "qt6ct.conf"
 ALACRITTY_DIR = CONFIG / "alacritty"
-FIREFOX_DIR = HOME / ".mozilla" / "firefox"
+FIREFOX_DIRS = [
+    HOME / ".config" / "mozilla" / "firefox",
+    HOME / ".mozilla" / "firefox",
+    HOME / ".var" / "app" / "org.mozilla.firefox" / ".mozilla" / "firefox",
+    HOME / "snap" / "firefox" / "common" / ".mozilla" / "firefox",
+]
 DEFAULT_FONT = "JetBrainsMono Nerd Font"
 NERD_FALLBACK = "JetBrainsMono Nerd Font"
 NERD_MONO = "JetBrainsMono Nerd Font Mono"
@@ -490,55 +495,42 @@ def cmd_provision_google_sans():
 # ---------------------------------------------------------------------------
 
 def apply_fontconfig(family, mono_family):
+    # User conf.d files are loaded early through 50-user.conf, before the
+    # system 60-latin/66-noto generic-family aliases. Plain <alias><prefer>
+    # blocks therefore lose to those later rules. Explicit pattern matches with
+    # strong prepend bindings win regardless of load order, so generic families
+    # (sans-serif, system-ui, serif, monospace) actually resolve to the chosen
+    # font for Firefox, Chromium/Electron, GTK, Qt and other fontconfig apps.
+    def generic_match(name, target):
+        return f'''  <match target="pattern">
+    <test name="family" qual="any"><string>{name}</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>{xml_escape(target)}</string></edit>
+  </match>'''
+    rules = []
+    for generic in ("sans-serif", "serif", "system-ui",
+                    "ui-sans-serif", "ui-serif"):
+        rules.append(generic_match(generic, family))
+    for generic in ("monospace", "ui-monospace"):
+        rules.append(generic_match(generic, mono_family))
+    fallbacks = []
+    for fallback in (NERD_FALLBACK, EMOJI_FALLBACK):
+        if fallback not in fallbacks and fallback != family and fallback != mono_family:
+            fallbacks.append(fallback)
+    fallback_xml = "".join(f"<string>{xml_escape(f)}</string>" for f in fallbacks)
+    rules.append(f'''  <match target="pattern">
+    <test name="family" qual="any"><string>{xml_escape(family)}</string></test>
+    <edit name="family" mode="append_last" binding="weak">{fallback_xml}</edit>
+  </match>''')
     content = f'''<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
 <fontconfig>
   <!-- # BEGIN cyan1de FONT -->
-  <alias>
-    <family>sans-serif</family>
-    <prefer>
-      <family>{xml_escape(family)}</family>
-      <family>{NERD_FALLBACK}</family>
-      <family>{EMOJI_FALLBACK}</family>
-    </prefer>
-  </alias>
-  <alias>
-    <family>serif</family>
-    <prefer>
-      <family>{xml_escape(family)}</family>
-      <family>{NERD_FALLBACK}</family>
-      <family>{EMOJI_FALLBACK}</family>
-    </prefer>
-  </alias>
-  <alias>
-    <family>system-ui</family>
-    <prefer>
-      <family>{xml_escape(family)}</family>
-      <family>{NERD_FALLBACK}</family>
-      <family>{EMOJI_FALLBACK}</family>
-    </prefer>
-  </alias>
-  <alias>
-    <family>monospace</family>
-    <prefer>
-      <family>{xml_escape(mono_family)}</family>
-      <family>{NERD_MONO}</family>
-      <family>{EMOJI_FALLBACK}</family>
-    </prefer>
-  </alias>
-  <match target="pattern">
-    <test name="family" qual="any"><string>{xml_escape(family)}</string></test>
-    <edit name="family" mode="append" binding="strong">
-      <string>{NERD_FALLBACK}</string>
-      <string>{EMOJI_FALLBACK}</string>
-    </edit>
-  </match>
+{chr(10).join(rules)}
   <!-- # END cyan1de FONT -->
 </fontconfig>
 '''
     backup_once(FONTCONFIG_FILE)
     write_text(FONTCONFIG_FILE, content)
-    fc_cache()
     return str(FONTCONFIG_FILE)
 
 
@@ -752,42 +744,53 @@ def apply_alacritty(family, mono_family):
 
 def firefox_profiles():
     profiles = []
-    if not FIREFOX_DIR.is_dir():
-        return profiles
-    ini = FIREFOX_DIR / "profiles.ini"
-    if ini.is_file():
-        parser = configparser.ConfigParser(interpolation=None)
+    for root in FIREFOX_DIRS:
+        if not root.is_dir():
+            continue
+        ini = root / "profiles.ini"
+        if ini.is_file():
+            parser = configparser.ConfigParser(interpolation=None)
+            try:
+                parser.read(ini, encoding="utf-8")
+                for section in parser.sections():
+                    if not section.lower().startswith("profile"):
+                        continue
+                    raw = parser.get(section, "Path", fallback="").strip()
+                    if not raw:
+                        continue
+                    candidate = Path(raw)
+                    if not candidate.is_absolute():
+                        candidate = root / raw
+                    if candidate.is_dir() and candidate not in profiles:
+                        profiles.append(candidate)
+            except Exception:
+                pass
         try:
-            parser.read(ini, encoding="utf-8")
-            for section in parser.sections():
-                if not section.lower().startswith("profile"):
-                    continue
-                raw = parser.get(section, "Path", fallback="").strip()
-                if not raw:
-                    continue
-                candidate = Path(raw)
-                if not candidate.is_absolute():
-                    candidate = FIREFOX_DIR / raw
+            for candidate in root.glob("*.default*"):
                 if candidate.is_dir() and candidate not in profiles:
                     profiles.append(candidate)
         except Exception:
             pass
-    try:
-        for candidate in FIREFOX_DIR.glob("*.default*"):
-            if candidate.is_dir() and candidate not in profiles:
-                profiles.append(candidate)
-    except Exception:
-        pass
     return profiles
 
 
 def firefox_css(family, mono_family):
+    proportional = []
+    for fallback in (family, NERD_FALLBACK, EMOJI_FALLBACK):
+        if fallback and fallback not in proportional:
+            proportional.append(fallback)
+    mono_fallbacks = []
+    for fallback in (mono_family, NERD_MONO):
+        if fallback and fallback not in mono_fallbacks:
+            mono_fallbacks.append(fallback)
+    prop_list = ", ".join('"' + f + '"' for f in proportional)
+    mono_list = ", ".join('"' + f + '"' for f in mono_fallbacks)
     return f'''/* # BEGIN cyan1de FONT */
-body, input, textarea, button, select, h1, h2, h3, h4, h5, h6, p, a, span, label {{
-  font-family: "{family}", "{NERD_FALLBACK}", "{EMOJI_FALLBACK}", sans-serif !important;
+* {{
+  font-family: {prop_list}, sans-serif !important;
 }}
-code, pre, kbd, samp {{
-  font-family: "{mono_family}", "{NERD_MONO}", monospace !important;
+code, pre, kbd, samp, tt {{
+  font-family: {mono_list}, monospace !important;
 }}
 /* # END cyan1de FONT */
 '''
@@ -799,12 +802,17 @@ def firefox_user_js(family, mono_family):
     lines = [
         "/* # BEGIN cyan1de FONT */",
         pref("toolkit.legacyUserProfileCustomizations.stylesheets", True),
-        pref("font.name.sans-serif.x-western", family),
-        pref("font.name.serif.x-western", family),
-        pref("font.name.monospace.x-western", mono_family),
-        pref("font.default.x-western", "sans-serif"),
-        "/* # END cyan1de FONT */",
     ]
+    # Cover the Western, Unicode and Cyrillic language groups Firefox uses as
+    # fallbacks for pages that do not request a specific language group.
+    for script in ("x-western", "x-unicode", "x-cyrillic"):
+        lines.extend([
+            pref("font.name.sans-serif." + script, family),
+            pref("font.name.serif." + script, family),
+            pref("font.name.monospace." + script, mono_family),
+            pref("font.default." + script, "sans-serif"),
+        ])
+    lines.append("/* # END cyan1de FONT */")
     return "\n".join(lines) + "\n"
 
 
@@ -902,8 +910,6 @@ def cmd_apply(family):
         else:
             skipped.append("gsettings")
 
-    fc_cache()
-
     message = "Applied " + family + " across " + ", ".join(
         sorted(set(item.split(":", 1)[0] for item in applied)))
     if not is_monospace(family):
@@ -964,7 +970,7 @@ def cmd_ensure_style():
 
     fontconfig_text = read_text(FONTCONFIG_FILE)
     gtk_text = read_text(GTK_FILES[0])
-    family_tag = "<family>" + xml_escape(family) + "</family>"
+    family_tag = "<string>" + xml_escape(family) + "</string>"
     if (family_tag in fontconfig_text
             and ("gtk-font-name=" + family + " ") in gtk_text):
         emit({

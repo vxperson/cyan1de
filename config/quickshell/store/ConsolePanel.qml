@@ -201,7 +201,7 @@ Item {
         anchors.top: header.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        height: Theme.m3Expressive ? 22 : 10
+        height: Theme.m3Expressive ? 22 : 12
 
         Rectangle {
             visible: !Theme.m3Expressive
@@ -210,8 +210,8 @@ Item {
             anchors.right: parent.right
             anchors.leftMargin: root.horizontalPadding
             anchors.rightMargin: root.horizontalPadding
-            height: 2
-            radius: 1
+            height: 6
+            radius: 3
             color: Theme.withAlpha(Theme.surfaceAlt, 0.7)
 
             Rectangle {
@@ -220,7 +220,7 @@ Item {
                     : (root.running ? parent.width * 0.35 : 0)
                 height: parent.height
                 color: root.running ? Theme.accent : (root.ok ? Theme.green : Theme.red)
-                radius: 1
+                radius: 3
 
                 Behavior on width {
                     NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }

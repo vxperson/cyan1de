@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell
 
 // A rounded picture that fills its box (crop) or fits inside it.
 Item {
@@ -9,6 +10,8 @@ Item {
     property int res: 256
     property bool fit: false
     readonly property alias status: img.status
+    readonly property bool softwareRenderer:
+        (Quickshell.env("QT_QUICK_BACKEND") || "") === "software"
 
     Rectangle {
         id: mask
@@ -28,12 +31,12 @@ Item {
         smooth: true
         sourceSize.width: root.res
         sourceSize.height: root.res
-        visible: false
+        visible: root.softwareRenderer && img.status === Image.Ready
     }
     MultiEffect {
         anchors.fill: parent
         source: img
-        visible: img.status === Image.Ready
+        visible: !root.softwareRenderer && img.status === Image.Ready
         autoPaddingEnabled: false
         maskEnabled: true
         maskSource: mask

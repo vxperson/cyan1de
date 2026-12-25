@@ -64,12 +64,14 @@ ShellRoot {
     property var detail: null
     property bool detailLoading: false
     property bool detailOpen: false
+    property bool detailLoaded: false
     property int detailToken: 0
 
     // -----------------------------------------------------------------------
     // Operations
     // -----------------------------------------------------------------------
     property bool consoleOpen: false
+    property bool consoleLoaded: false
     property string consoleTitle: ""
     property string actionStatus: ""
     property string actionKind: ""
@@ -847,19 +849,23 @@ ShellRoot {
     }
 
     onDetailOpenChanged: {
-        if (root.detailOpen)
+        if (root.detailOpen) {
+            root.detailLoaded = true;
             Qt.callLater(function () {
-                if (detailPanel)
-                    detailPanel.focusInitial();
+                if (detailLoader.item)
+                    detailLoader.item.focusInitial();
             });
+        }
     }
 
     onConsoleOpenChanged: {
-        if (root.consoleOpen)
+        if (root.consoleOpen) {
+            root.consoleLoaded = true;
             Qt.callLater(function () {
-                if (consolePanel)
-                    consolePanel.focusInitial();
+                if (consoleLoader.item)
+                    consoleLoader.item.focusInitial();
             });
+        }
     }
 
     Component.onCompleted: Qt.callLater(function () {
@@ -2747,424 +2753,567 @@ ShellRoot {
                             }
                         }
 
-                        // Settings page
-                        Flickable {
-                            id: settingsView
+                        // Settings page (loaded only when opened)
+                        Loader {
+                            id: settingsLoader
 
                             anchors.fill: parent
-                            visible: root.view === "settings"
-                            contentWidth: width
-                            contentHeight: settingsColumn.height + 40
-                            clip: true
-                            boundsBehavior: Flickable.StopAtBounds
+                            active: root.view === "settings"
+                            sourceComponent: Component {
+    Flickable {
+                                id: settingsView
 
-                            Column {
-                                id: settingsColumn
+                                anchors.fill: parent
+                                visible: root.view === "settings"
+                                contentWidth: width
+                                contentHeight: settingsColumn.height + 40
+                                clip: true
+                                boundsBehavior: Flickable.StopAtBounds
 
-                                x: 22
-                                y: 8
-                                width: Math.min(720, settingsView.width - 44)
-                                spacing: 18
-
-                                // Source priority
                                 Column {
-                                    width: parent.width
-                                    spacing: 6
+                                    id: settingsColumn
 
-                                    Text {
-                                        text: "SOURCE PRIORITY"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 8
-                                        font.letterSpacing: 1.2
-                                        color: Theme.dim
-                                    }
+                                    x: 22
+                                    y: 8
+                                    width: Math.min(720, settingsView.width - 44)
+                                    spacing: 18
 
-                                    Text {
+                                    // Source priority
+                                    Column {
                                         width: parent.width
-                                        wrapMode: Text.WordWrap
-                                        text: "Relevance ordering and default source selection. Use the arrows to move a source up or down; native Arch repositories win by default."
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                        color: Theme.dim
-                                    }
+                                        spacing: 6
 
-                                    Repeater {
-                                        model: root.sourcePriority
-
-                                        delegate: Rectangle {
-                                            id: priorityCard
-
-                                            required property string modelData
-                                            required property int index
-
-                                            readonly property var meta:
-                                                root.sourcePriorityMeta[modelData]
-                                                || ({})
-                                            readonly property bool active:
-                                                root.sourceGroupEnabled(modelData)
-
-                                            width: parent.width
-                                            height: 52
-                                            radius: Theme.m3Expressive ? 14 : 10
-                                            color: Theme.withAlpha(Theme.surfaceAlt, 0.55)
-                                            border.width: 1
-                                            border.color: Theme.border
-
-                                            Rectangle {
-                                                id: rankBadge
-
-                                                x: 12
-                                                width: 26
-                                                height: 26
-                                                radius: Theme.m3Expressive ? 13 : 8
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                color: Theme.m3Expressive
-                                                    ? Theme.primaryContainer : Theme.active
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: String(priorityCard.index + 1)
-                                                    font.family: Theme.mono
-                                                    font.pixelSize: 10
-                                                    font.weight: Font.DemiBold
-                                                    color: Theme.m3Expressive
-                                                        ? Theme.onPrimaryContainer : Theme.text
-                                                }
-                                            }
-
-                                            Column {
-                                                anchors.left: rankBadge.right
-                                                anchors.leftMargin: 10
-                                                anchors.right: priorityControls.left
-                                                anchors.rightMargin: 8
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                spacing: 2
-
-                                                Row {
-                                                    width: parent.width
-                                                    spacing: 7
-
-                                                    Text {
-                                                        text: priorityCard.meta.label
-                                                            || priorityCard.modelData
-                                                        font.family: Theme.font
-                                                        font.pixelSize: 11
-                                                        font.weight: Font.DemiBold
-                                                        color: Theme.text
-                                                    }
-
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        text: priorityCard.active
-                                                            ? "enabled" : "disabled"
-                                                        font.family: Theme.mono
-                                                        font.pixelSize: 8
-                                                        color: priorityCard.active
-                                                            ? Theme.green : Theme.dim
-                                                    }
-                                                }
-
-                                                Text {
-                                                    width: parent.width
-                                                    text: priorityCard.meta.description || ""
-                                                    elide: Text.ElideRight
-                                                    maximumLineCount: 1
-                                                    font.family: Theme.font
-                                                    font.pixelSize: 9
-                                                    color: Theme.dim
-                                                }
-                                            }
-
-                                            Row {
-                                                id: priorityControls
-
-                                                anchors.right: parent.right
-                                                anchors.rightMargin: 9
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                spacing: 5
-
-                                                Rectangle {
-                                                    id: priorityUpButton
-                                                    width: 30
-                                                    height: 30
-                                                    radius: Theme.m3Expressive ? 15 : 8
-                                                    activeFocusOnTab: priorityCard.index > 0
-                                                    enabled: priorityCard.index > 0
-                                                    color: (upMouse.containsMouse || activeFocus)
-                                                        && upMouse.enabled
-                                                        ? Theme.hover : Theme.surface
-                                                    border.width: priorityUpButton.activeFocus ? 2 : 1
-                                                    border.color: priorityUpButton.activeFocus
-                                                        ? Theme.accent : Theme.border
-                                                    opacity: priorityCard.index > 0 ? 1 : 0.35
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        text: "↑"
-                                                        font.family: Theme.mono
-                                                        font.pixelSize: 14
-                                                        color: Theme.text
-                                                    }
-
-                                                    MouseArea {
-                                                        id: upMouse
-                                                        anchors.fill: parent
-                                                        hoverEnabled: true
-                                                        enabled: priorityCard.index > 0
-                                                        cursorShape: enabled
-                                                            ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                                        onClicked: {
-                                                            SoundFX.button();
-                                                            root.moveSourcePriority(
-                                                                priorityCard.index, -1);
-                                                        }
-                                                    }
-
-                                                    Keys.onReturnPressed: {
-                                                        event.accepted = true;
-                                                        if (priorityCard.index > 0) {
-                                                            SoundFX.enter();
-                                                            root.moveSourcePriority(
-                                                                priorityCard.index, -1);
-                                                        }
-                                                    }
-                                                    Keys.onSpacePressed: {
-                                                        event.accepted = true;
-                                                        if (priorityCard.index > 0) {
-                                                            SoundFX.button();
-                                                            root.moveSourcePriority(
-                                                                priorityCard.index, -1);
-                                                        }
-                                                    }
-                                                }
-
-                                                Rectangle {
-                                                    id: priorityDownButton
-                                                    width: 30
-                                                    height: 30
-                                                    radius: Theme.m3Expressive ? 15 : 8
-                                                    activeFocusOnTab: priorityCard.index
-                                                        < root.sourcePriority.length - 1
-                                                    enabled: priorityCard.index
-                                                        < root.sourcePriority.length - 1
-                                                    color: (downMouse.containsMouse || activeFocus)
-                                                        && downMouse.enabled
-                                                        ? Theme.hover : Theme.surface
-                                                    border.width: priorityDownButton.activeFocus ? 2 : 1
-                                                    border.color: priorityDownButton.activeFocus
-                                                        ? Theme.accent : Theme.border
-                                                    opacity: priorityCard.index
-                                                        < root.sourcePriority.length - 1
-                                                        ? 1 : 0.35
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        text: "↓"
-                                                        font.family: Theme.mono
-                                                        font.pixelSize: 14
-                                                        color: Theme.text
-                                                    }
-
-                                                    MouseArea {
-                                                        id: downMouse
-                                                        anchors.fill: parent
-                                                        hoverEnabled: true
-                                                        enabled: priorityCard.index
-                                                            < root.sourcePriority.length - 1
-                                                        cursorShape: enabled
-                                                            ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                                        onClicked: {
-                                                            SoundFX.button();
-                                                            root.moveSourcePriority(
-                                                                priorityCard.index, 1);
-                                                        }
-                                                    }
-
-                                                    Keys.onReturnPressed: {
-                                                        event.accepted = true;
-                                                        if (priorityCard.index
-                                                                < root.sourcePriority.length - 1) {
-                                                            SoundFX.enter();
-                                                            root.moveSourcePriority(
-                                                                priorityCard.index, 1);
-                                                        }
-                                                    }
-                                                    Keys.onSpacePressed: {
-                                                        event.accepted = true;
-                                                        if (priorityCard.index
-                                                                < root.sourcePriority.length - 1) {
-                                                            SoundFX.button();
-                                                            root.moveSourcePriority(
-                                                                priorityCard.index, 1);
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    Row {
-                                        width: parent.width
-                                        spacing: 10
-
-                                        StoreButton {
-                                            label: "Reset priority"
-                                            icon: "󰑐"
-                                            quiet: true
-                                            onClicked: root.resetSourcePriority()
+                                        Text {
+                                            text: "SOURCE PRIORITY"
+                                            font.family: Theme.mono
+                                            font.pixelSize: 8
+                                            font.letterSpacing: 1.2
+                                            color: Theme.dim
                                         }
 
                                         Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: Math.max(0, parent.width - 120)
-                                            text: root.sourcePrioritySummary
-                                            elide: Text.ElideRight
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
+                                            text: "Relevance ordering and default source selection. Use the arrows to move a source up or down; native Arch repositories win by default."
+                                            font.family: Theme.font
+                                            font.pixelSize: 9
+                                            color: Theme.dim
+                                        }
+
+                                        Repeater {
+                                            model: root.sourcePriority
+
+                                            delegate: Rectangle {
+                                                id: priorityCard
+
+                                                required property string modelData
+                                                required property int index
+
+                                                readonly property var meta:
+                                                    root.sourcePriorityMeta[modelData]
+                                                    || ({})
+                                                readonly property bool active:
+                                                    root.sourceGroupEnabled(modelData)
+
+                                                width: parent.width
+                                                height: 52
+                                                radius: Theme.m3Expressive ? 14 : 10
+                                                color: Theme.withAlpha(Theme.surfaceAlt, 0.55)
+                                                border.width: 1
+                                                border.color: Theme.border
+
+                                                Rectangle {
+                                                    id: rankBadge
+
+                                                    x: 12
+                                                    width: 26
+                                                    height: 26
+                                                    radius: Theme.m3Expressive ? 13 : 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    color: Theme.m3Expressive
+                                                        ? Theme.primaryContainer : Theme.active
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: String(priorityCard.index + 1)
+                                                        font.family: Theme.mono
+                                                        font.pixelSize: 10
+                                                        font.weight: Font.DemiBold
+                                                        color: Theme.m3Expressive
+                                                            ? Theme.onPrimaryContainer : Theme.text
+                                                    }
+                                                }
+
+                                                Column {
+                                                    anchors.left: rankBadge.right
+                                                    anchors.leftMargin: 10
+                                                    anchors.right: priorityControls.left
+                                                    anchors.rightMargin: 8
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    spacing: 2
+
+                                                    Row {
+                                                        width: parent.width
+                                                        spacing: 7
+
+                                                        Text {
+                                                            text: priorityCard.meta.label
+                                                                || priorityCard.modelData
+                                                            font.family: Theme.font
+                                                            font.pixelSize: 11
+                                                            font.weight: Font.DemiBold
+                                                            color: Theme.text
+                                                        }
+
+                                                        Text {
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: priorityCard.active
+                                                                ? "enabled" : "disabled"
+                                                            font.family: Theme.mono
+                                                            font.pixelSize: 8
+                                                            color: priorityCard.active
+                                                                ? Theme.green : Theme.dim
+                                                        }
+                                                    }
+
+                                                    Text {
+                                                        width: parent.width
+                                                        text: priorityCard.meta.description || ""
+                                                        elide: Text.ElideRight
+                                                        maximumLineCount: 1
+                                                        font.family: Theme.font
+                                                        font.pixelSize: 9
+                                                        color: Theme.dim
+                                                    }
+                                                }
+
+                                                Row {
+                                                    id: priorityControls
+
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 9
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    spacing: 5
+
+                                                    Rectangle {
+                                                        id: priorityUpButton
+                                                        width: 30
+                                                        height: 30
+                                                        radius: Theme.m3Expressive ? 15 : 8
+                                                        activeFocusOnTab: priorityCard.index > 0
+                                                        enabled: priorityCard.index > 0
+                                                        color: (upMouse.containsMouse || activeFocus)
+                                                            && upMouse.enabled
+                                                            ? Theme.hover : Theme.surface
+                                                        border.width: priorityUpButton.activeFocus ? 2 : 1
+                                                        border.color: priorityUpButton.activeFocus
+                                                            ? Theme.accent : Theme.border
+                                                        opacity: priorityCard.index > 0 ? 1 : 0.35
+
+                                                        Text {
+                                                            anchors.centerIn: parent
+                                                            text: "↑"
+                                                            font.family: Theme.mono
+                                                            font.pixelSize: 14
+                                                            color: Theme.text
+                                                        }
+
+                                                        MouseArea {
+                                                            id: upMouse
+                                                            anchors.fill: parent
+                                                            hoverEnabled: true
+                                                            enabled: priorityCard.index > 0
+                                                            cursorShape: enabled
+                                                                ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                            onClicked: {
+                                                                SoundFX.button();
+                                                                root.moveSourcePriority(
+                                                                    priorityCard.index, -1);
+                                                            }
+                                                        }
+
+                                                        Keys.onReturnPressed: {
+                                                            event.accepted = true;
+                                                            if (priorityCard.index > 0) {
+                                                                SoundFX.enter();
+                                                                root.moveSourcePriority(
+                                                                    priorityCard.index, -1);
+                                                            }
+                                                        }
+                                                        Keys.onSpacePressed: {
+                                                            event.accepted = true;
+                                                            if (priorityCard.index > 0) {
+                                                                SoundFX.button();
+                                                                root.moveSourcePriority(
+                                                                    priorityCard.index, -1);
+                                                            }
+                                                        }
+                                                    }
+
+                                                    Rectangle {
+                                                        id: priorityDownButton
+                                                        width: 30
+                                                        height: 30
+                                                        radius: Theme.m3Expressive ? 15 : 8
+                                                        activeFocusOnTab: priorityCard.index
+                                                            < root.sourcePriority.length - 1
+                                                        enabled: priorityCard.index
+                                                            < root.sourcePriority.length - 1
+                                                        color: (downMouse.containsMouse || activeFocus)
+                                                            && downMouse.enabled
+                                                            ? Theme.hover : Theme.surface
+                                                        border.width: priorityDownButton.activeFocus ? 2 : 1
+                                                        border.color: priorityDownButton.activeFocus
+                                                            ? Theme.accent : Theme.border
+                                                        opacity: priorityCard.index
+                                                            < root.sourcePriority.length - 1
+                                                            ? 1 : 0.35
+
+                                                        Text {
+                                                            anchors.centerIn: parent
+                                                            text: "↓"
+                                                            font.family: Theme.mono
+                                                            font.pixelSize: 14
+                                                            color: Theme.text
+                                                        }
+
+                                                        MouseArea {
+                                                            id: downMouse
+                                                            anchors.fill: parent
+                                                            hoverEnabled: true
+                                                            enabled: priorityCard.index
+                                                                < root.sourcePriority.length - 1
+                                                            cursorShape: enabled
+                                                                ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                            onClicked: {
+                                                                SoundFX.button();
+                                                                root.moveSourcePriority(
+                                                                    priorityCard.index, 1);
+                                                            }
+                                                        }
+
+                                                        Keys.onReturnPressed: {
+                                                            event.accepted = true;
+                                                            if (priorityCard.index
+                                                                    < root.sourcePriority.length - 1) {
+                                                                SoundFX.enter();
+                                                                root.moveSourcePriority(
+                                                                    priorityCard.index, 1);
+                                                            }
+                                                        }
+                                                        Keys.onSpacePressed: {
+                                                            event.accepted = true;
+                                                            if (priorityCard.index
+                                                                    < root.sourcePriority.length - 1) {
+                                                                SoundFX.button();
+                                                                root.moveSourcePriority(
+                                                                    priorityCard.index, 1);
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Row {
+                                            width: parent.width
+                                            spacing: 10
+
+                                            StoreButton {
+                                                label: "Reset priority"
+                                                icon: "󰑐"
+                                                quiet: true
+                                                onClicked: root.resetSourcePriority()
+                                            }
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: Math.max(0, parent.width - 120)
+                                                text: root.sourcePrioritySummary
+                                                elide: Text.ElideRight
+                                                font.family: Theme.mono
+                                                font.pixelSize: 8
+                                                color: Theme.subtext
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                    // Sources
+                                    Column {
+                                        width: parent.width
+                                        spacing: 4
+
+                                        Text {
+                                            text: "SOURCES"
                                             font.family: Theme.mono
                                             font.pixelSize: 8
-                                            color: Theme.subtext
+                                            font.letterSpacing: 1.2
+                                            color: Theme.dim
                                         }
-                                    }
-                                }
 
-                                Rectangle { width: parent.width; height: 1; color: Theme.border }
-
-                                // Sources
-                                Column {
-                                    width: parent.width
-                                    spacing: 4
-
-                                    Text {
-                                        text: "SOURCES"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 8
-                                        font.letterSpacing: 1.2
-                                        color: Theme.dim
-                                    }
-
-                                    SettingToggle {
-                                        width: parent.width
-                                        label: "core"
-                                        description: "The Arch Linux base repository."
-                                        checked: root.sourceEnabled("core")
-                                        onToggled: function (value) {
-                                            root.setSource("core", value);
-                                        }
-                                    }
-
-                                    SettingToggle {
-                                        width: parent.width
-                                        label: "extra"
-                                        description: "Most desktop applications and libraries."
-                                        checked: root.sourceEnabled("extra")
-                                        onToggled: function (value) {
-                                            root.setSource("extra", value);
-                                        }
-                                    }
-
-                                    SettingToggle {
-                                        width: parent.width
-                                        label: "multilib"
-                                        description: multilibRepo.detail
-                                        checked: root.sourceEnabled("multilib")
-                                        onToggled: function (value) {
-                                            root.setSource("multilib", value);
-                                        }
-                                    }
-
-                                    SettingToggle {
-                                        width: parent.width
-                                        label: "AUR"
-                                        description: "Community build scripts. Requires an AUR helper or base-devel + git."
-                                        checked: root.sourceEnabled("aur")
-                                        onToggled: function (value) {
-                                            root.setSource("aur", value);
-                                        }
-                                    }
-
-                                    SettingToggle {
-                                        width: parent.width
-                                        label: "Flathub"
-                                        description: "Flatpak applications from the Flathub remote."
-                                        checked: root.sourceEnabled("flathub")
-                                        onToggled: function (value) {
-                                            root.setSource("flathub", value);
-                                        }
-                                    }
-                                }
-
-                                Rectangle { width: parent.width; height: 1; color: Theme.border }
-
-                                // Repositories
-                                Column {
-                                    width: parent.width
-                                    spacing: 6
-
-                                    Text {
-                                        text: "REPOSITORY HEALTH"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 8
-                                        font.letterSpacing: 1.2
-                                        color: Theme.dim
-                                    }
-
-                                    Repeater {
-                                        model: root.repos
-
-                                        delegate: Item {
-                                            required property var modelData
-
-                                            width: settingsColumn.width
-                                            height: 48
-
-                                            Rectangle {
-                                                anchors.fill: parent
-                                                radius: 8
-                                                color: Theme.withAlpha(Theme.surfaceAlt, 0.44)
+                                        SettingToggle {
+                                            width: parent.width
+                                            label: "core"
+                                            description: "The Arch Linux base repository."
+                                            checked: root.sourceEnabled("core")
+                                            onToggled: function (value) {
+                                                root.setSource("core", value);
                                             }
+                                        }
 
-                                            Rectangle {
-                                                x: 12
-                                                width: 6
-                                                height: 6
-                                                radius: 3
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                color: modelData.available ? Theme.green
-                                                    : (modelData.enabled ? Theme.yellow : Theme.red)
+                                        SettingToggle {
+                                            width: parent.width
+                                            label: "extra"
+                                            description: "Most desktop applications and libraries."
+                                            checked: root.sourceEnabled("extra")
+                                            onToggled: function (value) {
+                                                root.setSource("extra", value);
                                             }
+                                        }
 
-                                            Column {
-                                                x: 26
-                                                width: parent.width - 130
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                spacing: 2
+                                        SettingToggle {
+                                            width: parent.width
+                                            label: "multilib"
+                                            description: multilibRepo.detail
+                                            checked: root.sourceEnabled("multilib")
+                                            onToggled: function (value) {
+                                                root.setSource("multilib", value);
+                                            }
+                                        }
 
-                                                Text {
-                                                    text: modelData.label + "  ·  "
-                                                        + (modelData.available
-                                                            ? modelData.packages + " packages"
-                                                            : modelData.status)
-                                                    font.family: Theme.mono
-                                                    font.pixelSize: 9
-                                                    color: Theme.text
+                                        SettingToggle {
+                                            width: parent.width
+                                            label: "AUR"
+                                            description: "Community build scripts. Requires an AUR helper or base-devel + git."
+                                            checked: root.sourceEnabled("aur")
+                                            onToggled: function (value) {
+                                                root.setSource("aur", value);
+                                            }
+                                        }
+
+                                        SettingToggle {
+                                            width: parent.width
+                                            label: "Flathub"
+                                            description: "Flatpak applications from the Flathub remote."
+                                            checked: root.sourceEnabled("flathub")
+                                            onToggled: function (value) {
+                                                root.setSource("flathub", value);
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                    // Repositories
+                                    Column {
+                                        width: parent.width
+                                        spacing: 6
+
+                                        Text {
+                                            text: "REPOSITORY HEALTH"
+                                            font.family: Theme.mono
+                                            font.pixelSize: 8
+                                            font.letterSpacing: 1.2
+                                            color: Theme.dim
+                                        }
+
+                                        Repeater {
+                                            model: root.repos
+
+                                            delegate: Item {
+                                                required property var modelData
+
+                                                width: settingsColumn.width
+                                                height: 48
+
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    radius: 8
+                                                    color: Theme.withAlpha(Theme.surfaceAlt, 0.44)
+                                                }
+
+                                                Rectangle {
+                                                    x: 12
+                                                    width: 6
+                                                    height: 6
+                                                    radius: 3
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    color: modelData.available ? Theme.green
+                                                        : (modelData.enabled ? Theme.yellow : Theme.red)
+                                                }
+
+                                                Column {
+                                                    x: 26
+                                                    width: parent.width - 130
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    spacing: 2
+
+                                                    Text {
+                                                        text: modelData.label + "  ·  "
+                                                            + (modelData.available
+                                                                ? modelData.packages + " packages"
+                                                                : modelData.status)
+                                                        font.family: Theme.mono
+                                                        font.pixelSize: 9
+                                                        color: Theme.text
+                                                    }
+
+                                                    Text {
+                                                        width: parent.width
+                                                        text: modelData.detail
+                                                        elide: Text.ElideRight
+                                                        font.family: Theme.font
+                                                        font.pixelSize: 8
+                                                        color: Theme.dim
+                                                    }
                                                 }
 
                                                 Text {
-                                                    width: parent.width
-                                                    text: modelData.detail
-                                                    elide: Text.ElideRight
-                                                    font.family: Theme.font
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 12
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: modelData.lastSync
+                                                        ? modelData.lastSync.replace("T", " ")
+                                                        : "never synced"
+                                                    font.family: Theme.mono
                                                     font.pixelSize: 8
                                                     color: Theme.dim
                                                 }
                                             }
+                                        }
+
+                                        Row {
+                                            spacing: 8
+
+                                            StoreButton {
+                                                label: "Refresh pacman"
+                                                icon: "󰑐"
+                                                enabled: !root.actionRunning
+                                                onClicked: root.requestAction("refresh",
+                                                    { "source": "pacman", "id": "pacman",
+                                                      "name": "pacman databases" })
+                                            }
+
+                                            StoreButton {
+                                                label: "Refresh appstream"
+                                                icon: "󰑐"
+                                                enabled: !root.actionRunning
+                                                    && !!root.tools.flatpakBin
+                                                onClicked: root.requestAction("refresh",
+                                                    { "source": "flathub", "id": "flathub",
+                                                      "name": "Flatpak appstream" })
+                                            }
+
+                                            StoreButton {
+                                                label: "Detect again"
+                                                icon: "󰍉"
+                                                onClicked: root.loadDetect()
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                    // AUR
+                                    Column {
+                                        width: parent.width
+                                        spacing: 8
+
+                                        Text {
+                                            text: "AUR"
+                                            font.family: Theme.mono
+                                            font.pixelSize: 8
+                                            font.letterSpacing: 1.2
+                                            color: Theme.dim
+                                        }
+
+                                        SettingChoice {
+                                            width: parent.width
+                                            label: "Helper"
+                                            value: root.settings.aurHelper || "auto"
+                                            options: [
+                                                { "value": "auto", "label": "Auto" },
+                                                { "value": "yay", "label": "yay" },
+                                                { "value": "paru", "label": "paru" }
+                                            ]
+                                            onSelected: function (value) {
+                                                root.setHelper(value);
+                                            }
+                                        }
+
+                                        Text {
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
+                                            text: {
+                                                if (root.tools.aurMode === "makepkg")
+                                                    return "No AUR helper found. The store will clone and build packages with makepkg.";
+                                                if (root.tools.aurMode)
+                                                    return "Using " + root.tools.aurMode
+                                                        + ". AUR online: "
+                                                        + (root.tools.aurOnline ? "yes" : "no") + ".";
+                                                return "No AUR helper, makepkg or git found. Install yay or the base-devel + git group to enable AUR operations.";
+                                            }
+                                            font.family: Theme.font
+                                            font.pixelSize: 9
+                                            color: Theme.dim
+                                        }
+                                    }
+
+                                    Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                    // Flatpak
+                                    Column {
+                                        width: parent.width
+                                        spacing: 8
+
+                                        Text {
+                                            text: "FLATPAK"
+                                            font.family: Theme.mono
+                                            font.pixelSize: 8
+                                            font.letterSpacing: 1.2
+                                            color: Theme.dim
+                                        }
+
+                                        SettingChoice {
+                                            width: parent.width
+                                            label: "Install scope"
+                                            value: root.settings.flatpakScope || "user"
+                                            options: [
+                                                { "value": "user", "label": "User" },
+                                                { "value": "system", "label": "System" }
+                                            ]
+                                            onSelected: function (value) {
+                                                root.setScope(value);
+                                            }
+                                        }
+
+                                        Row {
+                                            spacing: 8
+
+                                            StoreButton {
+                                                label: "Add Flathub"
+                                                icon: "󰐕"
+                                                enabled: !root.actionRunning
+                                                    && !!root.tools.flatpakBin
+                                                onClicked: root.requestAction("add-flathub",
+                                                    { "source": "flathub", "id": "flathub",
+                                                      "name": "Flathub" })
+                                            }
 
                                             Text {
-                                                anchors.right: parent.right
-                                                anchors.rightMargin: 12
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                text: modelData.lastSync
-                                                    ? modelData.lastSync.replace("T", " ")
-                                                    : "never synced"
+                                                text: {
+                                                    const remotes = root.tools.flatpakRemotes || [];
+                                                    const scopes = [];
+                                                    for (let i = 0; i < remotes.length; i++)
+                                                        if (String(remotes[i].name) === "flathub")
+                                                            scopes.push(remotes[i].scope);
+                                                    return scopes.length > 0
+                                                        ? "flathub remote: " + scopes.join(", ")
+                                                        : "flathub remote not configured";
+                                                }
                                                 font.family: Theme.mono
                                                 font.pixelSize: 8
                                                 color: Theme.dim
@@ -3172,287 +3321,163 @@ ShellRoot {
                                         }
                                     }
 
-                                    Row {
+                                    Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                    // Privilege
+                                    Column {
+                                        width: parent.width
                                         spacing: 8
 
-                                        StoreButton {
-                                            label: "Refresh pacman"
-                                            icon: "󰑐"
-                                            enabled: !root.actionRunning
-                                            onClicked: root.requestAction("refresh",
-                                                { "source": "pacman", "id": "pacman",
-                                                  "name": "pacman databases" })
+                                        Text {
+                                            text: "EXECUTION"
+                                            font.family: Theme.mono
+                                            font.pixelSize: 8
+                                            font.letterSpacing: 1.2
+                                            color: Theme.dim
                                         }
 
-                                        StoreButton {
-                                            label: "Refresh appstream"
-                                            icon: "󰑐"
-                                            enabled: !root.actionRunning
-                                                && !!root.tools.flatpakBin
-                                            onClicked: root.requestAction("refresh",
-                                                { "source": "flathub", "id": "flathub",
-                                                  "name": "Flatpak appstream" })
-                                        }
-
-                                        StoreButton {
-                                            label: "Detect again"
-                                            icon: "󰍉"
-                                            onClicked: root.loadDetect()
-                                        }
-                                    }
-                                }
-
-                                Rectangle { width: parent.width; height: 1; color: Theme.border }
-
-                                // AUR
-                                Column {
-                                    width: parent.width
-                                    spacing: 8
-
-                                    Text {
-                                        text: "AUR"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 8
-                                        font.letterSpacing: 1.2
-                                        color: Theme.dim
-                                    }
-
-                                    SettingChoice {
-                                        width: parent.width
-                                        label: "Helper"
-                                        value: root.settings.aurHelper || "auto"
-                                        options: [
-                                            { "value": "auto", "label": "Auto" },
-                                            { "value": "yay", "label": "yay" },
-                                            { "value": "paru", "label": "paru" }
-                                        ]
-                                        onSelected: function (value) {
-                                            root.setHelper(value);
-                                        }
-                                    }
-
-                                    Text {
-                                        width: parent.width
-                                        wrapMode: Text.WordWrap
-                                        text: {
-                                            if (root.tools.aurMode === "makepkg")
-                                                return "No AUR helper found. The store will clone and build packages with makepkg.";
-                                            if (root.tools.aurMode)
-                                                return "Using " + root.tools.aurMode
-                                                    + ". AUR online: "
-                                                    + (root.tools.aurOnline ? "yes" : "no") + ".";
-                                            return "No AUR helper, makepkg or git found. Install yay or the base-devel + git group to enable AUR operations.";
-                                        }
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                        color: Theme.dim
-                                    }
-                                }
-
-                                Rectangle { width: parent.width; height: 1; color: Theme.border }
-
-                                // Flatpak
-                                Column {
-                                    width: parent.width
-                                    spacing: 8
-
-                                    Text {
-                                        text: "FLATPAK"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 8
-                                        font.letterSpacing: 1.2
-                                        color: Theme.dim
-                                    }
-
-                                    SettingChoice {
-                                        width: parent.width
-                                        label: "Install scope"
-                                        value: root.settings.flatpakScope || "user"
-                                        options: [
-                                            { "value": "user", "label": "User" },
-                                            { "value": "system", "label": "System" }
-                                        ]
-                                        onSelected: function (value) {
-                                            root.setScope(value);
-                                        }
-                                    }
-
-                                    Row {
-                                        spacing: 8
-
-                                        StoreButton {
-                                            label: "Add Flathub"
-                                            icon: "󰐕"
-                                            enabled: !root.actionRunning
-                                                && !!root.tools.flatpakBin
-                                            onClicked: root.requestAction("add-flathub",
-                                                { "source": "flathub", "id": "flathub",
-                                                  "name": "Flathub" })
+                                        SettingChoice {
+                                            width: parent.width
+                                            label: "Elevation"
+                                            value: root.settings.privilege || "polkit"
+                                            options: [
+                                                { "value": "polkit", "label": "Polkit" },
+                                                { "value": "password", "label": "Password" }
+                                            ]
+                                            onSelected: function (value) {
+                                                root.setPrivilege(value);
+                                            }
                                         }
 
                                         Text {
-                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
                                             text: {
-                                                const remotes = root.tools.flatpakRemotes || [];
-                                                const scopes = [];
-                                                for (let i = 0; i < remotes.length; i++)
-                                                    if (String(remotes[i].name) === "flathub")
-                                                        scopes.push(remotes[i].scope);
-                                                return scopes.length > 0
-                                                    ? "flathub remote: " + scopes.join(", ")
-                                                    : "flathub remote not configured";
+                                                if (root.tools.sudoPasswordless)
+                                                    return "sudo works without a password here, so elevated actions run directly. Polkit is used as a fallback.";
+                                                if (root.settings.privilege === "password")
+                                                    return "The store asks for your sudo password in a focused dialog. It is kept in memory for this session and passed over stdin, never on the command line.";
+                                                if (root.tools.polkit)
+                                                    return "Polkit is selected. pkexec needs an authentication agent; if none is running, switch to Password.";
+                                                return "Neither pkexec nor sudo was found. Elevated installs need one of them.";
                                             }
+                                            font.family: Theme.font
+                                            font.pixelSize: 9
+                                            color: Theme.dim
+                                        }
+
+                                        Row {
+                                            spacing: 8
+
+                                            StoreButton {
+                                                label: "Sort: " + root.sortMode
+                                                icon: "󰒺"
+                                                quiet: true
+                                                onClicked: root.setSort(root.sortMode === "relevance"
+                                                    ? "popularity"
+                                                    : (root.sortMode === "popularity"
+                                                        ? "name" : "relevance"))
+                                            }
+
+                                            StoreButton {
+                                                label: "Reset password"
+                                                icon: "󰌾"
+                                                quiet: true
+                                                enabled: root.passwordText.length > 0
+                                                onClicked: {
+                                                    root.passwordText = "";
+                                                    root.showToast("Cached password cleared", "info");
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle { width: parent.width; height: 1; color: Theme.border }
+
+                                    // Cache
+                                    Column {
+                                        width: parent.width
+                                        spacing: 5
+
+                                        Text {
+                                            text: "CACHE"
                                             font.family: Theme.mono
                                             font.pixelSize: 8
+                                            font.letterSpacing: 1.2
+                                            color: Theme.dim
+                                        }
+
+                                        Text {
+                                            width: parent.width
+                                            text: root.cacheRoot
+                                            elide: Text.ElideMiddle
+                                            font.family: Theme.mono
+                                            font.pixelSize: 9
+                                            color: Theme.subtext
+                                        }
+
+                                        Text {
+                                            width: parent.width
+                                            wrapMode: Text.WordWrap
+                                            text: "Icons and Flathub screenshots are cached here. Removing this folder only forces the next fetch to download them again."
+                                            font.family: Theme.font
+                                            font.pixelSize: 9
                                             color: Theme.dim
                                         }
                                     }
+
+                                    Item { width: 1; height: 16 }
                                 }
-
-                                Rectangle { width: parent.width; height: 1; color: Theme.border }
-
-                                // Privilege
-                                Column {
-                                    width: parent.width
-                                    spacing: 8
-
-                                    Text {
-                                        text: "EXECUTION"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 8
-                                        font.letterSpacing: 1.2
-                                        color: Theme.dim
-                                    }
-
-                                    SettingChoice {
-                                        width: parent.width
-                                        label: "Elevation"
-                                        value: root.settings.privilege || "polkit"
-                                        options: [
-                                            { "value": "polkit", "label": "Polkit" },
-                                            { "value": "password", "label": "Password" }
-                                        ]
-                                        onSelected: function (value) {
-                                            root.setPrivilege(value);
-                                        }
-                                    }
-
-                                    Text {
-                                        width: parent.width
-                                        wrapMode: Text.WordWrap
-                                        text: {
-                                            if (root.tools.sudoPasswordless)
-                                                return "sudo works without a password here, so elevated actions run directly. Polkit is used as a fallback.";
-                                            if (root.settings.privilege === "password")
-                                                return "The store asks for your sudo password in a focused dialog. It is kept in memory for this session and passed over stdin, never on the command line.";
-                                            if (root.tools.polkit)
-                                                return "Polkit is selected. pkexec needs an authentication agent; if none is running, switch to Password.";
-                                            return "Neither pkexec nor sudo was found. Elevated installs need one of them.";
-                                        }
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                        color: Theme.dim
-                                    }
-
-                                    Row {
-                                        spacing: 8
-
-                                        StoreButton {
-                                            label: "Sort: " + root.sortMode
-                                            icon: "󰒺"
-                                            quiet: true
-                                            onClicked: root.setSort(root.sortMode === "relevance"
-                                                ? "popularity"
-                                                : (root.sortMode === "popularity"
-                                                    ? "name" : "relevance"))
-                                        }
-
-                                        StoreButton {
-                                            label: "Reset password"
-                                            icon: "󰌾"
-                                            quiet: true
-                                            enabled: root.passwordText.length > 0
-                                            onClicked: {
-                                                root.passwordText = "";
-                                                root.showToast("Cached password cleared", "info");
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Rectangle { width: parent.width; height: 1; color: Theme.border }
-
-                                // Cache
-                                Column {
-                                    width: parent.width
-                                    spacing: 5
-
-                                    Text {
-                                        text: "CACHE"
-                                        font.family: Theme.mono
-                                        font.pixelSize: 8
-                                        font.letterSpacing: 1.2
-                                        color: Theme.dim
-                                    }
-
-                                    Text {
-                                        width: parent.width
-                                        text: root.cacheRoot
-                                        elide: Text.ElideMiddle
-                                        font.family: Theme.mono
-                                        font.pixelSize: 9
-                                        color: Theme.subtext
-                                    }
-
-                                    Text {
-                                        width: parent.width
-                                        wrapMode: Text.WordWrap
-                                        text: "Icons and Flathub screenshots are cached here. Removing this folder only forces the next fetch to download them again."
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                        color: Theme.dim
-                                    }
-                                }
-
-                                Item { width: 1; height: 16 }
+                            }
                             }
                         }
 
                         // Custom scroll indicator for settings
                         Rectangle {
+                            id: settingsScrollIndicator
+                            readonly property Item view: settingsLoader.item
                             width: 3
                             radius: 1.5
                             color: Theme.withAlpha(Theme.accent, 0.45)
-                            visible: root.view === "settings"
-                                && settingsView.contentHeight > settingsView.height + 1
-                            height: Math.max(28, settingsView.height
-                                * settingsView.height
-                                / Math.max(1, settingsView.contentHeight))
-                            x: settingsView.width - 8
-                            y: settingsView.contentY * (settingsView.height - height)
-                                / Math.max(1, settingsView.contentHeight
-                                    - settingsView.height)
-                            opacity: settingsView.moving ? 1 : 0.4
+                            visible: root.view === "settings" && view !== null
+                                && view.contentHeight > view.height + 1
+                            height: view
+                                ? Math.max(28, view.height * view.height
+                                    / Math.max(1, view.contentHeight)) : 28
+                            x: view ? view.width - 8 : 0
+                            y: view
+                                ? view.contentY * (view.height - height)
+                                    / Math.max(1, view.contentHeight - view.height)
+                                : 0
+                            opacity: view && view.moving ? 1 : 0.4
                         }
                     }
 
-                    // Console
-                    ConsolePanel {
-                        id: consolePanel
+                    // Console (loaded only once an operation opens it)
+                    Loader {
+                        id: consoleLoader
 
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.rightMargin: 14
-                        anchors.bottomMargin: 14
-                        width: parent.width - 28
-                        reveal: root.consoleOpen ? 1 : 0
-                        title: root.consoleTitle
-                        status: root.actionStatus
-                        running: root.actionRunning
-                        ok: root.actionOk
-                        progress: root.actionProgress
-                        logs: root.logs
-                        onClose: root.consoleOpen = false
+                        anchors.fill: parent
+                        active: root.consoleLoaded
+                        sourceComponent: Component {
+                            ConsolePanel {
+                                id: consolePanel
+
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.rightMargin: 14
+                                anchors.bottomMargin: 14
+                                width: parent.width - 28
+                                reveal: root.consoleOpen ? 1 : 0
+                                title: root.consoleTitle
+                                status: root.actionStatus
+                                running: root.actionRunning
+                                ok: root.actionOk
+                                progress: root.actionProgress
+                                logs: root.logs
+                                onClose: root.consoleOpen = false
+                            }
+                        }
                     }
                 }
             }
@@ -3515,19 +3540,26 @@ ShellRoot {
                     }
                 }
 
-                DetailPanel {
-                    id: detailPanel
+                Loader {
+                    id: detailLoader
+
                     anchors.fill: parent
-                    app: root.detail || ({})
-                    loading: root.detailLoading
-                    busy: root.actionRunning
-                    onClose: root.closeDetail()
-                    onInstall: root.requestAction("install", root.detail)
-                    onUpdate: root.requestAction("update", root.detail)
-                    onRemove: root.requestAction("remove", root.detail)
-                    onLaunch: root.launchApp(root.detail)
-                    onOpenUrl: function (url) {
-                        Quickshell.execDetached(["xdg-open", url]);
+                    active: root.detailLoaded
+                    sourceComponent: Component {
+                        DetailPanel {
+                            anchors.fill: parent
+                            app: root.detail || ({})
+                            loading: root.detailLoading
+                            busy: root.actionRunning
+                            onClose: root.closeDetail()
+                            onInstall: root.requestAction("install", root.detail)
+                            onUpdate: root.requestAction("update", root.detail)
+                            onRemove: root.requestAction("remove", root.detail)
+                            onLaunch: root.launchApp(root.detail)
+                            onOpenUrl: function (url) {
+                                Quickshell.execDetached(["xdg-open", url]);
+                            }
+                        }
                     }
                 }
             }

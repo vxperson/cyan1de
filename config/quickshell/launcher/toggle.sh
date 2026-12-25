@@ -6,7 +6,7 @@ if qs ipc -c topbar call launcher toggle >/dev/null 2>&1; then
 fi
 
 # Recovery path if the topbar process is not running at all.
-env QSG_RENDER_LOOP=threaded qs -c topbar -n -d >/dev/null 2>&1
+"$HOME/.config/quickshell/shared/qs-run.sh" -c topbar -n -d >/dev/null 2>&1
 for _ in $(seq 1 20); do
     sleep 0.05
     if qs ipc -c topbar call launcher toggle >/dev/null 2>&1; then

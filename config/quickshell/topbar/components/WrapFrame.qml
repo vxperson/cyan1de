@@ -232,6 +232,7 @@ PanelWindow {
             function onBarEdgeChanged() { surface.requestPaint() }
             function onPanelHeightChanged() { surface.requestPaint() }
             function onWindowRoundingChanged() { surface.requestPaint() }
+            function onSurfaceChanged() { surface.requestPaint() }
             function onPillFillChanged() { surface.requestPaint() }
             function onGlassEnabledChanged() { surface.requestPaint() }
         }
@@ -250,7 +251,7 @@ PanelWindow {
             if (!frame.framePath(ctx, w, h))
                 return;
 
-            ctx.fillStyle = Theme.pillFill;
+            ctx.fillStyle = String(Theme.surface);
             ctx.fill();
 
             // One-pixel overlap under the bar hides any compositing seam
@@ -307,8 +308,8 @@ PanelWindow {
             // a full-screen pane on every frame.
             liveBackdrop: false
             dark: !Theme.lightMode
-            fallbackColor: Qt.rgba(Theme.pillFill.r, Theme.pillFill.g,
-                Theme.pillFill.b, 1)
+            fallbackColor: Qt.rgba(Theme.surface.r, Theme.surface.g,
+                Theme.surface.b, 1)
         }
     }
 }

@@ -6,4 +6,4 @@ if qs ipc -c store call store open >/dev/null 2>&1; then
     exit 0
 fi
 
-env QSG_RENDER_LOOP=threaded qs -c store -n -d >/dev/null 2>&1
+"$HOME/.config/quickshell/shared/qs-run.sh" -c store -n -d >/dev/null 2>&1

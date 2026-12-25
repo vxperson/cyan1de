@@ -234,6 +234,25 @@ pub fn remove(home: &Path, options: &RemoveOptions) -> Result<()> {
     Ok(())
 }
 
+fn migrate_topbar_autostart(home: &Path) -> Result<bool> {
+    let path = paths::hypr_dir(home).join("hyprland/autostart.lua");
+    let Ok(text) = fs::read_to_string(&path) else {
+        return Ok(false);
+    };
+    let old = "env QSG_RENDER_LOOP=threaded qs -c topbar -d";
+    if !text.contains(old) {
+        return Ok(false);
+    }
+    let updated = text.replacen(
+        old,
+        "~/.config/quickshell/shared/qs-run.sh -c topbar -d",
+        1,
+    );
+    fs::write(&path, updated)
+        .with_context(|| format!("unable to update {}", path.display()))?;
+    Ok(true)
+}
+
 pub fn repair(home: &Path, dry_run: bool, no_packages: bool) -> Result<RepairReport> {
     let quickshell_exists = paths::quickshell_dir(home).exists();
     let hypr_exists = paths::hypr_dir(home).exists();
@@ -297,6 +316,9 @@ pub fn repair(home: &Path, dry_run: bool, no_packages: bool) -> Result<RepairRep
 
     if !dry_run {
         packages::refresh_font_cache();
+        if migrate_topbar_autostart(home)? {
+            ui::ok("Updated topbar autostart to the low-memory launcher");
+        }
         ui::heading("Default applications");
         packages::set_mime_defaults(home);
     }

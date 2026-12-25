@@ -20,8 +20,102 @@ Canvas {
     readonly property bool sqr: squareMode
     onSquareModeChanged: requestPaint()
     // a turning shape stands still as a square (the turn is undone around the same middle)
-    transform: Rotation { origin.x: b.width / 2; origin.y: b.height / 2; angle: b.sqr ? -b.rotation : 0 }
     property real corner: 0.22          // polygons: how round the corners are (0 .. 0.5 of the side)
+
+    // Beat reaction (M3 Expressive / Beat effects): each visible shape
+    // pulses inward with the kick and spins faster with the music, then
+    // settles back to rest when playback stops or Beat effects is disabled.
+    // The pulse stays inside the shape box so clipped shapes never overflow,
+    // and the extra spin is a transform so external RotationAnimator on
+    // rotation keeps working (and squareMode shapes stay square).
+    property bool beatReactive: true
+    property real beatPulse: 0
+    property real beatSpin: 0
+    property bool beatObserving: false
+
+    function ancestorVisible(item) {
+        let p = item;
+        while (p) {
+            if (p.visible === false)
+                return false;
+            p = p.parent;
+        }
+        return true;
+    }
+    readonly property bool onScreen: {
+        const win = Window.window;
+        if (win && win.visible === false)
+            return false;
+        return b.ancestorVisible(b);
+    }
+    readonly property bool beatActive: b.visible && b.beatReactive
+        && b.onScreen && AudioBeat.beatActive
+    readonly property bool wantsBeatObserver: b.visible && b.beatReactive
+        && b.onScreen && AudioBeat.expressiveStyle
+        && AudioBeat.beatEffectsEnabled && !AudioBeat.motionOff
+
+    function syncBeatObserver() {
+        if (b.wantsBeatObserver && !b.beatObserving) {
+            b.beatObserving = true;
+            AudioBeat.addBeatObserver();
+        } else if (!b.wantsBeatObserver && b.beatObserving) {
+            b.beatObserving = false;
+            AudioBeat.removeBeatObserver();
+        }
+    }
+    onWantsBeatObserverChanged: b.syncBeatObserver()
+    Component.onCompleted: b.syncBeatObserver()
+    Component.onDestruction: {
+        if (b.beatObserving) {
+            b.beatObserving = false;
+            AudioBeat.removeBeatObserver();
+        }
+    }
+    onBeatActiveChanged: {
+        if (!b.beatActive) {
+            b.beatPulse = 0;
+            const a = ((b.beatSpin % 360) + 360) % 360;
+            b.beatSpin = a;
+            if (a > 0.01) {
+                spinSettle.from = a;
+                spinSettle.to = 360;
+                spinSettle.restart();
+            }
+        } else {
+            spinSettle.stop();
+        }
+    }
+
+    FrameAnimation {
+        running: b.beatActive
+        onTriggered: {
+            const raw = Number(frameTime);
+            const dt = raw > 0 ? Math.min(0.05, Math.max(0.001, raw)) : 1 / 60;
+            const level = AudioBeat.beatLevel;
+            const kick = AudioBeat.kick;
+            const target = Math.max(0, Math.min(1, level * 0.30 + kick * 0.95));
+            const attack = target > b.beatPulse ? 30 : 10;
+            b.beatPulse += (target - b.beatPulse) * Math.min(1, dt * attack);
+            const speed = 12 + level * 70 + kick * 210;
+            b.beatSpin = (b.beatSpin + dt * speed) % 360;
+        }
+    }
+
+    NumberAnimation {
+        id: spinSettle
+        target: b
+        property: "beatSpin"
+        duration: 420
+        easing.type: Easing.OutCubic
+        onFinished: if (!b.beatActive) b.beatSpin = 0
+    }
+
+    transform: [
+        Rotation { origin.x: b.width / 2; origin.y: b.height / 2; angle: b.sqr ? -b.rotation : 0 },
+        Rotation { origin.x: b.width / 2; origin.y: b.height / 2; angle: b.sqr ? 0 : b.beatSpin }
+    ]
+    transformOrigin: Item.Center
+    scale: 1 - (b.beatActive ? (1 - Math.min(1, b.beatPulse)) * 0.13 : 0)
     readonly property var kinds: ["circle", "square", "slanted", "arch", "fan", "arrow", "semicircle", "oval", "pill",
         "triangle", "diamond", "clamshell", "pentagon", "hexagon", "gem", "sun", "verysunny", "cookie4", "cookie6",
         "cookie7", "cookie", "cookie12", "ghostish", "clover", "clover8", "burst", "softburst", "boom", "softboom",
@@ -33,7 +127,10 @@ Canvas {
     onLineChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
-    onVisibleChanged: if (visible) requestPaint()
+    onVisibleChanged: {
+        b.syncBeatObserver();
+        if (visible) requestPaint();
+    }
 
     onPaint: {
         const c = getContext("2d")

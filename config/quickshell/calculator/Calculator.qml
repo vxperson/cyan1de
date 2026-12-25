@@ -426,7 +426,7 @@ Rectangle {
                     Behavior on color { ColorAnimation { duration: Theme.d(130) } }
                     PixelGlyph {
                         anchors.centerIn: parent
-                        glyph: "✕"
+                        glyph: "󰅖"
                         color: closeMa.containsMouse ? Theme.inkErrorC : Theme.inkVar
                         fontFamily: Theme.iconFont
                         pixelSize: 12
@@ -434,7 +434,6 @@ Rectangle {
                         pixelIconSize: 16
 
                         pixelArt: !Theme.m3Expressive
-                        bold: true
                     }
                     MouseArea {
                         id: closeMa

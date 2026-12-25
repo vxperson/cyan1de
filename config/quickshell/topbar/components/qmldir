@@ -59,3 +59,4 @@ NotificationsLayer 1.0 NotificationsLayer.qml
 OsdLayer 1.0 OsdLayer.qml
 LauncherToolButton 1.0 LauncherToolButton.qml
 LauncherLayer 1.0 LauncherLayer.qml
+BeatEdgeShader 1.0 BeatEdgeShader.qml

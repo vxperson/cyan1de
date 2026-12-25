@@ -13,7 +13,7 @@ PopupWindow {
     // by the fillet radius on the shared edge so the concave corners can flare
     // out without taking space away from the popup content.
     readonly property bool attached: bar !== null && bar !== undefined
-        && Theme.unifiedSectionPills
+        && Theme.barUnifiedLayout
     readonly property int filletRadius: host.attached
         ? Math.max(0, Theme.panelRadius) : 0
     readonly property bool horizontalAttach: bar ? !bar.vertical : true
@@ -37,6 +37,8 @@ PopupWindow {
 
     property string activeKey: ""
     property var activeContent: null
+    property string pendingKey: ""
+    property var pendingBar: null
 
     readonly property var contentKeys: [
         "bluetooth", "network", "volume", "brightness", "battery", "power",
@@ -67,49 +69,49 @@ PopupWindow {
     Loader {
         id: bluetoothLoader
         source: "BluetoothPopup.qml"
-        active: true
+        active: false
         anchors.fill: parent
-        onLoaded: item.host = host
+        onLoaded: host.handleLoaded("bluetooth", item)
     }
 
     Loader {
         id: networkLoader
         source: "NetworkPopup.qml"
-        active: true
+        active: false
         anchors.fill: parent
-        onLoaded: item.host = host
+        onLoaded: host.handleLoaded("network", item)
     }
 
     Loader {
         id: volumeLoader
         source: "VolumePopup.qml"
-        active: true
+        active: false
         anchors.fill: parent
-        onLoaded: item.host = host
+        onLoaded: host.handleLoaded("volume", item)
     }
 
     Loader {
         id: brightnessLoader
         source: "BrightnessPopup.qml"
-        active: true
+        active: false
         anchors.fill: parent
-        onLoaded: item.host = host
+        onLoaded: host.handleLoaded("brightness", item)
     }
 
     Loader {
         id: batteryLoader
         source: "BatteryPopup.qml"
-        active: true
+        active: false
         anchors.fill: parent
-        onLoaded: item.host = host
+        onLoaded: host.handleLoaded("battery", item)
     }
 
     Loader {
         id: powerLoader
         source: "PowerPopup.qml"
-        active: true
+        active: false
         anchors.fill: parent
-        onLoaded: item.host = host
+        onLoaded: host.handleLoaded("power", item)
     }
 
     // The overflow dropdown shares this window with the action panels. A
@@ -118,9 +120,53 @@ PopupWindow {
     Loader {
         id: overflowLoader
         source: "ActionOverflowPopup.qml"
-        active: true
+        active: false
         anchors.fill: parent
-        onLoaded: item.host = host
+        onLoaded: host.handleLoaded("overflow", item)
+    }
+
+    function loaderFor(key) {
+        if (key === "bluetooth") return bluetoothLoader;
+        if (key === "network") return networkLoader;
+        if (key === "volume") return volumeLoader;
+        if (key === "brightness") return brightnessLoader;
+        if (key === "battery") return batteryLoader;
+        if (key === "power") return powerLoader;
+        if (key === "overflow") return overflowLoader;
+        return null;
+    }
+
+    function ensureLoaded(key) {
+        const loader = host.loaderFor(key);
+        if (!loader)
+            return null;
+        if (!loader.active)
+            loader.active = true;
+        return loader.item;
+    }
+
+    function openKey(key, ownerBar) {
+        if (!ownerBar)
+            return;
+        const item = host.ensureLoaded(key);
+        if (item) {
+            ownerBar.togglePopup(item);
+            return;
+        }
+        host.pendingKey = key;
+        host.pendingBar = ownerBar;
+    }
+
+    function handleLoaded(key, item) {
+        if (!item)
+            return;
+        item.host = host;
+        if (host.pendingKey === key && host.pendingBar) {
+            const owner = host.pendingBar;
+            host.pendingKey = "";
+            host.pendingBar = null;
+            owner.togglePopup(item);
+        }
     }
 
     function contentFor(key) {

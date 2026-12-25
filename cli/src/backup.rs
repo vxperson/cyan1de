@@ -88,8 +88,13 @@ fn is_safe_relative(path: &str) -> bool {
             .all(|component| matches!(component, Component::Normal(_)))
 }
 
+const FIREFOX_ROOTS: &[&str] = &[".config/mozilla/firefox/", ".mozilla/firefox/"];
+
 fn is_firefox_settings_path(path: &str) -> bool {
-    let Some(rest) = path.strip_prefix(".mozilla/firefox/") else {
+    let Some(rest) = FIREFOX_ROOTS
+        .iter()
+        .find_map(|root| path.strip_prefix(root))
+    else {
         return false;
     };
     let Some(slash) = rest.find('/') else {
@@ -171,28 +176,30 @@ fn collect_tree_inner(home: &Path, dir: &Path, files: &mut BTreeSet<String>) -> 
 }
 
 fn collect_firefox_settings(home: &Path, files: &mut BTreeSet<String>) -> Result<()> {
-    let root = home.join(".mozilla/firefox");
-    let metadata = match fs::symlink_metadata(&root) {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error.into()),
-    };
-    if metadata.file_type().is_symlink() || !metadata.is_dir() {
-        return Ok(());
-    }
-    for entry in fs::read_dir(&root)? {
-        let entry = entry?;
-        let path = entry.path();
-        let profile_meta = fs::symlink_metadata(&path)?;
-        if profile_meta.file_type().is_symlink() || !profile_meta.is_dir() {
+    for root_relative in FIREFOX_ROOTS {
+        let root = home.join(root_relative.trim_end_matches('/'));
+        let metadata = match fs::symlink_metadata(&root) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error.into()),
+        };
+        if metadata.file_type().is_symlink() || !metadata.is_dir() {
             continue;
         }
-        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
-            continue;
-        };
-        for suffix in FIREFOX_SETTINGS_SUFFIXES {
-            let relative = format!(".mozilla/firefox/{name}{suffix}");
-            collect_file(home, &relative, files)?;
+        for entry in fs::read_dir(&root)? {
+            let entry = entry?;
+            let path = entry.path();
+            let profile_meta = fs::symlink_metadata(&path)?;
+            if profile_meta.file_type().is_symlink() || !profile_meta.is_dir() {
+                continue;
+            }
+            let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            for suffix in FIREFOX_SETTINGS_SUFFIXES {
+                let relative = format!("{root_relative}{name}{suffix}");
+                collect_file(home, &relative, files)?;
+            }
         }
     }
     Ok(())
@@ -381,6 +388,12 @@ mod tests {
         ));
         assert!(is_allowed_settings_path(
             ".mozilla/firefox/abc.default/chrome/userChrome.css"
+        ));
+        assert!(is_allowed_settings_path(
+            ".config/mozilla/firefox/abc.default/user.js"
+        ));
+        assert!(is_allowed_settings_path(
+            ".config/mozilla/firefox/abc.default/chrome/userContent.css"
         ));
         assert!(is_allowed_settings_path(
             ".config/qt6ct/colors/noctalia.conf"

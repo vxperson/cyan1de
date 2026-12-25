@@ -14,6 +14,63 @@ ShellRoot {
         + "/.config/quickshell/recorder/replay.sh"
     readonly property string discordPresenceScript: (Quickshell.env("HOME") || "")
         + "/.config/quickshell/discord/game-presence.py"
+    readonly property string edgeWaveScript: (Quickshell.env("HOME") || "")
+        + "/.config/quickshell/edgewave/run.sh"
+
+    // The default software renderer cannot draw ShaderEffect, so the beat
+    // edge waves run in a tiny on-demand OpenGL helper process instead. When
+    // the topbar itself runs OpenGL (Liquid glass on), BeatEdgeSpikes renders
+    // the shader directly and no helper is spawned.
+    readonly property bool softwareRenderer:
+        (Quickshell.env("QT_QUICK_BACKEND") || "") === "software"
+            || (Quickshell.env("QSG_RHI_BACKEND") || "") === "software"
+    readonly property bool externalEdgeWaves: root.softwareRenderer
+        && AudioBeat.beatActive && AudioBeat.edgeWavesEnabled
+        && Theme.m3Expressive && !Theme.motionOff
+    property bool edgeWaveKeepAlive: false
+    function syncEdgeWaveProcess() {
+        const want = root.externalEdgeWaves || root.edgeWaveKeepAlive;
+        if (want) {
+            if (!edgeWaveHelper.running)
+                edgeWaveHelper.running = true;
+        } else if (edgeWaveHelper.running) {
+            edgeWaveHelper.running = false;
+        }
+    }
+    onEdgeWaveKeepAliveChanged: root.syncEdgeWaveProcess()
+    onExternalEdgeWavesChanged: {
+        if (root.externalEdgeWaves) {
+            root.edgeWaveKeepAlive = true;
+            edgeWaveStopTimer.stop();
+        } else if (root.edgeWaveKeepAlive) {
+            edgeWaveStopTimer.restart();
+        }
+        root.syncEdgeWaveProcess();
+    }
+
+    Timer {
+        id: edgeWaveStopTimer
+        interval: 1400
+        onTriggered: {
+            root.edgeWaveKeepAlive = false;
+            root.syncEdgeWaveProcess();
+        }
+    }
+
+    // Periodically make sure the helper is alive while edge waves are
+    // wanted; also covers an unexpected helper exit.
+    Timer {
+        interval: 2000
+        repeat: true
+        running: true
+        onTriggered: root.syncEdgeWaveProcess()
+    }
+
+    Process {
+        id: edgeWaveHelper
+        running: false
+        command: [root.edgeWaveScript]
+    }
 
     // Apply the font required by the saved UI style once per session:
     // JetBrains Mono Nerd Font in Default mode, Google Sans in M3 Expressive.
@@ -191,6 +248,8 @@ ShellRoot {
 
     Component.onCompleted: {
         AudioBeat.owner = true;
+        if (root.externalEdgeWaves)
+            root.edgeWaveKeepAlive = true;
         cursorDimProcess.running = true;
         discordPresenceProcess.running = true;
         Quickshell.execDetached([root.replayScript, "ensure"]);
@@ -284,7 +343,7 @@ ShellRoot {
         function power(): void {
             const bar = root.targetBar();
             if (bar)
-                bar.togglePopup(bar.powerPopup);
+                bar.toggleAction("power");
         }
 
         function close(): void {

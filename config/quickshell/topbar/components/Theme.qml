@@ -75,9 +75,13 @@ QtObject {
     // shared/GlassSurface.qml; the compositor's own window blur is not
     // involved, so these panes work with Hyprland blur disabled.
     readonly property bool glassEnabled: effectsData.glass === true
-    // Spotify edge ribbon: enabled by default in M3 Expressive, persisted via
-    // Settings > Effects, and inactive outside M3 Expressive.
-    readonly property bool spotifyEdgeWaves: effectsData.spotifyEdgeWaves !== false
+    // Beat effects and edge ribbon: enabled by default in M3 Expressive,
+    // persisted via Settings > Effects, and inactive outside M3 Expressive.
+    readonly property bool beatEffects: effectsData.beatEffects !== false
+    readonly property bool beatEdgeWaves: effectsData.beatEdgeWaves !== undefined
+        ? effectsData.beatEdgeWaves !== false
+        : (effectsData.spotifyEdgeWaves !== false)
+    readonly property bool spotifyEdgeWaves: beatEdgeWaves
     readonly property real glassStrength: {
         const n = Number(effectsData.glassStrength);
         return isFinite(n) ? Math.max(25, Math.min(200, n)) / 100 : 1.0;
@@ -420,10 +424,12 @@ QtObject {
     readonly property bool barUnifiedCorners: barLayout === "unifiedCorners"
         || barLayout === "unifiedWrap"
 
-    // Unified layouts wrap each section in a pill derived from the panel fill,
-    // just slightly lighter, so it reads as a subtle layer above the panel.
-    readonly property bool unifiedSectionPills: barLayout === "unified"
+    // Unified layouts can either encapsulate each section in its own pill
+    // backplate or sit on one continuous bar (Settings > Panel > Layout).
+    readonly property bool barUnifiedLayout: barLayout === "unified"
         || barLayout === "unifiedCorners" || barLayout === "unifiedWrap"
+    readonly property bool unifiedSectionPills: barUnifiedLayout
+        && barData.encapsulateSections !== false
     readonly property color unifiedSectionPillFill: {
         if (m3Expressive) {
             if (glassEnabled)
@@ -434,7 +440,9 @@ QtObject {
             const tinted = mixColor(pill, legacyAccent, 0.22);
             return Qt.rgba(tinted.r, tinted.g, tinted.b, 0.22);
         }
-        return mixColor(Qt.lighter(pillFill, 1.35), legacyAccent, 0.16);
+        // Default mode lifts capsules just slightly above the popup-coloured
+        // bar so sections stay readable without looking like bright pills.
+        return mixColor(surface, legacyAccent, 0.12);
     }
     readonly property color workspaceMarkerFill: m3Expressive
         ? secondaryContainer

@@ -3,16 +3,24 @@ import Quickshell
 import Quickshell.Wayland
 import "shared"
 
-// Spotify-only beat-reactive edge ribbon (M3 Expressive). One click-through
-// fullscreen overlay per monitor carries two narrow GPU shader strips along
-// the left and right edges, drawing a continuous wavy road contour. The
-// window has an empty input region and never takes keyboard focus, so every
-// pointer event reaches the windows underneath.
+// Beat-reactive edge ribbon (M3 Expressive, Settings > Beat effects > Edge waves).
+// One click-through overlay per monitor carries two narrow strips along the
+// left and right edges, drawing a continuous wavy road contour. This component
+// renders the GPU shader used when the topbar itself runs OpenGL (e.g. Liquid
+// glass enabled); under the default software renderer the topbar launches the
+// tiny OpenGL edgewave helper process instead, because ShaderEffect is not
+// available in Qt Quick's software scene graph.
 Item {
     id: overlay
 
     property var modelData
     property var screen: null
+
+    // qs-run.sh selects the software backend while liquid glass is off. The
+    // standalone edgewave helper renders the same shader in that case.
+    readonly property bool softwareRenderer:
+        (Quickshell.env("QT_QUICK_BACKEND") || "") === "software"
+            || (Quickshell.env("QSG_RHI_BACKEND") || "") === "software"
 
     // Balanced footprint: ~50 px max excursion + soft feather margin fits
     // inside this strip, with alpha reaching 0 before the inner edge.
@@ -29,9 +37,10 @@ Item {
     readonly property real barClearBottom: Theme.barEdge === "bottom"
         ? (Theme.barHeight + 6) / Math.max(1, screen ? screen.height : 1080)
         : 0
-    readonly property bool sourceActive: AudioBeat.isSpotifyPlaying
+    readonly property bool sourceActive: AudioBeat.beatActive
+        && AudioBeat.edgeWavesEnabled
+        && !overlay.softwareRenderer
         && Theme.m3Expressive
-        && Theme.spotifyEdgeWaves
         && !Theme.motionOff
 
     // Theme polarity from Settings > Appearance. Dark mode uses deep
@@ -108,14 +117,17 @@ Item {
     }
 
     PanelWindow {
-        id: window
+        id: leftWindow
         screen: overlay.screen
         anchors {
             top: true
             bottom: true
             left: true
-            right: true
         }
+        margins {
+            left: overlay.sideInset
+        }
+        implicitWidth: overlay.ribbonBand
         visible: overlay.reveal > 0.001
         color: "transparent"
         focusable: false
@@ -123,68 +135,87 @@ Item {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-beat-waves-"
-            + (screen ? screen.name : "x")
+            + (screen ? screen.name : "x") + "-l"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        // Empty input region: clicks pass straight through to windows below.
         mask: Region {
             intersection: Intersection.Subtract
             x: 0
             y: 0
-            width: window.width
-            height: window.height
+            width: leftWindow.width
+            height: leftWindow.height
         }
 
         Item {
             anchors.fill: parent
             opacity: overlay.reveal
 
-            ShaderEffect {
-                id: leftWave
-                x: overlay.sideInset
-                y: 0
-                width: overlay.ribbonBand
-                height: parent.height
-                fragmentShader: Qt.resolvedUrl(
-                    "shared/shaders/beat_spikes.frag.qsb")
-
-                property vector2d itemSize: Qt.vector2d(width, height)
-                property real phase: overlay.phase
-                property real beat: overlay.shaderBeat
-                property real kick: overlay.shaderKick
-                property real low: overlay.shaderLow
-                property real mid: overlay.shaderMid
-                property real high: overlay.shaderHigh
-                property real mirror: 0
-                property real darkMode: Theme.lightMode ? 0 : 1
-                property real barTop: overlay.barClearTop
-                property real barBottom: overlay.barClearBottom
-                property color primaryColor: overlay.wavePrimary
-                property color secondaryColor: overlay.waveSecondary
+            BeatEdgeShader {
+                anchors.fill: parent
+                mirror: 0
+                phase: overlay.phase
+                beat: overlay.shaderBeat
+                kick: overlay.shaderKick
+                low: overlay.shaderLow
+                mid: overlay.shaderMid
+                high: overlay.shaderHigh
+                darkMode: Theme.lightMode ? 0 : 1
+                barTop: overlay.barClearTop
+                barBottom: overlay.barClearBottom
+                primaryColor: overlay.wavePrimary
+                secondaryColor: overlay.waveSecondary
             }
+        }
+    }
 
-            ShaderEffect {
-                id: rightWave
-                x: window.width - overlay.sideInset - width
-                y: 0
-                width: overlay.ribbonBand
-                height: parent.height
-                fragmentShader: Qt.resolvedUrl(
-                    "shared/shaders/beat_spikes.frag.qsb")
+    PanelWindow {
+        id: rightWindow
+        screen: overlay.screen
+        anchors {
+            top: true
+            bottom: true
+            right: true
+        }
+        margins {
+            right: overlay.sideInset
+        }
+        implicitWidth: overlay.ribbonBand
+        visible: overlay.reveal > 0.001
+        color: "transparent"
+        focusable: false
+        exclusiveZone: -1
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell-beat-waves-"
+            + (screen ? screen.name : "x") + "-r"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-                property vector2d itemSize: Qt.vector2d(width, height)
-                property real phase: overlay.phase
-                property real beat: overlay.shaderBeat
-                property real kick: overlay.shaderKick
-                property real low: overlay.shaderLow
-                property real mid: overlay.shaderMid
-                property real high: overlay.shaderHigh
-                property real mirror: 1
-                property real darkMode: Theme.lightMode ? 0 : 1
-                property real barTop: overlay.barClearTop
-                property real barBottom: overlay.barClearBottom
-                property color primaryColor: overlay.wavePrimary
-                property color secondaryColor: overlay.waveSecondary
+        mask: Region {
+            intersection: Intersection.Subtract
+            x: 0
+            y: 0
+            width: rightWindow.width
+            height: rightWindow.height
+        }
+
+        Item {
+            anchors.fill: parent
+            opacity: overlay.reveal
+
+            BeatEdgeShader {
+                anchors.fill: parent
+                mirror: 1
+                phase: overlay.phase
+                beat: overlay.shaderBeat
+                kick: overlay.shaderKick
+                low: overlay.shaderLow
+                mid: overlay.shaderMid
+                high: overlay.shaderHigh
+                darkMode: Theme.lightMode ? 0 : 1
+                barTop: overlay.barClearTop
+                barBottom: overlay.barClearBottom
+                primaryColor: overlay.wavePrimary
+                secondaryColor: overlay.waveSecondary
             }
         }
     }

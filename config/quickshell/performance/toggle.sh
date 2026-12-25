@@ -51,7 +51,7 @@ start_config() {
     case "$name" in
         ""|lockscreen) return 0 ;;
     esac
-    env QSG_RENDER_LOOP=threaded qs -c "$name" -d >/dev/null 2>&1
+    "$HOME/.config/quickshell/shared/qs-run.sh" -c "$name" -d >/dev/null 2>&1
 }
 
 disable() {

@@ -563,7 +563,7 @@ Item {
                     anchors.right: valueLabel.left
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
-                    height: Theme.m3Expressive ? 14 : 6
+                    height: Theme.m3Expressive ? 14 : 8
                     value: osd.value
                     active: osd.shown && !osd.closing && !osd.muted
                     wave: Theme.m3Expressive
@@ -574,7 +574,7 @@ Item {
                     valueDuration: Theme.m3Expressive ? Theme.motionSpringBase : 0
                     valueEasing: Theme.m3Expressive ? Theme.springEasing : Easing.OutCubic
                     valueOvershoot: 1.0
-                    trackThickness: Theme.m3Expressive ? 4 : 6
+                    trackThickness: Theme.m3Expressive ? 4 : 8
                     amplitude: 3
                     wavelength: 18
                     activeColor: osd.muted ? Theme.dim : osd.tone

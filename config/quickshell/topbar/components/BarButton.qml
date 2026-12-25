@@ -465,7 +465,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 x: 0
                 width: parent.width
-                height: Theme.m3Expressive ? 6 : 4
+                height: Theme.m3Expressive ? 6 : 6
                 radius: height / 2
                 color: Theme.withAlpha(Theme.barInk, 0.20)
 

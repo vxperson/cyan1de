@@ -225,21 +225,35 @@ ColumnLayout {
 
     SectionCard {
         Layout.fillWidth: true
-        title: "SPOTIFY EDGE WAVES"
-        subtitle: "Beat-reactive wavy ribbon along the left and right screen edges while Spotify is playing. This effect belongs to the M3 Expressive design."
+        title: "BEAT EFFECTS"
+        subtitle: "M3 Expressive progress bars, shape decorations and optional edge ribbons react to the music that is playing."
 
         ToggleRow {
             Layout.fillWidth: true
-            label: "Spotify edge waves"
+            label: "Beat effects"
             hint: root.app.uiStyle === "m3_expressive"
-                ? "Continuous wavy ribbon that pulses with the beat"
+                ? "Progress bars, shapes and ribbons bounce and spin to the beat"
                 : "Unavailable in Default design — switch to M3 Expressive"
-            tooltip: SettingHelp.textFor("Spotify edge waves")
-            checked: root.app.spotifyEdgeWaves
+            tooltip: SettingHelp.textFor("Beat effects")
+            checked: root.app.beatEffects
             enabled: root.app.uiStyle === "m3_expressive"
             opacity: root.app.uiStyle === "m3_expressive" ? 1 : 0.42
             onToggled: value => {
-                root.app.spotifyEdgeWaves = value
+                root.app.beatEffects = value
+                root.app.queueGlassSettings()
+            }
+        }
+
+        ToggleRow {
+            Layout.fillWidth: true
+            label: "Edge waves"
+            hint: "Wavy ribbons along the left and right screen edges while music plays"
+            tooltip: SettingHelp.textFor("Edge waves")
+            checked: root.app.beatEdgeWaves
+            enabled: root.app.uiStyle === "m3_expressive" && root.app.beatEffects
+            opacity: enabled ? 1 : 0.42
+            onToggled: value => {
+                root.app.beatEdgeWaves = value
                 root.app.queueGlassSettings()
             }
         }

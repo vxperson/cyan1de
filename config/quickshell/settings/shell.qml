@@ -90,7 +90,7 @@ ShellRoot {
         { icon: "󰍹", title: "Monitors",
             subtitle: "Display layout and scaling" },
         { icon: "󰥔", title: "Lockscreen",
-            subtitle: "Lock screen media controls, idle dimming and lock" },
+            subtitle: "Lock screen media controls, fingerprint unlock, idle dimming and lock" },
         { icon: "󰎟", title: "Notifications",
             subtitle: "Notification style and behavior" },
         { icon: "󱓞", title: "Autostart",
@@ -152,6 +152,7 @@ ShellRoot {
         add("Text size", 0, "style", "font pixels");
         add("Icon size", 0, "style", "glyph pixels");
         add("Pill opacity", 0, "style", "transparency");
+        add("Encapsulate sections", 0, "panel", "unified sections pills capsules backplate", "Draw a separate pill backplate around each section in unified layouts.");
 
         // Appearance — Typography
         add("UI style", 0, "fonts", "default m3 expressive material material3 google sans", "Switch between the classic cyan1de interface and Material 3 Expressive.");
@@ -224,7 +225,8 @@ ShellRoot {
         add("Glass strength", 2, "", "quickshell glass refraction liquid amount");
         add("Glass blur", 2, "", "quickshell glass background radius");
         add("Glass tint", 2, "", "quickshell glass colour opacity");
-        add("Spotify edge waves", 2, "", "spotify m3 expressive edge ribbon waves audio");
+        add("Beat effects", 2, "", "spotify apple music m3 expressive beat shapes progress bars edge ribbon waves audio", "Make M3 Expressive progress bars, shapes and edge ribbons react to the music.");
+        add("Edge waves", 2, "", "spotify apple music m3 expressive edge ribbon waves audio", "Show wavy beat-reactive ribbons along the left and right screen edges while music plays.");
         add("Interface sounds", 2, "", "ui sounds sfx click button keypress toggle notification audio");
         add("Sound volume", 2, "", "ui sounds volume level audio");
 
@@ -270,6 +272,10 @@ ShellRoot {
 
         // Lockscreen
         add("Media controller", 6, "", "lock screen now playing music mpris", "Show now-playing controls at the bottom of the lock screen.");
+        add("Fingerprint recognition", 6, "", "fingerprint fprintd biometric lock screen unlock toggle", "Allow unlocking the lock screen with an enrolled fingerprint.");
+        add("Enrolled fingerprints", 6, "", "fingerprint fprintd biometric list remove delete", "Fingerprints currently enrolled for this account with fprintd.");
+        add("Add fingerprint", 6, "", "fingerprint fprintd enroll biometric add new hand picker password prompt", "Open the hand picker, choose a finger, complete the password prompt and follow the scan progress until you click Done.");
+        add("Remove fingerprint", 6, "", "fingerprint fprintd delete biometric remove", "Remove an enrolled fingerprint for this account.");
         add("Auto dim and lock", 6, "", "hypridle idle");
         add("Dim screen", 6, "", "idle brightness");
         add("Dim after", 6, "", "idle timeout seconds");
@@ -490,6 +496,8 @@ ShellRoot {
     property bool fontCustom: false
     property var fontFamilies: ["JetBrainsMono Nerd Font", "Noto Sans"]
     property bool fontsLoaded: false
+    readonly property bool softwareRenderer:
+        (Quickshell.env("QT_QUICK_BACKEND") || "") === "software"
     property bool wallpapersScanned: false
     property bool cursorsScanned: false
     property bool monitorsScanned: false
@@ -594,6 +602,9 @@ ShellRoot {
     // a separate corners toggle. Old unifiedCorners and unifiedRamp settings
     // migrate to the attached variants on load.
     property string barLayout: "pills"
+    property bool barEncapsulateSections: true
+    readonly property bool barUnifiedLayout: barLayout === "unified"
+        || barLayout === "unifiedCorners" || barLayout === "unifiedWrap"
     property string barEdge: "top"
     property string barDisplay: "all"
     readonly property bool barUnifiedCorners: barLayout === "unifiedCorners"
@@ -687,11 +698,24 @@ ShellRoot {
     // Quickshell liquid glass (rendered by the bar and popups themselves, not
     // by the compositor).
     property bool glassEnabled: false
+    onGlassEnabledChanged: {
+        if (!root.ready || !root.shown)
+            return;
+        if (root.softwareRenderer) {
+            root.saveGlassSettings();
+            Quickshell.execDetached([root.home
+                + "/.config/quickshell/shared/restart-topbar.sh"]);
+            root.status = "Liquid glass updated — restarting the panel";
+            root.statusColor = Theme.yellow;
+            statusTimer.restart();
+        }
+    }
     property int glassStrength: 100
     property int glassBlur: 14
     property int glassTint: 28
     property bool glassCaptured: false
-    property bool spotifyEdgeWaves: true
+    property bool beatEffects: true
+    property bool beatEdgeWaves: true
 
     // Quickshell UI sound effects (read live by every shell via shared SoundFX)
     property bool uiSounds: true
@@ -1046,8 +1070,10 @@ ShellRoot {
         };
     }
 
-    // Lock screen media controller (read live by the lockscreen Theme)
+    // Lock screen media controller and fingerprint unlock (read live by the
+    // lockscreen Theme).
     property bool lockMediaControls: true
+    property bool lockFingerprint: true
 
     // Idle handling (hypridle.conf is generated on Apply)
     property bool idleEnabled: true
@@ -1264,6 +1290,7 @@ ShellRoot {
                 pillBorder: "#2b3547",
                 text: "#cdd6e6",
                 layout: "pills",
+                encapsulateSections: true,
                 edge: "top",
                 display: "all",
                 unifiedCorners: false,
@@ -1327,12 +1354,14 @@ ShellRoot {
                 glassStrength: 100,
                 glassBlur: 14,
                 glassTint: 28,
-                spotifyEdgeWaves: true,
+                beatEffects: true,
+                beatEdgeWaves: true,
                 uiSounds: true,
                 uiSoundVolume: 80
             },
             lockscreen: {
-                mediaControls: true
+                mediaControls: true,
+                fingerprint: true
             },
             idle: {
                 enabled: true,
@@ -1582,6 +1611,8 @@ ShellRoot {
                 ? "unifiedCorners"
                 : (layoutOptions.indexOf(b.layout) >= 0
                     ? b.layout : d.bar.layout));
+        barEncapsulateSections = asBool(b.encapsulateSections,
+            d.bar.encapsulateSections !== false);
         barEdge = ["top", "bottom", "left", "right"].indexOf(b.edge) >= 0
             ? b.edge : d.bar.edge;
         barDisplay = asText(b.display, d.bar.display);
@@ -1642,7 +1673,11 @@ ShellRoot {
             asInt(fx.glassBlur, d.effects.glassBlur)));
         glassTint = Math.max(0, Math.min(80,
             asInt(fx.glassTint, d.effects.glassTint)));
-        spotifyEdgeWaves = asBool(fx.spotifyEdgeWaves, d.effects.spotifyEdgeWaves);
+        beatEffects = asBool(fx.beatEffects, d.effects.beatEffects);
+        const legacyEdgeWaves = fx.spotifyEdgeWaves !== undefined
+            ? asBool(fx.spotifyEdgeWaves, true)
+            : d.effects.beatEdgeWaves;
+        beatEdgeWaves = asBool(fx.beatEdgeWaves, legacyEdgeWaves);
         uiSounds = asBool(fx.uiSounds, d.effects.uiSounds);
         uiSoundVolume = Math.max(0, Math.min(100,
             asInt(fx.uiSoundVolume, d.effects.uiSoundVolume)));
@@ -1665,6 +1700,7 @@ ShellRoot {
             : rawSpeed;
 
         lockMediaControls = asBool(locker.mediaControls, d.lockscreen.mediaControls);
+        lockFingerprint = asBool(locker.fingerprint, d.lockscreen.fingerprint);
         idleEnabled = asBool(idle.enabled, d.idle.enabled);
         idleDimEnabled = asBool(idle.dim, d.idle.dim);
         idleDimTimeout = Math.max(30, Math.min(1800,
@@ -1741,6 +1777,7 @@ ShellRoot {
                 pillBorder: barPillBorder,
                 text: barText,
                 layout: barLayout,
+                encapsulateSections: barEncapsulateSections,
                 edge: barEdge,
                 display: barDisplay,
                 unifiedCorners: barUnifiedCorners,
@@ -1799,12 +1836,14 @@ ShellRoot {
                 glassStrength: glassStrength,
                 glassBlur: glassBlur,
                 glassTint: glassTint,
-                spotifyEdgeWaves: spotifyEdgeWaves,
+                beatEffects: beatEffects,
+                beatEdgeWaves: beatEdgeWaves,
                 uiSounds: uiSounds,
                 uiSoundVolume: uiSoundVolume
             },
             lockscreen: {
-                mediaControls: lockMediaControls
+                mediaControls: lockMediaControls,
+                fingerprint: lockFingerprint
             },
             idle: {
                 enabled: idleEnabled,
@@ -2749,13 +2788,21 @@ ShellRoot {
         return "rgb(" + v.toLowerCase() + ")";
     }
 
+    function normalizeAutostartCommand(command) {
+        const value = String(command || "").trim();
+        // Migrate older sessions to the shared low-memory launcher wrapper.
+        if (/^(?:env\s+QSG_RENDER_LOOP=\S+\s+)?qs\s+-c\s+topbar\b/.test(value))
+            return "~/.config/quickshell/shared/qs-run.sh -c topbar -d";
+        return value;
+    }
+
     function parseAutostart() {
         const t = autostartFile.text() || "";
         const list = [];
         const re = /hl\s*\.\s*exec_cmd\s*\(\s*"((?:[^"\\]|\\.)*)"\s*\)/g;
         let m;
         while ((m = re.exec(t)) !== null)
-            list.push(m[1].replace(/\\"/g, "\"").replace(/\\\\/g, "\\"));
+            list.push(root.normalizeAutostartCommand(m[1].replace(/\\"/g, "\"").replace(/\\\\/g, "\\")));
         autostart = list;
         autostartLoaded = true;
     }
@@ -5176,7 +5223,7 @@ ShellRoot {
                     }
 
                     SettingsButton {
-                        icon: "󰅙"
+                        icon: "󰅖"
                         tooltip: "Close Settings"
                         sound: "none"
                         onClicked: root.close()

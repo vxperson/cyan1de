@@ -49,7 +49,7 @@ Rectangle {
     // the fillet radius on the shared edge so the concave corners can flare
     // out to meet the bar without shrinking the content, and the popup is
     // wrapped in the same panel-coloured rim the wrap frame uses.
-    readonly property bool attached: Theme.unifiedSectionPills
+    readonly property bool attached: Theme.barUnifiedLayout
         && root.window !== null && root.window.bar !== undefined
         && root.window.bar !== null
     readonly property int filletRadius: root.attached

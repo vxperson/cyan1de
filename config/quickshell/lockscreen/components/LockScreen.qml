@@ -12,7 +12,10 @@ Item {
     property string wallpaperPath: ""
 
     property bool unlocking: false
-    property bool fpAvailable: false
+    property bool fpEnrolled: false
+    // Fingerprint verification is only active when the user has an enrolled
+    // fingerprint and Fingerprint recognition is enabled in Settings.
+    readonly property bool fpAvailable: root.fpEnrolled && Theme.lockFingerprint
     property bool fpWorking: false
     property string message: "Enter your password"
     property bool messageError: false
@@ -132,13 +135,30 @@ Item {
     // Check whether the current user has any enrolled fingerprints.
     Process {
         id: fpCheck
-        command: ["sh", "-c", "fprintd-list \"$USER\" 2>/dev/null | grep -q -- ' - #'"]
+        command: ["sh", "-c", "fprintd-list \"$(id -un)\" 2>/dev/null | grep -q -- ' - #'"]
         running: true
 
         onExited: function (exitCode) {
-            root.fpAvailable = exitCode === 0;
-            if (root.fpAvailable)
+            root.fpEnrolled = exitCode === 0;
+        }
+    }
+
+    onFpAvailableChanged: {
+        if (root.fpAvailable) {
+            if (!root.unlocking && !root.fpProc.running)
                 root.startFingerprint();
+        } else {
+            fpRetry.stop();
+            if (root.fpWorking || fpProc.running) {
+                fpProc.running = false;
+                root.fpWorking = false;
+            }
+            if (!root.unlocking
+                    && (root.message === "Touch the fingerprint sensor"
+                        || root.message === "Fingerprint not recognized — try again")) {
+                root.message = "Enter your password";
+                root.messageError = false;
+            }
         }
     }
 
@@ -149,7 +169,7 @@ Item {
 
         onExited: function (exitCode) {
             root.fpWorking = false;
-            if (root.unlocking)
+            if (root.unlocking || !root.fpAvailable)
                 return;
 
             if (exitCode === 0) {

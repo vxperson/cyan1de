@@ -658,6 +658,31 @@ ColumnLayout {
                                 onPicked: value => { root.app.barLayout = value; root.app.queueManaged() }
                             }
 
+                            RowLayout {
+                                visible: root.app.barUnifiedLayout
+                                spacing: 4
+
+                                SettingLabel {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: "Encapsulate sections"
+                                    tooltipText: "Draw a separate pill backplate around each section in unified layouts."
+                                }
+
+                                ToggleRow {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Layout.preferredWidth: 44
+                                    Layout.preferredHeight: 24
+                                    label: ""
+                                    labelWidth: 0
+                                    checked: root.app.barEncapsulateSections
+                                    tooltip: "Draw a separate pill backplate around each section in unified layouts."
+                                    onToggled: value => {
+                                        root.app.barEncapsulateSections = value;
+                                        root.app.queueSave();
+                                    }
+                                }
+                            }
+
                             Item { Layout.fillWidth: true }
                         }
 

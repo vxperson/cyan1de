@@ -14,4 +14,4 @@ then
     exit 0
 fi
 
-exec env QSG_RENDER_LOOP=threaded qs -c welcome -n -d >/dev/null 2>&1
+exec "$HOME/.config/quickshell/shared/qs-run.sh" -c welcome -n -d >/dev/null 2>&1

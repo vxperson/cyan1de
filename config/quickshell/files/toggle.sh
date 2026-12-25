@@ -12,4 +12,4 @@ else
     unset CYAN_FILES_START
 fi
 
-env QSG_RENDER_LOOP=threaded qs -c files -d >/dev/null 2>&1
+"$HOME/.config/quickshell/shared/qs-run.sh" -c files -d >/dev/null 2>&1

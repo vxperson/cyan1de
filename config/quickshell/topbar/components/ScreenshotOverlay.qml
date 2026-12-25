@@ -1,12 +1,15 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import "shared"
 
-// Fullscreen region picker. It freezes the target output with ScreencopyView,
-// writes one full-frame PNG, and hands that frame plus the crop rect straight
-// to the editor. The editor crops on display and on export, so releasing the
-// mouse does not wait for a second crop pass.
+// Fullscreen region picker. It freezes the target output with a one-frame
+// wf-recorder PNG capture and shows that file as a plain Image, which works in
+// both the software and OpenGL renderers (ScreencopyView textures are not
+// rendered by Qt Quick's software scene graph). The full frame plus crop rect
+// are handed straight to the editor; the editor crops on display and export,
+// so releasing the mouse does not wait for a second crop pass.
 PanelWindow {
     id: overlay
 
@@ -35,11 +38,21 @@ PanelWindow {
     readonly property int lockDuration: motionOff ? 0
         : (Theme.m3Expressive ? Theme.motionBase : Theme.motionFast)
 
-    property string fullPath: ""
+    // Full-frame capture produced by wf-recorder. Qt Quick's software scene
+    // graph cannot render ScreencopyView textures, so the frozen frame is
+    // grabbed by the external helper and shown as a plain Image instead.
+    property string captureTarget: ""
+    property string capturePath: ""
+    property bool capturePending: false
+    property int captureSerial: 0
+    property string captureError: ""
+    readonly property bool hasFrame: frozen.status === Image.Ready
+        && frozen.implicitWidth > 0 && frozen.implicitHeight > 0
 
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
 
-    visible: overlay.active
+    visible: overlay.active && overlay.capturePath.length > 0
+        && !overlay.capturePending
     color: "transparent"
     focusable: overlay.active
 
@@ -53,16 +66,6 @@ PanelWindow {
         right: true
         top: true
         bottom: true
-    }
-
-    // The surface may not be mapped yet when the shortcut fires. Keep asking
-    // for a frame until the screencopy source reports content.
-    Timer {
-        id: captureRetry
-        interval: 50
-        repeat: true
-        running: overlay.active && !frozen.hasContent && !overlay.busy
-        onTriggered: frozen.captureFrame()
     }
 
     function notify(summary: string, body: string, urgency: string): void {
@@ -114,32 +117,56 @@ PanelWindow {
             + "-" + Math.floor(Math.random() * 1000000) + ".png";
     }
 
+    function cancelCapture(): void {
+        overlay.captureSerial++;
+        overlay.capturePending = false;
+        if (captureProc.running)
+            captureProc.running = false;
+        overlay.removeFile(overlay.captureTarget);
+        overlay.captureTarget = "";
+        overlay.removeFile(overlay.capturePath);
+        overlay.capturePath = "";
+    }
+
+    function startCapture(): void {
+        overlay.cancelCapture();
+        overlay.captureSerial++;
+        overlay.captureError = "";
+        const path = overlay.tempPath();
+        overlay.captureTarget = path;
+        overlay.capturePending = true;
+        captureProc.serial = overlay.captureSerial;
+        captureProc.command = [
+            "wf-recorder", "--no-dmabuf", "-o", overlay.screen.name,
+            "-c", "png", "-f", path
+        ];
+        captureProc.running = true;
+    }
+
     function fail(body: string): void {
         overlay.notify("Screenshot failed", body, "critical");
-        overlay.removeFile(overlay.fullPath);
-        overlay.fullPath = "";
+        overlay.cancelCapture();
         overlay.busy = false;
         overlay.resetSelection();
         ScreenshotService.clear();
     }
 
     function grab(rect: rect): void {
-        if (overlay.busy || !frozen.hasContent)
+        if (overlay.busy || !overlay.hasFrame)
             return;
 
-        const sourceW = frozen.sourceSize.width;
-        const sourceH = frozen.sourceSize.height;
+        const sourceW = frozen.implicitWidth;
+        const sourceH = frozen.implicitHeight;
         if (sourceW < 1 || sourceH < 1) {
             overlay.fail("The captured frame has no size.");
             return;
         }
 
-        // Hide the picker chrome on the same frame as the release. The frame
-        // itself stays frozen while it is being written.
         overlay.busy = true;
 
-        // Crop coordinates follow the screencopy buffer, not the logical size
-        // of the panel, so fractional monitor scaling stays exact.
+        // Crop coordinates follow the captured frame's pixel dimensions, not
+        // the logical size of the panel, so fractional monitor scaling stays
+        // exact.
         const ratio = sourceW / Math.max(1, overlay.width);
         const cropX = Math.max(0, Math.min(sourceW - 1, Math.round(rect.x * ratio)));
         const cropY = Math.max(0, Math.min(sourceH - 1, Math.round(rect.y * ratio)));
@@ -148,65 +175,85 @@ PanelWindow {
         const cropH = Math.max(1, Math.min(sourceH - cropY,
             Math.round(rect.height * ratio)));
 
-        overlay.removeFile(overlay.fullPath);
-        overlay.fullPath = overlay.tempPath();
-        const full = overlay.fullPath;
+        const full = overlay.capturePath;
         const monitor = overlay.screen.name;
-
-        const started = frozen.grabToImage(function (result) {
-            if (!result || !result.saveToFile(full)) {
-                overlay.fail("Could not read the captured frame.");
-                return;
-            }
-
-            overlay.fullPath = "";
-            overlay.busy = false;
-            overlay.resetSelection();
-            ScreenshotEditor.open(full, sourceW, sourceH, monitor,
-                cropX, cropY, cropW, cropH);
-            ScreenshotService.clear();
-        }, Qt.size(sourceW, sourceH));
-
-        if (!started)
-            overlay.fail("Could not grab the captured frame.");
+        // Hand the temporary PNG over to the editor before clearing the
+        // picker request so syncRequest does not delete it.
+        overlay.capturePath = "";
+        overlay.busy = false;
+        overlay.resetSelection();
+        ScreenshotEditor.open(full, sourceW, sourceH, monitor,
+            cropX, cropY, cropW, cropH);
+        ScreenshotService.clear();
     }
 
     function syncRequest(): void {
         overlay.busy = false;
         overlay.chromeReveal = 0;
         overlay.resetSelection();
-        if (!overlay.active) {
-            overlay.removeFile(overlay.fullPath);
-            overlay.fullPath = "";
-            frozen.captureSource = null;
-            captureRetry.stop();
+        overlay.cancelCapture();
+        overlay.captureError = "";
+        if (!overlay.active)
             return;
-        }
-
-        frozen.captureSource = overlay.screen;
-        captureRetry.restart();
-        Qt.callLater(function () {
-            if (overlay.active)
-                frozen.captureFrame();
-        });
+        overlay.startCapture();
     }
 
     onActiveChanged: overlay.syncRequest()
     onRequestChanged: overlay.syncRequest()
 
-    ScreencopyView {
+    Process {
+        id: captureProc
+        property int serial: 0
+        running: false
+        command: []
+        stdout: StdioCollector {
+            waitForEnd: true
+        }
+        stderr: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: overlay.captureError = text.trim()
+        }
+        onExited: function (exitCode) {
+            if (captureProc.serial !== overlay.captureSerial)
+                return;
+            if (!overlay.active || !overlay.capturePending)
+                return;
+            overlay.capturePending = false;
+            if (exitCode !== 0) {
+                overlay.fail("Could not capture the screen.");
+                return;
+            }
+            overlay.capturePath = overlay.captureTarget;
+            overlay.captureTarget = "";
+        }
+    }
+
+    // Plain Image works under both the software and OpenGL renderers.
+    Image {
         id: frozen
 
         anchors.fill: parent
-        live: false
-        paintCursor: false
-        visible: overlay.active
+        source: overlay.capturePath.length > 0
+            ? "file://" + overlay.capturePath : ""
+        fillMode: Image.Stretch
+        smooth: true
+        cache: false
+        asynchronous: false
+        visible: overlay.active && overlay.capturePath.length > 0
 
-        onHasContentChanged: {
-            if (hasContent && overlay.active && !overlay.busy) {
-                selectionArea.forceActiveFocus();
-                overlay.startChromeReveal();
-            }
+        onStatusChanged: {
+            if (status === Image.Error && overlay.active
+                    && overlay.capturePath.length > 0 && !overlay.busy)
+                overlay.fail("Could not read the captured frame.");
+        }
+    }
+
+    onHasFrameChanged: {
+        if (overlay.hasFrame && overlay.active && !overlay.busy) {
+            selectionArea.forceActiveFocus();
+            overlay.startChromeReveal();
+        } else if (!overlay.hasFrame) {
+            overlay.chromeReveal = 0;
         }
     }
 
@@ -229,7 +276,7 @@ PanelWindow {
         anchors.fill: parent
         color: "#000000"
         opacity: 0.38 * overlay.chromeReveal
-        visible: overlay.active && frozen.hasContent && !overlay.busy
+        visible: overlay.active && overlay.hasFrame && !overlay.busy
     }
 
     Rectangle {
@@ -242,7 +289,7 @@ PanelWindow {
         border.width: 4 + overlay.lockPulse * 3
         border.color: Theme.accent
         opacity: overlay.selectionOpacity * (0.14 + overlay.lockPulse * 0.36)
-        visible: overlay.active && frozen.hasContent && !overlay.busy
+        visible: overlay.active && overlay.hasFrame && !overlay.busy
             && overlay.selW > 0 && overlay.selH > 0
     }
 
@@ -255,12 +302,12 @@ PanelWindow {
         border.width: 2 + overlay.lockPulse * 0.8
         border.color: Theme.accent
         opacity: overlay.selectionOpacity
-        visible: overlay.active && frozen.hasContent && !overlay.busy
+        visible: overlay.active && overlay.hasFrame && !overlay.busy
             && overlay.selW > 0 && overlay.selH > 0
     }
 
     Text {
-        visible: overlay.active && frozen.hasContent && !overlay.busy
+        visible: overlay.active && overlay.hasFrame && !overlay.busy
             && overlay.selW > 0 && overlay.selH > 0
         x: Math.max(8, Math.min(overlay.width - implicitWidth - 8, overlay.selX))
         y: overlay.selY > 28
@@ -315,7 +362,7 @@ PanelWindow {
         id: selectionArea
 
         anchors.fill: parent
-        enabled: overlay.active && frozen.hasContent && !overlay.busy
+        enabled: overlay.active && overlay.hasFrame && !overlay.busy
             && !overlay.locking
         hoverEnabled: true
         cursorShape: Qt.CrossCursor

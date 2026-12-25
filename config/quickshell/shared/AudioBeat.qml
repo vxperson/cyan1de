@@ -82,6 +82,30 @@ QtObject {
                 && root.settings.accessibility.performanceMode === true))
     readonly property bool motionOff: root.reducedMotion || root.performanceMode
 
+    // Settings > Effects > Beat effects. The main switch gates every beat
+    // reaction (progress bars, M3 shapes and edge ribbons); the second switch
+    // only gates the optional edge ribbons. Legacy spotifyEdgeWaves is honored
+    // as the edge-wave value when the new key is absent.
+    // Beat effects belong to the M3 Expressive design. Until settings load,
+    // assume Expressive so the initial capture decision is harmless.
+    readonly property bool expressiveStyle: {
+        const style = root.settings ? root.settings.uiStyle : "";
+        return style === undefined || style === ""
+            || style === "m3_expressive";
+    }
+    readonly property bool beatEffectsEnabled: {
+        const fx = root.settings.effects;
+        return !(fx && fx.beatEffects === false);
+    }
+    readonly property bool edgeWavesEnabled: {
+        const fx = root.settings.effects || ({});
+        if (fx.beatEdgeWaves !== undefined)
+            return fx.beatEdgeWaves !== false;
+        return fx.spotifyEdgeWaves !== false;
+    }
+    readonly property bool beatActive: root.isBeatSourcePlaying
+        && root.expressiveStyle && root.beatEffectsEnabled && !root.motionOff
+
     // --- MPRIS source detection ------------------------------------------
     readonly property var playerValues: {
         const model = Mpris.players;
@@ -154,8 +178,7 @@ QtObject {
     readonly property bool isBeatSourcePlaying: root.activeBeatSource !== ""
 
     readonly property bool captureWanted: root.owner
-        && root.isBeatSourcePlaying && !root.motionOff
-        && !root.cavaProcessFailed
+        && root.beatActive && !root.cavaProcessFailed
 
     // --- Real-time envelope ----------------------------------------------
     property real beatLevel: 0

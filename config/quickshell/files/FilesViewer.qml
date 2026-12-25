@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtMultimedia
 import Quickshell.Io
 import "shared"
 
@@ -31,10 +30,14 @@ Item {
     property bool maximized: false
     property bool scrubbing: false
     property real scrubValue: 0
-    readonly property real mediaPosition: mediaPlayer.position
+    readonly property var media: mediaEngine.item
+    readonly property real mediaDuration: root.media ? root.media.duration : 0
+    readonly property real mediaPosition: root.media ? root.media.position : 0
+    readonly property string mediaSourceUrl: (root.open && root.mediaKind && root.e)
+        ? Theme.url(root.e.path) : ""
     readonly property real progressValue: root.scrubbing ? root.scrubValue
-        : (mediaPlayer.duration > 0
-            ? Math.max(0, Math.min(1, mediaPlayer.position / mediaPlayer.duration)) : 0)
+        : (root.mediaDuration > 0
+            ? Math.max(0, Math.min(1, root.mediaPosition / root.mediaDuration)) : 0)
     signal maximizeRequested()
 
     readonly property string kind: root.e
@@ -50,8 +53,7 @@ Item {
     readonly property bool textKind: root.editableKind || root.codeKind
     readonly property string thumb: root.e && root.fa
         ? (root.fa.thumbs[root.e.path] || "") : ""
-    readonly property bool playing:
-        mediaPlayer.playbackState === MediaPlayer.PlayingState
+    readonly property bool playing: root.media ? root.media.playing : false
 
     function show(file, silent) {
         if (!file || file.dir)
@@ -91,8 +93,8 @@ Item {
             root.saveText(true);
         const holdText = root.editableKind && (root.dirty || root.saving);
         root.open = false;
-        mediaPlayer.stop();
-        mediaPlayer.source = "";
+        if (root.media)
+            root.media.stop();
         if (!holdText)
             textFile.path = "";
         root.pdfImage = "";
@@ -168,28 +170,30 @@ Item {
         if (!root.mediaKind)
             return;
         SoundFX.toggle(!root.playing);
-        if (root.playing)
-            mediaPlayer.pause();
-        else
-            mediaPlayer.play();
+        if (root.media) {
+            if (root.playing)
+                root.media.pause();
+            else
+                root.media.play();
+        }
     }
     function seekFraction(v) {
         if (!root.mediaKind || !root.open)
             return;
-        if (mediaPlayer.duration <= 0)
+        if (root.mediaDuration <= 0 || !root.media)
             return;
         const f = Math.max(0, Math.min(1, Number(v) || 0));
-        mediaPlayer.position = f * mediaPlayer.duration;
+        root.media.seekTo(f * root.mediaDuration);
     }
     function seekMedia(direction) {
         if (!root.mediaKind || !root.open)
             return;
-        if (mediaPlayer.duration <= 0)
+        if (root.mediaDuration <= 0 || !root.media)
             return;
-        const step = Math.max(1000, Math.min(10000, mediaPlayer.duration * 0.05));
-        const target = Math.max(0, Math.min(mediaPlayer.duration,
-            mediaPlayer.position + direction * step));
-        mediaPlayer.position = target;
+        const step = Math.max(1000, Math.min(10000, root.mediaDuration * 0.05));
+        const target = Math.max(0, Math.min(root.mediaDuration,
+            root.mediaPosition + direction * step));
+        root.media.seekTo(target);
         SoundFX.key();
     }
     function load() {
@@ -204,12 +208,6 @@ Item {
         root.textError = "";
         textView.text = "";
         textFile.path = "";
-        if (root.mediaKind) {
-            mediaPlayer.source = Theme.url(root.e.path);
-        } else {
-            mediaPlayer.stop();
-            mediaPlayer.source = "";
-        }
         if (root.editableKind) {
             if (Number(root.e.size) >= 524288)
                 root.textError = "This file is too large to edit here";
@@ -230,20 +228,6 @@ Item {
     onOpenChanged: if (open) root.load()
     onEChanged: if (open) root.load()
 
-    AudioOutput {
-        id: audioOut
-        volume: 0.8
-        muted: false
-    }
-    MediaPlayer {
-        id: mediaPlayer
-        audioOutput: audioOut
-        videoOutput: videoOut
-        onErrorOccurred: function(error, errorString) {
-            if (errorString && errorString.length > 0)
-                console.warn("cyan1de Files viewer:", errorString);
-        }
-    }
     FileView {
         id: textFile
         printErrors: false
@@ -389,13 +373,21 @@ Item {
                     role: "label"
                     color: Theme.inkVar
                 }
-                // Video output
-                VideoOutput {
-                    id: videoOut
-                    visible: root.videoKind && root.open
+                // Audio/video engine loads QtMultimedia only when a media
+                // file is opened, keeping the Files window lightweight.
+                Loader {
+                    id: mediaEngine
                     anchors.fill: parent
-                    anchors.margins: 6
-                    fillMode: VideoOutput.PreserveAspectFit
+                    active: root.open && root.mediaKind
+                    source: "FilesMediaEngine.qml"
+                    onLoaded: {
+                        item.sourceUrl = Qt.binding(function() {
+                            return root.mediaSourceUrl;
+                        });
+                        item.videoVisible = Qt.binding(function() {
+                            return root.videoKind;
+                        });
+                    }
                 }
 
                 // Basic text editor for .txt / .md files
@@ -578,7 +570,7 @@ Item {
                             wave: Theme.m3Expressive
                             reducedMotion: Theme.reducedMotion
                             performanceMode: Theme.performanceMode
-                            trackThickness: 3
+                            trackThickness: Theme.m3Expressive ? 3 : 6
                             amplitude: 2.2
                             wavelength: 14
                             activeColor: Theme.primary
@@ -596,14 +588,14 @@ Item {
                             color: Theme.primary
                             border.width: 2
                             border.color: Theme.surfaceHigh
-                            visible: mediaPlayer.duration > 0
+                            visible: root.mediaDuration > 0
                             scale: progressMouse.pressed ? 1.2 : 1
                             Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                         }
                         MouseArea {
                             id: progressMouse
                             anchors.fill: parent
-                            enabled: mediaPlayer.duration > 0
+                            enabled: root.mediaDuration > 0
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             preventStealing: true

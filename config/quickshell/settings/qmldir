@@ -26,3 +26,4 @@ WindowsPage 1.0 WindowsPage.qml
 EffectsPage 1.0 EffectsPage.qml
 LockscreenPage 1.0 LockscreenPage.qml
 ScreenCapturingPage 1.0 ScreenCapturingPage.qml
+FingerprintHand 1.0 FingerprintHand.qml

@@ -44,6 +44,8 @@ ColumnLayout {
     property bool hasDuration: root.player && root.player.lengthSupported
         && root.length > 0
     property real progress: 0
+    readonly property bool softwareRenderer:
+        (Quickshell.env("QT_QUICK_BACKEND") || "") === "software"
     property real wheelRemainder: 0
     property bool dragging: false
     property real dragProgress: 0
@@ -599,7 +601,8 @@ ColumnLayout {
                     cache: false
                     sourceSize.width: 84
                     sourceSize.height: 84
-                    visible: false
+                    visible: root.softwareRenderer && root.artSource.length > 0
+                        && coverImage.status === Image.Ready
                 }
 
                 Item {
@@ -620,7 +623,7 @@ ColumnLayout {
                 MultiEffect {
                     anchors.fill: parent
                     source: coverImage
-                    visible: root.artSource.length > 0
+                    visible: !root.softwareRenderer && root.artSource.length > 0
                         && coverImage.status === Image.Ready
                     autoPaddingEnabled: false
                     maskEnabled: true
@@ -678,7 +681,7 @@ ColumnLayout {
                 Item {
                     id: seekControl
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Theme.m3Expressive ? 14 : 3
+                    Layout.preferredHeight: Theme.m3Expressive ? 14 : 6
                     visible: root.player !== null
                     activeFocusOnTab: root.seekEnabled
                     property bool keyboardFocused: false
@@ -741,7 +744,7 @@ ColumnLayout {
                         valueDuration: Theme.motionSlow
                         valueEasing: Easing.OutCubic
                         valueOvershoot: 1.0
-                        trackThickness: Theme.m3Expressive ? 4 : 3
+                        trackThickness: Theme.m3Expressive ? 4 : 6
                         amplitude: 3
                         wavelength: 18
                         activeColor: Theme.m3Expressive

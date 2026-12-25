@@ -4,4 +4,4 @@ if qs ipc -c settings call settings toggle >/dev/null 2>&1; then
     exit 0
 fi
 
-env QSG_RENDER_LOOP=threaded qs -c settings -n -d >/dev/null 2>&1
+"$HOME/.config/quickshell/shared/qs-run.sh" -c settings -n -d >/dev/null 2>&1

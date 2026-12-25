@@ -52,19 +52,19 @@ RowLayout {
             x: slider.leftPadding
             y: slider.topPadding + slider.availableHeight / 2 - height / 2
             width: slider.availableWidth
-            height: Theme.m3Expressive ? 16 : 4
+            height: Theme.m3Expressive ? 16 : 7
 
             WavyProgress {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width
-                height: Theme.m3Expressive ? 14 : 4
+                height: Theme.m3Expressive ? 14 : 7
                 value: slider.visualPosition
                 active: root.enabled && (slider.pressed || slider.hovered)
                 wave: Theme.m3Expressive && root.enabled
                 reducedMotion: Theme.reducedMotion
                 performanceMode: Theme.performanceMode
                 settleDuration: Theme.motionBase
-                trackThickness: Theme.m3Expressive ? 4 : 4
+                trackThickness: Theme.m3Expressive ? 4 : 7
                 amplitude: 2.8
                 wavelength: 16
                 activeColor: root.enabled
