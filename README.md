@@ -29,7 +29,7 @@ The shipped defaults use JetBrainsMono Nerd Font, a dark surface palette, and a 
 - cyan1de Welcome desktop entry for the launcher, and a full-row tinted backplate with accent border across every cyan1de native app entry in the launcher to mark them
 - cyan1de Files: an all-in-one explorer with sidebar places/bookmarks/drives/trash, grid and list views, breadcrumbs, search, copy/cut/paste, trash, compress/extract, drag-and-drop, a right-side details pane, and a file viewer that opens over the bottom half of the central file area with a transport/zoom/open/close controller
 - cyan1de Calculator: a regular desktop calculator with keyboard support and a toggleable Scientific keypad (trig/inverse/log/roots/powers/constants/parentheses/factorial/percent, DEG/RAD); launch from the app launcher or `Super + C`
-- Lockscreen with a crash watchdog, optional fingerprint recognition, and Settings → Lockscreen fingerprint enrollment/removal via fprintd (clickable two-hand picker with password prompt and scan progress)
+- Lockscreen with a crash watchdog, optional fingerprint recognition, a **Fingerprint for sudo** toggle that writes a managed `pam_fprintd` block to `/etc/pam.d/sudo`, and Settings → Lockscreen fingerprint enrollment/removal via fprintd (clickable two-hand picker with an in-app password prompt and scan progress)
 - Graphical settings app that rewrites the managed Hyprland Lua files
 - Quickshell liquid glass for the bar, launcher, settings and store, with a solid fallback; Hyprland and Alacritty blur remain configurable
 - Material 3 Expressive style with tonal surfaces, a DarkShadow-inspired shape library, rolling expressive clocks, wavy progress bars and ring loaders, state-layer buttons and chips, morphing slider handles, spring motion, plus a system-wide Font Switcher with `.ttf`/`.otf` drag-and-drop
@@ -75,8 +75,8 @@ Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from 
 
 ```bash
 cd ~/Downloads
-sha256sum -c cyanctl-0.4.12-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./cyanctl-0.4.12-1-x86_64.pkg.tar.zst
+sha256sum -c cyanctl-0.4.13-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./cyanctl-0.4.13-1-x86_64.pkg.tar.zst
 cyanctl install
 ```
 
@@ -238,7 +238,7 @@ Press **Super + comma** to open the settings app. It includes pages for:
 - Input — keyboard, pointer, touchpad, and gestures
 - Keybindings — shortcuts and window actions
 - Monitors — arrangement, scale, rotation, and refresh rate
-- Lockscreen — lock screen media controller, fingerprint unlock toggle, fingerprint enrollment/removal, idle dimming and lock timing
+- Lockscreen — lock screen media controller, fingerprint unlock toggle, fingerprint for sudo toggle, fingerprint enrollment/removal, idle dimming and lock timing
 - Notifications — banners, history, calendar layout, and low-battery behavior
 - Autostart — commands launched with Hyprland
 - Programs — terminal, browser, file manager, and other defaults
