@@ -6,7 +6,7 @@ pkgdesc="Installer and manager for the cyan1de Hyprland + Quickshell desktop"
 arch=('x86_64')
 url="https://github.com/vxperson/cyan1de"
 license=('MIT')
-depends=('glibc' 'gcc-libs')
+depends=('glibc' 'libgcc')
 optdepends=(
     'sudo: run pacman and systemctl with elevated privileges'
     'systemd: enable required system and user services'

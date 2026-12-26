@@ -70,6 +70,15 @@ You can decline package installation with `--no-packages` (or answer `n` to the 
 
 `cyanctl` is the installer and manager for cyan1de. The Arch package installs one binary, `/usr/bin/cyanctl`, with the configuration embedded; installing or repairing the dotfiles does not need a git checkout.
 
+### Install from the AUR
+
+[`cyanctl`](https://aur.archlinux.org/packages/cyanctl) is on the AUR. With an AUR helper such as `paru` or `yay`:
+
+```bash
+paru -S cyanctl
+cyanctl install
+```
+
 ### Install from a release package
 
 Download the latest `cyanctl-*.pkg.tar.zst` package and its `.sha256` file from the [GitHub releases](https://github.com/vxperson/cyan1de/releases), then run:
