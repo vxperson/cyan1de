@@ -35,8 +35,6 @@ Item {
         font.pixelSize: root.pixelSize
         font.weight: root.bold ? Font.DemiBold : Font.Normal
         color: root.color
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
     }
 
     PixelIcon {

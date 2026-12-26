@@ -59,12 +59,14 @@ Rectangle {
     }
 
     Rectangle {
-        width: Theme.m3Expressive
+        // Target x from the final width: chasing the animating width restarts the spring.
+        readonly property real targetWidth: Theme.m3Expressive
             ? (root.checked ? 19 : 18) : 18
+        width: targetWidth
         height: width
         radius: width / 2
         y: (root.height - height) / 2
-        x: root.checked ? root.width - width - 2 : 2
+        x: root.checked ? root.width - targetWidth - 2 : 2
         color: root.checked
             ? (Theme.m3Expressive ? Theme.onPrimary : Theme.bg)
             : (Theme.m3Expressive ? Theme.onSurfaceVariant : Theme.subtext)

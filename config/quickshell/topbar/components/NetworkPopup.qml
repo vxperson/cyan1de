@@ -108,6 +108,8 @@ Item {
                 Layout.preferredHeight: 36
                 Layout.alignment: Qt.AlignVCenter
                 glyph: "󰤨"
+                glyphDx: 1
+                glyphDy: 1
                 kinds: Networking.wifiEnabled
                     ? ["cookie", "scallop", "star4", "blob"]
                     : ["blob", "clover", "cookie"]

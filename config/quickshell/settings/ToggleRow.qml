@@ -72,7 +72,7 @@ RowLayout {
         scale: toggleMouse.containsPress
             ? Theme.m3ePressScale
             : (Theme.m3Expressive && root.checked ? Theme.m3eActiveScale : 1)
-        radius: Theme.m3Expressive && toggleMouse.containsPress ? 12 : 999
+        radius: Theme.m3Expressive && toggleMouse.containsPress ? 12 : height / 2
 
         Behavior on radius {
             enabled: Theme.m3Expressive && !Theme.motionOff
@@ -103,10 +103,12 @@ RowLayout {
         }
 
         Rectangle {
-            x: root.checked ? parent.width - width - 3 : 3
+            x: root.checked ? parent.width - targetWidth - 3 : 3
             y: (parent.height - height) / 2
-            width: Theme.m3Expressive
+            // Target x from the final width: chasing the animating width restarts the spring.
+            readonly property real targetWidth: Theme.m3Expressive
                 ? (root.checked ? 20 : 16) : 18
+            width: targetWidth
             height: width
             radius: width / 2
             color: root.checked

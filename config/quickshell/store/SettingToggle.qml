@@ -85,7 +85,7 @@ Item {
                 ? Theme.m3ePressScale
                 : (Theme.m3Expressive && root.checked ? Theme.m3eActiveScale : 1))
             : 1
-        radius: Theme.m3Expressive && mouseArea.containsPress ? 13 : 999
+        radius: Theme.m3Expressive && mouseArea.containsPress ? 13 : height / 2
 
         Behavior on radius {
             enabled: Theme.m3Expressive && !Theme.motionOff
@@ -118,11 +118,13 @@ Item {
         Rectangle {
             id: knob
 
-            width: Theme.m3Expressive ? (root.checked ? 22 : 18) : 16
+            // Target x from the final width: chasing the animating width restarts the spring.
+            readonly property real targetWidth: Theme.m3Expressive ? (root.checked ? 22 : 18) : 16
+            width: targetWidth
             height: width
             radius: width / 2
             y: (parent.height - height) / 2
-            x: root.checked ? toggle.width - width - 4 : 4
+            x: root.checked ? toggle.width - targetWidth - 4 : 4
             color: root.checked
                 ? (Theme.m3Expressive ? Theme.onPrimary : Theme.accentInk)
                 : (Theme.m3Expressive ? Theme.onSurfaceVariant : Theme.subtext)

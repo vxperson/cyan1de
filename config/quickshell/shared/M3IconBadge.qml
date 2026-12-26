@@ -22,6 +22,9 @@ Item {
     property string iconFont: ""
     property bool pixelArt: false
     property real glyphScale: 1
+    // Per-glyph pixel correction for icons whose ink still sits off-centre.
+    property int glyphDx: 0
+    property int glyphDy: 0
 
     implicitWidth: 36
     implicitHeight: 36
@@ -42,6 +45,8 @@ Item {
 
     PixelGlyph {
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: usesPixel ? 0 : root.glyphDx
+        anchors.verticalCenterOffset: usesPixel ? 0 : root.glyphDy
         glyph: root.glyph
         fontFamily: root.iconFont.length > 0
             ? root.iconFont : root.fontFamily
