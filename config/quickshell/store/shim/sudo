@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stands in for sudo during AUR builds: makepkg, yay and paru call sudo themselves,
+# and there is no terminal here, so hand the command to the polkit prompt instead.
+while [ "${1#-}" != "$1" ]; do
+    case $1 in --) shift; break ;; -p|-u|-g) shift 2 ;; *) shift ;; esac
+done
+[ $# -eq 0 ] && exit 0   # "sudo -v" from a helper's keep-alive loop
+exec pkexec "$@"

@@ -1686,6 +1686,7 @@ AUTH_MODE = "polkit"
 PASSWORD = ""
 ASKPASS_FILE = ""
 _SUDO_NOPASS = None
+SHIM_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shim")
 
 
 def passwordless_sudo():
@@ -1752,6 +1753,14 @@ def cleanup_askpass():
             os.unlink(ASKPASS_FILE)
         except OSError:
             pass
+
+
+def aur_env(action_env):
+    """Environment for makepkg and AUR helpers, which run sudo on their own."""
+    if action_env or os.geteuid() == 0 or passwordless_sudo() or not shutil.which("pkexec"):
+        return action_env
+    os.chmod(os.path.join(SHIM_DIR, "sudo"), 0o755)
+    return {"PATH": os.path.abspath(SHIM_DIR) + os.pathsep + os.environ.get("PATH", os.defpath)}
 
 
 # Piped pacman prints no percentages, so its phase headings mark the progress.
@@ -1845,7 +1854,7 @@ def aur_helper_command(helper, package, action="install"):
     return base + [package]
 
 
-def install_makepkg(package):
+def install_makepkg(package, action_env):
     os.makedirs(AUR_CACHE, exist_ok=True)
     destination = os.path.join(AUR_CACHE, safe_key(package))
     shutil.rmtree(destination, ignore_errors=True)
@@ -1857,7 +1866,7 @@ def install_makepkg(package):
     if code == 0:
         code, _ = run_stream(
             ["makepkg", "-si", "--noconfirm"],
-            "Building and installing " + package + "…", cwd=destination)
+            "Building and installing " + package + "…", aur_env(action_env), cwd=destination)
     shutil.rmtree(destination, ignore_errors=True)
     emit({"type": "done", "ok": code == 0, "code": code})
     return code
@@ -1913,11 +1922,11 @@ def action_install(source, package):
                 emit({"type": "done", "ok": False, "code": 127})
                 return 127
             if mode == "makepkg":
-                return install_makepkg(package)
+                return install_makepkg(package, action_env)
             return stream(
                 aur_helper_command(mode, package),
                 "Installing " + package + " from the AUR via " + mode + "…",
-                action_env)
+                aur_env(action_env))
         if source == "flathub":
             if not shutil.which("flatpak"):
                 emit({"type": "log", "text": "Flatpak is not installed."})
@@ -1989,11 +1998,11 @@ def action_update(source, package):
                 emit({"type": "done", "ok": False, "code": 127})
                 return 127
             if mode == "makepkg":
-                return install_makepkg(package)
+                return install_makepkg(package, action_env)
             return stream(
                 aur_helper_command(mode, package, "update"),
                 "Updating " + package + " from the AUR via " + mode + "…",
-                action_env)
+                aur_env(action_env))
         if source == "flathub":
             if not shutil.which("flatpak"):
                 emit({"type": "done", "ok": False, "code": 127})
