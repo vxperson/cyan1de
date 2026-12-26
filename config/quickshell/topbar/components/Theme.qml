@@ -265,7 +265,8 @@ QtObject {
     readonly property color bg: m3Expressive ? m3.surfaceContainerLowest : legacyBg
     readonly property color surface: m3Expressive ? m3.surfaceContainer : legacySurface
     readonly property color surfaceAlt: m3Expressive ? m3.surfaceContainerHigh : legacySurfaceAlt
-    readonly property color border: m3Expressive ? m3.outlineVariant : legacyBorder
+    // M3 Expressive draws no hairlines in pop-ups and panels.
+    readonly property color border: m3Expressive ? "transparent" : legacyBorder
     readonly property color text: m3Expressive ? m3.onSurface : legacyText
     readonly property color subtext: m3Expressive ? m3.onSurfaceVariant : legacySubtext
     readonly property color dim: m3Expressive ? m3.outline : legacyDim
@@ -362,6 +363,8 @@ QtObject {
     readonly property int menuListSubtitleSize: m3Expressive ? 9 : 8
 
     function withAlpha(color, alpha) {
+        if (color.a === 0)
+            return color; // alpha on "transparent" would paint black
         return Qt.rgba(color.r, color.g, color.b,
             Math.max(0, Math.min(1, alpha)));
     }

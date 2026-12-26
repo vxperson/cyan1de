@@ -237,7 +237,7 @@ ColumnLayout {
                 trackColor: Theme.m3Expressive
                     ? Theme.surfaceContainerHighest : Theme.surfaceAlt
                 showEdge: Theme.m3Expressive
-                edgeColor: Theme.outlineVariant
+                edgeColor: Theme.border
                 showEndStop: Theme.m3Expressive
             }
         }

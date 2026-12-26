@@ -43,8 +43,8 @@ Rectangle {
     implicitHeight: body.implicitHeight + 24
     radius: Theme.m3Expressive ? Theme.rowRadius : Theme.panelRadius
     color: Theme.m3Expressive ? Theme.surfaceContainerHigh : Theme.surfaceAlt
-    border.width: 1
-    border.color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
+    border.width: Theme.m3Expressive ? 0 : 1
+    border.color: Theme.border
 
     opacity: Math.max(0, Math.min(1,
         panelReveal * (0.9 + 0.1 * updateSettle)))
@@ -488,7 +488,7 @@ Rectangle {
                 border.color: clearButton.activeFocus || clearButton.keyboardFocused
                     ? Theme.red
                     : (clearArea.containsMouse
-                        ? Theme.withAlpha(Theme.red, 0.45) : Theme.outlineVariant)
+                        ? Theme.withAlpha(Theme.red, 0.45) : Theme.border)
                 scale: root.motionOff ? 1 : ((clearArea.containsMouse ? 1.04 : 1)
                     - (clearArea.containsPress ? 0.12 : 0))
 
@@ -563,7 +563,7 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
+            color: Theme.border
         }
 
         Item {
@@ -642,7 +642,7 @@ Rectangle {
                     border.color: hovered
                         ? Theme.withAlpha(urgencyTone, 0.5)
                         : Theme.m3Expressive
-                            ? Theme.outlineVariant : Theme.border
+                            ? Theme.border : Theme.border
                     opacity: Math.max(0, Math.min(1,
                         enterOpacity * (1 - Math.min(1, exitProgress))))
                     scale: root.motionOff ? 1 : (

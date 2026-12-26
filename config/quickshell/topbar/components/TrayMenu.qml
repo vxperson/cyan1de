@@ -327,7 +327,7 @@ PopupWindow {
         anchors.fill: parent
         radius: Theme.panelRadius
         color: Theme.popupFill(Theme.surface)
-        border.width: Theme.glassEnabled ? 0 : 1
+        border.width: Theme.glassEnabled || Theme.m3Expressive ? 0 : 1
         border.color: Theme.border
 
         opacity: root.reveal

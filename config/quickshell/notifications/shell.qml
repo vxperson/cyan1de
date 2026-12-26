@@ -388,7 +388,7 @@ ShellRoot {
                 ? "transparent"
                 : (Theme.m3Expressive
                     ? Theme.surfaceContainerHigh : Theme.surface)
-            border.width: Theme.glassEnabled ? 0 : 1
+            border.width: Theme.glassEnabled || Theme.m3Expressive ? 0 : 1
             border.color: dismissArea.containsMouse
                 ? Theme.withAlpha(card.urgencyColor, 0.45)
                 : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)

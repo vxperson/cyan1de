@@ -232,7 +232,8 @@ QtObject {
     readonly property color tertiaryContainer: m3.tertiaryContainer
     readonly property color onTertiaryContainer: m3.onTertiaryContainer
     readonly property color outline: m3.outline
-    readonly property color outlineVariant: m3.outlineVariant
+    readonly property color outlineVariant: m3Expressive
+        ? "transparent" : m3.outlineVariant
     readonly property color onSurface: m3.onSurface
     readonly property color onSurfaceVariant: m3.onSurfaceVariant
     readonly property color error: m3.error
@@ -244,7 +245,8 @@ QtObject {
     readonly property color bg: m3Expressive ? m3.surfaceContainerLowest : legacyBg
     readonly property color surface: m3Expressive ? m3.surfaceContainer : legacySurface
     readonly property color surfaceAlt: m3Expressive ? m3.surfaceContainerHigh : legacySurfaceAlt
-    readonly property color border: m3Expressive ? m3.outlineVariant : legacyBorder
+    // M3 Expressive draws no hairlines in pop-ups and panels.
+    readonly property color border: m3Expressive ? "transparent" : legacyBorder
     readonly property color text: m3Expressive ? m3.onSurface : legacyText
     readonly property color subtext: m3Expressive ? m3.onSurfaceVariant : legacySubtext
     readonly property color dim: m3Expressive ? m3.outline : legacyDim
@@ -276,6 +278,8 @@ QtObject {
     readonly property int motionEnterOffset: motionOff ? 0 : 10
 
     function withAlpha(color, alpha) {
+        if (color.a === 0)
+            return color; // alpha on "transparent" would paint black
         return Qt.rgba(color.r, color.g, color.b,
             Math.max(0, Math.min(1, alpha)));
     }

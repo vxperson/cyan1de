@@ -388,10 +388,10 @@ Item {
                 ? "transparent"
                 : (Theme.m3Expressive
                     ? Theme.surfaceContainerHigh : Theme.surface)
-            border.width: Theme.glassEnabled ? 0 : 1
+            border.width: Theme.glassEnabled || Theme.m3Expressive ? 0 : 1
             border.color: dismissArea.containsMouse
                 ? Theme.withAlpha(card.urgencyColor, 0.45)
-                : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
+                : (Theme.border)
 
             Rectangle {
                 anchors.fill: parent
@@ -652,7 +652,7 @@ Item {
                                     : Theme.active
                                 border.width: 1
                                 border.color: Theme.m3Expressive
-                                    ? Theme.outlineVariant : Theme.border
+                                    ? Theme.border : Theme.border
                                 scale: actionMouse.containsPress ? 0.95 : 1
 
                                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }

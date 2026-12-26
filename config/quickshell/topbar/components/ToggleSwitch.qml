@@ -25,7 +25,7 @@ Rectangle {
         ? Theme.accentSoft
         : (root.checked
             ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
-            : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border))
+            : (Theme.border))
     scale: (toggleArea.containsPress
             ? (Theme.m3Expressive ? Theme.m3ePressScale : 0.95)
             : (Theme.m3Expressive && root.checked ? Theme.m3eActiveScale : 1))

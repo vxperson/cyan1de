@@ -109,8 +109,8 @@ Rectangle {
     z: 2
     radius: Theme.m3Expressive ? Theme.rowRadius : Theme.controlRadius
     color: Theme.m3Expressive ? Theme.surfaceContainerHigh : Theme.surfaceAlt
-    border.width: 1
-    border.color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
+    border.width: Theme.m3Expressive ? 0 : 1
+    border.color: Theme.border
     clip: true
     opacity: root.opened ? 1 : 0
     scale: Theme.motionOff ? 1
@@ -380,7 +380,7 @@ Rectangle {
                     border.width: eventRow.activeFocus || eventRow.keyboardFocused ? 2 : 1
                     border.color: eventRow.activeFocus || eventRow.keyboardFocused
                         ? Theme.accent
-                        : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
+                        : (Theme.border)
                     clip: true
 
                     function keyboardActivate() {

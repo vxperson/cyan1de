@@ -481,7 +481,7 @@ Item {
 
             radius: Theme.panelRadius
             color: Theme.panelFill(Theme.surface, "osd")
-            border.width: Theme.glassEnabled ? 0 : 1
+            border.width: Theme.glassEnabled || Theme.m3Expressive ? 0 : 1
             border.color: Theme.border
 
             Rectangle {
@@ -581,7 +581,7 @@ Item {
                     trackColor: Theme.m3Expressive
                         ? Theme.surfaceContainerHighest : Theme.surfaceAlt
                     showEdge: Theme.m3Expressive
-                    edgeColor: Theme.outlineVariant
+                    edgeColor: Theme.border
                 }
             }
         }

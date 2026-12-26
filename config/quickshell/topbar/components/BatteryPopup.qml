@@ -302,7 +302,7 @@ Item {
                         border.width: activeFocus || keyboardFocused ? 2 : 1
                         border.color: activeFocus || keyboardFocused
                             ? Theme.accentSoft
-                            : (selected ? Theme.accent : Theme.border)
+                            : (selected && !Theme.m3Expressive ? Theme.accent : Theme.border)
                         activeFocusOnTab: true
 
                         Text {

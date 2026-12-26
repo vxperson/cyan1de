@@ -157,8 +157,8 @@ Rectangle {
 
     radius: root.attached ? 0 : Theme.panelRadius
     color: root.attached ? "transparent" : Theme.popupFill(Theme.surface)
-    border.width: (root.attached || Theme.glassEnabled) ? 0 : 1
-    border.color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
+    border.width: (root.attached || Theme.glassEnabled || Theme.m3Expressive) ? 0 : 1
+    border.color: Theme.border
 
     opacity: root.drawnReveal
     scale: root.enterScale + (1 - root.enterScale) * root.drawnReveal

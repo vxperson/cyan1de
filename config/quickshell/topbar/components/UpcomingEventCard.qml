@@ -61,7 +61,7 @@ Rectangle {
     border.color: pillMouse.containsMouse || root.activeFocus
         || root.keyboardFocused || root.dropdownOpen
         ? Theme.outline
-        : Theme.withAlpha(root.hasEvent ? Theme.outlineVariant : Theme.border,
+        : Theme.withAlpha(root.hasEvent ? Theme.border : Theme.border,
             root.hasEvent ? 1.0 : 0.72)
     opacity: root.hasEvent ? 1.0 : (pillMouse.containsMouse ? 0.96 : 0.78)
     scale: pillMouse.containsPress
@@ -136,7 +136,7 @@ Rectangle {
                 ? Theme.primaryContainer : Theme.active
             border.width: 1
             border.color: Theme.m3Expressive
-                ? Theme.outlineVariant : Theme.accent
+                ? Theme.border : Theme.accent
 
             Text {
                 anchors.centerIn: parent
@@ -226,7 +226,7 @@ Rectangle {
                 color: toggleMouse.containsMouse || root.dropdownOpen
                     ? Theme.hover : "transparent"
                 border.width: root.dropdownOpen ? 1 : 0
-                border.color: Theme.outlineVariant
+                border.color: Theme.border
 
                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
             }

@@ -45,8 +45,8 @@ Rectangle {
     implicitHeight: body.implicitHeight + 24
     radius: Theme.m3Expressive ? Theme.rowRadius : Theme.panelRadius
     color: Theme.m3Expressive ? Theme.surfaceContainerHigh : Theme.surfaceAlt
-    border.width: 1
-    border.color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
+    border.width: Theme.m3Expressive ? 0 : 1
+    border.color: Theme.border
 
     function setText(field, value) {
         if (!field)
@@ -570,7 +570,7 @@ Rectangle {
                         border.width: activeFocus || keyboardFocused ? 2 : 1
                         border.color: activeFocus || keyboardFocused
                             ? Theme.accent
-                            : (selected ? Theme.accent : Theme.border)
+                            : (selected && !Theme.m3Expressive ? Theme.accent : Theme.border)
                         scale: optionMouse.containsPress
                             ? Theme.m3ePressScale
                             : (selected ? (Theme.m3Expressive ? 1.08 : 1.0) : 1.0)

@@ -272,7 +272,7 @@ Rectangle {
         border.color: root.activeFocus || root.keyboardFocused
             ? Theme.accentSoft
             : (root.holding ? root.holdTint
-                : (root.danger ? "#4a2a2e" : Theme.border))
+                : (root.danger ? (Theme.m3Expressive ? Theme.border : "#4a2a2e") : Theme.border))
 
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
     }

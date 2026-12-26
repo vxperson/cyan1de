@@ -75,8 +75,8 @@ Rectangle {
     implicitHeight: 278
     radius: Theme.m3Expressive ? Theme.rowRadius : Theme.panelRadius
     color: Theme.m3Expressive ? Theme.surfaceContainerHigh : Theme.surfaceAlt
-    border.width: 1
-    border.color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
+    border.width: Theme.m3Expressive ? 0 : 1
+    border.color: Theme.border
 
     function setField(field, value) {
         if (!field)
@@ -434,7 +434,7 @@ Rectangle {
                         ? Theme.accent
                         : (selected
                             ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
-                            : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border))
+                            : (Theme.border))
                     scale: dayMouse.containsPress
                         ? Theme.m3ePressScale
                         : (selected ? (Theme.m3Expressive ? 1.08 : 1.0)
@@ -1413,7 +1413,7 @@ Rectangle {
                                 || slotCard.keyboardFocused ? 2 : 1
                             border.color: slotCard.activeFocus || slotCard.keyboardFocused
                                 ? Theme.accent
-                                : (Theme.m3Expressive ? Theme.outlineVariant : Theme.border)
+                                : (Theme.border)
                             clip: true
 
                             function keyboardActivate() {
@@ -1682,7 +1682,7 @@ Rectangle {
                             color: Theme.m3Expressive
                                 ? Theme.surfaceContainer : Theme.surface
                             border.width: 1
-                            border.color: Theme.outlineVariant
+                            border.color: Theme.border
 
                             RowLayout {
                                 anchors.fill: parent

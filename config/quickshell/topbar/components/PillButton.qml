@@ -39,7 +39,7 @@ Rectangle {
         ? Theme.accentSoft
         : (root.selected
             ? (Theme.m3Expressive ? Theme.primary : Theme.accent)
-            : (danger ? "#4a2a2e" : Theme.border))
+            : (danger ? (Theme.m3Expressive ? Theme.border : "#4a2a2e") : Theme.border))
     scale: root.press > 0.5
         ? Theme.m3ePressScale
         : (mouse.containsMouse && Theme.m3Expressive ? Theme.m3eHoverScale : 1)
