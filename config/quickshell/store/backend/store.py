@@ -1702,7 +1702,7 @@ def passwordless_sudo():
 
 def polkit_agent_running():
     result = run(["pgrep", "-f",
-                  "hyprpolkitagent|polkit-gnome-authentication-agent|polkit-kde-authentication-agent"],
+                  "hyprpolkitagent|qs -c polkit|polkit-gnome-authentication-agent|polkit-kde-authentication-agent"],
                  timeout=5)
     return bool(result and result.returncode == 0 and result.stdout.strip())
 

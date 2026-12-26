@@ -40,7 +40,7 @@ non_lockshell_pids() {
                     break
                 }
             }
-            if (name != "" && name != "lockscreen")
+            if (name != "" && name != "lockscreen" && name != "polkit")
                 print $1
         }
     '
@@ -49,7 +49,7 @@ non_lockshell_pids() {
 start_config() {
     local name="$1"
     case "$name" in
-        ""|lockscreen) return 0 ;;
+        ""|lockscreen|polkit) return 0 ;;
     esac
     "$HOME/.config/quickshell/shared/qs-run.sh" -c "$name" -d >/dev/null 2>&1
 }
@@ -60,7 +60,7 @@ disable() {
 
     while IFS= read -r name; do
         case "$name" in
-            ""|lockscreen) continue ;;
+            ""|lockscreen|polkit) continue ;;
         esac
         printf '%s\n' "$name" >> "$ACTIVE_FILE"
     done <<< "$(running_configs)"

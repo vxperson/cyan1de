@@ -245,8 +245,10 @@ enum LegacyAutostart {
 }
 
 fn classify_legacy_qs_command(command: &str) -> Option<LegacyAutostart> {
-    // The agent is not on PATH, so this shipped line never started it.
-    if command == "command -v hyprpolkitagent >/dev/null 2>&1 && hyprpolkitagent" {
+    // Both shipped before cyan1de had its own prompt.
+    if command == "command -v hyprpolkitagent >/dev/null 2>&1 && hyprpolkitagent"
+        || command == "systemctl --user start hyprpolkitagent"
+    {
         return Some(LegacyAutostart::Polkit);
     }
     let mut tokens = command.split_whitespace();
@@ -330,7 +332,7 @@ pub(crate) fn migrate_legacy_autostart(home: &Path) -> Result<bool> {
                     continue;
                 }
                 LegacyAutostart::Polkit => {
-                    lines.push(replace_exec_cmd(line, "systemctl --user start hyprpolkitagent"));
+                    lines.push(replace_exec_cmd(line, "~/.config/quickshell/polkit/start.sh"));
                     continue;
                 }
             };
@@ -489,7 +491,7 @@ mod tests {
         assert!(migrate_legacy_autostart(&home).unwrap());
         assert_eq!(
             fs::read_to_string(&path).unwrap(),
-            "    hl.exec_cmd(\"systemctl --user start hyprpolkitagent\")\n"
+            "    hl.exec_cmd(\"~/.config/quickshell/polkit/start.sh\")\n"
         );
         fs::remove_dir_all(&home).unwrap();
     }
