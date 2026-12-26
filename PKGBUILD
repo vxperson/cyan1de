@@ -1,6 +1,6 @@
 # Maintainer: vxperson <https://github.com/vxperson>
 pkgname=cyanctl
-pkgver=0.4.26
+pkgver=0.4.27
 pkgrel=1
 pkgdesc="Installer and manager for the cyan1de Hyprland + Quickshell desktop"
 arch=('x86_64')
