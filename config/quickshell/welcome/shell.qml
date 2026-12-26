@@ -320,7 +320,7 @@ ShellRoot {
             anchors.centerIn: parent
             radius: Theme.panelRadius
             color: Theme.panelFill(Theme.surface, "welcome")
-            border.width: Theme.glassEnabled ? 0 : 1
+            border.width: Theme.glassEnabled || Theme.m3Expressive ? 0 : 1
             border.color: Theme.border
             clip: true
 
@@ -642,7 +642,9 @@ ShellRoot {
                                 Layout.preferredWidth: 34
                                 Layout.preferredHeight: 18
                                 radius: 9
-                                color: root.disabledWelcome ? Theme.accent : Theme.border
+                                color: root.disabledWelcome ? Theme.accent
+                                    : (Theme.m3Expressive
+                                        ? Theme.surfaceContainerHighest : Theme.border)
 
                                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 

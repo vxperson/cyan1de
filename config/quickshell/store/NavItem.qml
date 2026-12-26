@@ -8,7 +8,6 @@ Item {
     property string label: ""
     property bool active: false
     property int badge: 0
-    property int shapeOffset: 0
     signal clicked()
 
     implicitHeight: Theme.m3Expressive ? 46 : 44
@@ -98,41 +97,18 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: Theme.m3Expressive ? 8 : 11
 
-        M3IconBadge {
-            visible: Theme.m3Expressive
-            width: 28
-            height: 28
-            anchors.verticalCenter: parent.verticalCenter
-            glyph: root.icon
-            shapeOffset: root.shapeOffset
-            kinds: root.active
-                ? ["cookie", "flower", "clover", "daisy", "blob"]
-                : ["cookie", "clover", "scallop", "blob"]
-            cycleInterval: root.active ? 3600 : 6400
-            animate: root.active && !Theme.motionOff
-            spinDuration: root.active ? 24000 : 72000
-            color: root.active
-                ? Theme.primaryContainer : Theme.surfaceContainerHigh
-            line: root.active
-                ? Theme.withAlpha(Theme.primary, 0.35) : Theme.outlineVariant
-            lineWidth: 1
-            iconColor: root.active
-                ? Theme.onPrimaryContainer : Theme.subtext
-            iconSize: 14
-            fontFamily: Theme.font
-            iconFont: Theme.iconFont
-            pixelArt: Theme.pixelIcons
-        }
-
         PixelGlyph {
-            visible: !Theme.m3Expressive
+            anchors.verticalCenter: Theme.m3Expressive
+                ? parent.verticalCenter : undefined
             glyph: root.icon
-            width: 20
+            width: Theme.m3Expressive ? 28 : 20
             fontFamily: Theme.iconFont
-            pixelSize: 16
+            pixelSize: Theme.m3Expressive ? 18 : 16
             pixelIconSize: 22
             pixelArt: Theme.pixelIcons
-            color: root.active ? Theme.accent : Theme.dim
+            color: Theme.m3Expressive
+                ? (root.active ? Theme.onSecondaryContainer : Theme.subtext)
+                : root.active ? Theme.accent : Theme.dim
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }
 

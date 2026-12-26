@@ -17,7 +17,7 @@ Item {
         implicitHeight: root.compact ? 18 : 21
         radius: height / 2
         color: Theme.sourceSoft(root.source, 0.14)
-        border.width: 1
+        border.width: Theme.m3Expressive ? 0 : 1
         border.color: Theme.sourceSoft(root.source, 0.36)
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }

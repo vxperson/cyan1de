@@ -1539,6 +1539,7 @@ ShellRoot {
                             accentColor: Theme.accent
                             placeholderColor: Theme.dim
                             placeholderText: "Search emoji or clipboard history…"
+                            showRing: !Theme.m3Expressive
                             cornerRadius: Theme.controlRadius
                             m3Expressive: Theme.m3Expressive
                             reducedMotion: Theme.reducedMotion

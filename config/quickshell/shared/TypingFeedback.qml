@@ -19,6 +19,8 @@ Item {
     property bool m3Expressive: false
     property bool reducedMotion: false
     property bool performanceMode: false
+    // Off for flat fields that show focus through their fill.
+    property bool showRing: true
     // Host shells can set this false while their surface is hidden so the
     // caret blink and glyph animations stop completely while unmapped.
     property bool active: true
@@ -719,7 +721,7 @@ Item {
         border.width: 1 + root.focusProgress * (root.m3Expressive ? 0.8 : 0.4)
         border.color: root.accentColor
         opacity: root.focusProgress * (root.m3Expressive ? 0.55 : 0.38)
-        visible: opacity > 0.01
+        visible: root.showRing && opacity > 0.01
         z: 0
     }
 

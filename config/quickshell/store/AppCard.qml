@@ -55,6 +55,7 @@ Item {
     onIndexChanged: restartEntrance()
 
     Rectangle {
+        visible: !Theme.m3Expressive
         anchors.fill: parent
         anchors.margins: -1
         anchors.topMargin: 5 + (root.hovered || root.selected ? 4 : 0)
@@ -67,13 +68,16 @@ Item {
         id: surface
 
         anchors.fill: parent
-        radius: Theme.m3Expressive
-            ? Theme.cardRadius + (root.selected ? 5 : 0) : Theme.cardRadius
-        color: root.selected
+        radius: Theme.cardRadius
+        color: Theme.m3Expressive
+            ? (root.selected ? Theme.secondaryContainer
+                : (root.hovered ? Theme.surfaceContainerHighest
+                    : Theme.surfaceContainerHigh))
+            : root.selected
             ? Theme.mixColor(Theme.innerFillStrong, root.repoColor, 0.12)
             : (root.hovered ? Theme.mixColor(Theme.innerFillStrong, root.repoColor, 0.06)
                 : Theme.innerFill)
-        border.width: 1
+        border.width: Theme.m3Expressive ? 0 : 1
         border.color: root.selected
             ? Theme.withAlpha(root.repoColor, 0.78)
             : (root.hovered ? Theme.withAlpha(root.repoColor, 0.42) : Theme.border)
@@ -114,7 +118,8 @@ Item {
             anchors.fill: parent
             radius: parent.radius
             color: "transparent"
-            border.width: root.selected || root.hovered ? 5 : 0
+            border.width: !Theme.m3Expressive
+                && (root.selected || root.hovered) ? 5 : 0
             border.color: Theme.withAlpha(root.repoColor, 0.07)
             opacity: root.selected || root.hovered ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }

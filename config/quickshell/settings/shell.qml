@@ -4829,7 +4829,7 @@ ShellRoot {
             anchors.centerIn: parent
             radius: Theme.m3Expressive ? Theme.dialogRadius : Theme.panelRadius
             color: root.glassEnabled ? "transparent" : Theme.surface
-            border.width: root.glassEnabled ? 0 : 1
+            border.width: root.glassEnabled || Theme.m3Expressive ? 0 : 1
             border.color: Theme.border
 
             Loader {
@@ -5107,9 +5107,9 @@ ShellRoot {
                         Layout.minimumWidth: 200
                         Layout.maximumWidth: 300
                         implicitHeight: 32
-                        radius: Theme.controlRadius
-                        color: Theme.bg
-                        border.width: 1
+                        radius: Theme.m3Expressive ? height / 2 : Theme.controlRadius
+                        color: Theme.m3Expressive ? Theme.surfaceContainerHigh : Theme.bg
+                        border.width: Theme.m3Expressive ? 0 : 1
                         border.color: searchInput.activeFocus ? Theme.accent : Theme.border
 
                         Behavior on border.color {
@@ -5251,6 +5251,7 @@ ShellRoot {
                             accentColor: Theme.accent
                             placeholderColor: Theme.dim
                             placeholderText: "Search settings  (Ctrl+F)"
+                            showRing: !Theme.m3Expressive
                             cornerRadius: searchField.radius
                             m3Expressive: Theme.m3Expressive
                             reducedMotion: Theme.reducedMotion

@@ -47,7 +47,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.radius
-        border.width: 1
+        border.width: Theme.m3Expressive ? 0 : 1
         border.color: Theme.withAlpha(root.repoColor, root.hasImage ? 0.28 : 0.42)
         gradient: Gradient {
             orientation: Gradient.Vertical

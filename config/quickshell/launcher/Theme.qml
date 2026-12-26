@@ -231,7 +231,9 @@ QtObject {
     readonly property color tertiaryContainer: m3.tertiaryContainer
     readonly property color onTertiaryContainer: m3.onTertiaryContainer
     readonly property color outline: m3.outline
-    readonly property color outlineVariant: m3.outlineVariant
+    // M3 Expressive matches Files and Processes: tonal surfaces, no hairlines.
+    readonly property color outlineVariant: m3Expressive
+        ? "transparent" : m3.outlineVariant
     readonly property color onSurface: m3.onSurface
     readonly property color onSurfaceVariant: m3.onSurfaceVariant
     readonly property color error: m3.error
@@ -243,7 +245,7 @@ QtObject {
     readonly property color bg: m3Expressive ? m3.surfaceContainerLowest : legacyBg
     readonly property color surface: m3Expressive ? m3.surfaceContainer : legacySurface
     readonly property color surfaceAlt: m3Expressive ? m3.surfaceContainerHigh : legacySurfaceAlt
-    readonly property color border: m3Expressive ? m3.outlineVariant : legacyBorder
+    readonly property color border: m3Expressive ? "transparent" : legacyBorder
     readonly property color text: m3Expressive ? m3.onSurface : legacyText
     readonly property color subtext: m3Expressive ? m3.onSurfaceVariant : legacySubtext
     readonly property color dim: m3Expressive ? m3.outline : legacyDim

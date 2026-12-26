@@ -972,7 +972,7 @@ Item {
             radius: Theme.panelRadius
             color: Theme.panelFill(Theme.surface, "launcher")
             border.width: Theme.glassEnabled ? 0 : 1
-            border.color: Theme.border
+            border.color: Theme.m3Expressive ? "transparent" : Theme.border
             clip: true
 
             // Flat pane while the shader compiles or the capture is missing.
@@ -1096,7 +1096,7 @@ Item {
                         ? (field.activeFocus ? Theme.surfaceContainerHighest
                             : Theme.surfaceContainerHigh)
                         : "transparent"
-                    border.width: Theme.m3Expressive ? 1 : 0
+                    border.width: 0
                     border.color: Theme.m3Expressive
                         ? (field.activeFocus ? Theme.primary
                             : Theme.outlineVariant)
@@ -1204,6 +1204,7 @@ Item {
                             reducedMotion: Theme.reducedMotion
                             performanceMode: Theme.performanceMode
                             active: root.shown
+                            showRing: !Theme.m3Expressive
                         }
 
                         onTextChanged: {
@@ -1295,7 +1296,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
-                    color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
+                    color: Theme.m3Expressive ? "transparent" : Theme.border
                 }
 
                 Item {
@@ -1756,7 +1757,7 @@ Item {
                                 radius: 7
                                 color: Theme.surfaceContainerHigh
                                 border.width: 1
-                                border.color: Theme.outlineVariant
+                                border.color: Theme.m3Expressive ? "transparent" : Theme.outlineVariant
                             }
 
                             Text {
@@ -1796,7 +1797,7 @@ Item {
                                 radius: 7
                                 color: Theme.surfaceContainerHigh
                                 border.width: 1
-                                border.color: Theme.outlineVariant
+                                border.color: Theme.m3Expressive ? "transparent" : Theme.outlineVariant
                             }
 
                             Text {
@@ -1836,7 +1837,7 @@ Item {
                                 radius: 7
                                 color: Theme.surfaceContainerHigh
                                 border.width: 1
-                                border.color: Theme.outlineVariant
+                                border.color: Theme.m3Expressive ? "transparent" : Theme.outlineVariant
                             }
 
                             Text {

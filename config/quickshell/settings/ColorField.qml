@@ -119,7 +119,7 @@ RowLayout {
             ? root.value : Theme.withAlpha(Theme.outline, 0.45)
         border.width: 1
         border.color: root.enabled
-            ? "#40ffffff" : Theme.withAlpha(Theme.outlineVariant, 0.45)
+            ? "#40ffffff" : Theme.withAlpha(Theme.outline, 0.45)
         opacity: root.enabled ? 1 : 0.65
 
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }

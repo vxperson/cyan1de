@@ -252,7 +252,7 @@ Rectangle {
             if (isFn) return active ? Theme.primaryContainer : Theme.surfaceC;
             return Theme.m3Expressive ? Theme.surfaceHigh : Theme.surfaceAlt;
         }
-        border.width: isFn || isClear || (!root.m3 && !isEq && !isOp) ? 1 : 0
+        border.width: !root.m3 && (isFn || isClear || (!isEq && !isOp)) ? 1 : 0
         border.color: isFn && active ? Theme.primary : Theme.outlineVariant
         readonly property color ink: {
             if (isEq) return Theme.accentInk;
@@ -359,7 +359,7 @@ Rectangle {
                     height: 30
                     radius: Theme.sq ? 0 : 15
                     color: Theme.surfaceC
-                    border.width: 1
+                    border.width: root.m3 ? 0 : 1
                     border.color: Theme.outlineVariant
                     Rectangle {
                         x: root.scientific ? modeSwitch.width / 2 + 1 : 2
@@ -421,7 +421,7 @@ Rectangle {
                     height: 30
                     radius: Theme.sq ? 0 : (root.m3 ? 10 : 15)
                     color: closeMa.containsMouse ? Theme.errorContainer : "transparent"
-                    border.width: 1
+                    border.width: root.m3 ? 0 : 1
                     border.color: closeMa.containsMouse ? "transparent" : Theme.outlineVariant
                     Behavior on color { ColorAnimation { duration: Theme.d(130) } }
                     PixelGlyph {
@@ -451,7 +451,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 118
             radius: Theme.cardRadius
-            border.width: 1
+            border.width: root.m3 ? 0 : 1
             border.color: Theme.border
             clip: true
             gradient: Gradient {
@@ -546,7 +546,7 @@ Rectangle {
             Layout.preferredHeight: root.scientific ? 166 : 0
             radius: Theme.rL
             color: Theme.surfaceLow
-            border.width: 1
+            border.width: root.m3 ? 0 : 1
             border.color: Theme.border
 
             GridLayout {

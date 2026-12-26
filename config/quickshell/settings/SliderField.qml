@@ -73,7 +73,7 @@ RowLayout {
                 trackColor: root.enabled
                     ? (Theme.m3Expressive
                         ? Theme.surfaceContainerHighest : Theme.surfaceAlt)
-                    : Theme.withAlpha(Theme.outlineVariant, 0.28)
+                    : Theme.withAlpha(Theme.outline, 0.28)
                 showEdge: Theme.m3Expressive && root.enabled
                 edgeColor: Theme.outlineVariant
                 showEndStop: Theme.m3Expressive && root.enabled

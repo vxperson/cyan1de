@@ -1368,43 +1368,16 @@ ShellRoot {
                             : (root.query.length > 0 || field.activeFocus
                                 ? Theme.withAlpha(Theme.surfaceAlt, 0.9)
                                 : Theme.withAlpha(Theme.bg, 0.4))
-                        border.width: 1
-                        border.color: Theme.m3Expressive
-                            ? (field.activeFocus
-                                ? Theme.primary : Theme.outlineVariant)
-                            : (field.activeFocus
+                        border.width: Theme.m3Expressive ? 0 : 1
+                        border.color: (field.activeFocus
                                 ? Theme.withAlpha(Theme.accent, 0.62)
                                 : Theme.border)
 
                         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
-                        M3IconBadge {
-                            visible: Theme.m3Expressive
-                            width: 28
-                            height: 28
-                            anchors.left: parent.left
-                            anchors.leftMargin: 7
-                            anchors.verticalCenter: parent.verticalCenter
-                            glyph: "󰍉"
-                            kinds: ["cookie", "scallop", "clover", "blob"]
-                            cycleInterval: 4400
-                            animate: Theme.m3Expressive && root.shown
-                                && !Theme.motionOff
-                            spinDuration: 36000
-                            color: Theme.withAlpha(Theme.primary, 0.20)
-                            line: Theme.withAlpha(Theme.primary, 0.42)
-                            lineWidth: 1
-                            iconColor: Theme.primary
-                            iconSize: 13
-                            fontFamily: Theme.font
-                            iconFont: Theme.iconFont
-                            pixelArt: Theme.pixelIcons
-                        }
-
                         PixelGlyph {
-                            visible: !Theme.m3Expressive
-                            x: 14
+                            x: Theme.m3Expressive ? 16 : 14
                             anchors.verticalCenter: parent.verticalCenter
                             glyph: "󰍉"
                             fontFamily: Theme.iconFont
@@ -1616,6 +1589,7 @@ ShellRoot {
                             m3Expressive: Theme.m3Expressive
                             reducedMotion: Theme.reducedMotion
                             performanceMode: Theme.performanceMode
+                            showRing: !Theme.m3Expressive
                         }
 
                         Rectangle {
@@ -1832,7 +1806,6 @@ ShellRoot {
                             x: 10
                             icon: "󰀻"
                             label: "Browse"
-                            shapeOffset: 0
                             active: root.view === "browse"
                             onClicked: root.selectView("browse")
                         }
@@ -1842,7 +1815,6 @@ ShellRoot {
                             x: 10
                             icon: "󰏗"
                             label: "Installed"
-                            shapeOffset: 1
                             active: root.view === "installed"
                             badge: root.installedApps.length
                             onClicked: root.selectView("installed")
@@ -1853,7 +1825,6 @@ ShellRoot {
                             x: 10
                             icon: "󰚰"
                             label: "Updates"
-                            shapeOffset: 2
                             active: root.view === "updates"
                             badge: root.updateCount
                             onClicked: root.selectView("updates")
@@ -1864,7 +1835,6 @@ ShellRoot {
                             x: 10
                             icon: "󰒓"
                             label: "Settings"
-                            shapeOffset: 3
                             active: root.view === "settings"
                             onClicked: root.selectView("settings")
                         }
