@@ -654,14 +654,8 @@ def repo_statuses(counts=True):
     active, disabled = pacman_conf_repos()
     counts_by_repo = {}
     if counts:
-        def count(repo):
-            result = run(["pacman", "-Sl", repo], timeout=20)
-            if not result or result.returncode != 0:
-                return 0
-            return sum(1 for line in result.stdout.splitlines() if line.strip())
-
-        with ThreadPoolExecutor(max_workers=3) as pool:
-            counts_by_repo = dict(zip(OFFICIAL_REPOS, pool.map(count, OFFICIAL_REPOS)))
+        for family in sync_repo_map().values():
+            counts_by_repo[family] = counts_by_repo.get(family, 0) + 1
 
     repos = []
     for repo in OFFICIAL_REPOS:
@@ -695,23 +689,31 @@ def repo_statuses(counts=True):
 
 
 def sync_repo_map():
+    """Map every syncable package name to core, extra or multilib.
+
+    Derivatives such as CachyOS list their own repositories above Arch's, and
+    pacman installs from those, so they have to count as official too.
+    """
     global _REPO_MAP
     if _REPO_MAP is not None:
         return _REPO_MAP
-    repo_by_package = {}
-    active, _ = pacman_conf_repos()
-    for repo in OFFICIAL_REPOS:
-        if repo not in active:
-            continue
-        result = run(["pacman", "-Sl", repo], timeout=20)
-        if not result or result.returncode != 0:
-            continue
+    upstream = {}
+    derived = {}
+    result = run(["pacman", "-Sl"], timeout=30)
+    if result and result.returncode == 0:
         for line in result.stdout.splitlines():
             fields = line.split()
-            if len(fields) >= 2 and fields[0] == repo:
-                repo_by_package[fields[1]] = repo
-    _REPO_MAP = repo_by_package
-    return repo_by_package
+            if len(fields) < 2:
+                continue
+            repo, name = fields[0], fields[1]
+            if repo in OFFICIAL_REPOS:
+                upstream.setdefault(name, repo)
+            else:
+                family = next((known for known in ("core", "multilib")
+                               if known in repo), "extra")
+                derived.setdefault(name, family)
+    _REPO_MAP = {**derived, **upstream}
+    return _REPO_MAP
 
 
 def read_desktop(path):
@@ -828,6 +830,7 @@ def pacman_search(query, limit=90):
     desktop_data = desktop_metadata()
     repo_by_package = sync_repo_map()
     apps = []
+    seen = set()
     current = None
     header = re.compile(
         r"^(\S+)/(\S+)\s+(\S+)(?:\s+\((.*?)\))?(?:\s+\[installed(?::\s*([^\]]+))?\])?\s*$"
@@ -837,11 +840,11 @@ def pacman_search(query, limit=90):
         match = header.match(line)
         if match:
             repo, name, version, group, installed_version = match.groups()
-            if repo not in OFFICIAL_REPOS:
+            if name in seen:
+                current = None
                 continue
-            if repo_by_package and repo_by_package.get(name, repo) != repo:
-                # Keep the sync database's canonical location.
-                repo = repo_by_package.get(name, repo)
+            seen.add(name)
+            repo = repo_by_package.get(name, repo)
             desktop = app_from_desktop(name, desktop_data)
             is_installed = name in installed
             current = {
@@ -902,11 +905,9 @@ def official_info(name):
     repo_by_package = sync_repo_map()
     desktop_data = desktop_metadata()
     desktop = app_from_desktop(name, desktop_data)
-    repo = fields.get("Repository", "")
     installed = name in state["versions"]
-    if not repo:
-        repo = "aur" if name in state["foreign"] else repo_by_package.get(name, "local")
-    source = repo if repo in OFFICIAL_REPOS else ("aur" if repo == "aur" else "local")
+    source = "aur" if name in state["foreign"] else repo_by_package.get(name, "local")
+    repo = fields.get("Repository", "") or source
     version = fields.get("Version", "")
     installed_version = state["versions"].get(name, "")
     return {
@@ -1324,13 +1325,13 @@ def official_popular():
         text = "\n\n".join(pieces)
 
     apps = []
+    seen = set()
     for fields in parse_blocks(text):
         name = fields.get("Name", "")
-        if not name:
+        repo = repo_by_package.get(name, "")
+        if not repo or name in seen:
             continue
-        repo = fields.get("Repository", "") or repo_by_package.get(name, "")
-        if repo not in OFFICIAL_REPOS:
-            continue
+        seen.add(name)
         desktop = app_from_desktop(name, desktop_data)
         installed = name in state["versions"]
         version = fields.get("Version", "")
@@ -1753,6 +1754,31 @@ def cleanup_askpass():
             pass
 
 
+# Piped pacman prints no percentages, so its phase headings mark the progress.
+PACMAN_PHASES = (
+    (":: Retrieving packages", 10),
+    ("checking keyring", 40),
+    ("checking package integrity", 50),
+    ("loading package files", 60),
+    ("checking for file conflicts", 65),
+    (":: Processing package changes", 70),
+    (":: Running post-transaction hooks", 80),
+)
+
+
+def line_progress(text, last):
+    for heading, value in PACMAN_PHASES:
+        if text.startswith(heading):
+            return value
+    fraction = re.match(r"\s*\((\d+)\s*/\s*(\d+)\)", text)
+    if fraction:
+        done = int(fraction.group(1)) / max(1, int(fraction.group(2)))
+        # Hook counters run after the packages are already in place.
+        return int(80 + 19 * done) if last >= 80 else int(100 * done)
+    percent = re.search(r"(\d{1,3})\s*%", text)
+    return int(percent.group(1)) if percent else None
+
+
 def run_stream(command, intro, action_env=None, cwd=None):
     emit({"type": "log", "text": intro})
     environment = dict(os.environ)
@@ -1784,18 +1810,11 @@ def run_stream(command, intro, action_env=None, cwd=None):
             for line in process.stdout:
                 text = ANSI_RE.sub("", line.rstrip("\n"))
                 emit({"type": "log", "text": text})
-                progress = None
-                fraction = re.search(r"\((\d+)\s*/\s*(\d+)\)", text)
-                if fraction:
-                    total = max(1, int(fraction.group(2)))
-                    progress = int(100 * int(fraction.group(1)) / total)
-                else:
-                    percent = re.search(r"(\d{1,3})\s*%", text)
-                    if percent:
-                        progress = int(percent.group(1))
+                progress = line_progress(text, last_progress)
                 if progress is not None:
                     progress = max(0, min(99, progress))
-                    if progress != last_progress:
+                    # Never move backwards: each phase restarts its own count.
+                    if progress > last_progress:
                         last_progress = progress
                         emit({"type": "progress", "value": progress})
         code = process.wait()

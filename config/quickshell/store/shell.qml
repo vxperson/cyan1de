@@ -54,6 +54,9 @@ ShellRoot {
     property bool loading: false
     property bool installedLoading: false
     property string errorText: ""
+    // `loading` belongs to Browse; the installed list has its own flag.
+    readonly property bool viewLoading: root.view === "browse" ? root.loading
+        : (root.installedLoading && root.installedApps.length === 0)
     property real lastPopularAt: 0
     property real lastInstalledAt: 0
     property int searchToken: 0
@@ -72,6 +75,7 @@ ShellRoot {
     // -----------------------------------------------------------------------
     property bool consoleOpen: false
     property bool consoleLoaded: false
+    property bool consoleMinimized: false
     property string consoleTitle: ""
     property string actionStatus: ""
     property string actionKind: ""
@@ -341,6 +345,9 @@ ShellRoot {
         return list;
     }
 
+    onVisibleAppsChanged: if (root.selected >= root.visibleApps.length)
+        root.selected = 0
+
     readonly property int gridColumns: Math.max(1, Math.floor(contentArea.width / 266))
 
     readonly property string subtitle: {
@@ -426,6 +433,9 @@ ShellRoot {
     function loadPopular(force) {
         if (!force && root.featured.length > 0
                 && Date.now() - root.lastPopularAt < 120000) {
+            root.searchToken++;
+            root.loading = false;
+            root.errorText = "";
             root.apps = root.featured;
             return;
         }
@@ -505,12 +515,8 @@ ShellRoot {
             return;
         }
         root.installedLoading = true;
-        if (root.view === "installed" || root.view === "updates")
-            root.loading = root.installedApps.length === 0;
         root.callJson("installed", ["installed"], function (data, err) {
             root.installedLoading = false;
-            if (root.view === "installed" || root.view === "updates")
-                root.loading = false;
             if (!data) {
                 if (err)
                     root.showToast(err, "error");
@@ -546,6 +552,8 @@ ShellRoot {
                     return;
                 root.detailLoading = false;
                 if (data) {
+                    if (source === "flathub" && app.updateAvailable === true)
+                        data.updateAvailable = true;
                     root.detail = data;
                 } else if (err) {
                     root.showToast(err, "error");
@@ -563,7 +571,8 @@ ShellRoot {
             return;
         if (String(root.detail.id) === String(app.id)
                 && String(root.detail.source) === String(app.source))
-            root.openDetail(root.detail);
+            root.openDetail(Object.assign({}, root.detail,
+                { "updateAvailable": false }));
     }
 
     // -----------------------------------------------------------------------
@@ -633,6 +642,7 @@ ShellRoot {
         root.actionProgress = -1;
         root.actionExitCode = 0;
         root.logs = [];
+        root.consoleMinimized = false;
         root.consoleOpen = true;
 
         if (kind === "refresh") {
@@ -706,9 +716,18 @@ ShellRoot {
             + (code !== 0 ? " (exit " + code + ")" : "");
         if (root.actionOk)
             root.actionProgress = 100;
+        else
+            root.passwordText = ""; // may have been mistyped: ask again
 
         const name = root.actionApp && root.actionApp.name
             ? root.actionApp.name : "packages";
+        if (!root.shown) {
+            // The window was closed mid-operation; report, then quit.
+            Quickshell.execDetached(["notify-send", "cyan1de Store",
+                root.consoleTitle + ": " + root.actionStatus]);
+            exitTimer.restart();
+            return;
+        }
         if (root.actionOk) {
             root.showToast(root.actionKind === "remove"
                 ? name + " removed"
@@ -944,9 +963,9 @@ ShellRoot {
             root.closeDetail();
             return;
         }
-        if (root.consoleOpen) {
+        if (root.consoleOpen && !root.consoleMinimized) {
             SoundFX.button();
-            root.consoleOpen = false;
+            root.consoleMinimized = true;
             return;
         }
         if (root.query.length > 0) {
@@ -997,10 +1016,12 @@ ShellRoot {
         id: exitTimer
         interval: 30
         onTriggered: {
-            if (actionProc.running)
-                actionProc.running = false;
-            root.shown = false;
             root.closing = false;
+            // Killing pacman mid-transaction can break the system, so stay
+            // alive hidden; finalizeAction() quits when it is done.
+            if (root.actionRunning)
+                return;
+            root.shown = false;
             root.detailOpen = false;
             root.consoleOpen = false;
             root.featured = [];
@@ -1434,7 +1455,8 @@ ShellRoot {
                                         root.loadPopular(false);
                                     else
                                         root.runSearch(root.query);
-                                } else if (root.view === "browse") {
+                                } else if (root.view === "browse"
+                                        && (searchDebounce.running || root.loading)) {
                                     searchDebounce.stop();
                                     if (root.query.trim().length === 0)
                                         root.loadPopular(false);
@@ -1485,10 +1507,12 @@ ShellRoot {
                                         if (root.visibleApps.length > 0) {
                                             const app = root.visibleApps[root.selected];
                                             SoundFX.enter();
-                                            if (app.installed)
+                                            if (!app.installed)
+                                                root.requestAction("install", app);
+                                            else if (app.updateAvailable)
                                                 root.requestAction("update", app);
                                             else
-                                                root.requestAction("install", app);
+                                                root.openDetail(app);
                                         }
                                         event.accepted = true;
                                     }
@@ -2499,7 +2523,7 @@ ShellRoot {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: visible ? 26 : 0
-                        visible: root.errorText.length > 0 && !root.loading
+                        visible: root.errorText.length > 0 && !root.viewLoading
                         color: Theme.withAlpha(Theme.yellow, 0.08)
 
                         Text {
@@ -2526,7 +2550,10 @@ ShellRoot {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 12
+                        // Leave room so the minimized log bar hides no cards.
+                        anchors.bottomMargin: root.consoleOpen
+                            && root.consoleMinimized && consoleLoader.item
+                            ? consoleLoader.item.height + 20 : 12
 
                         // Package grid
                         GridView {
@@ -2536,7 +2563,7 @@ ShellRoot {
                             anchors.leftMargin: 14
                             anchors.rightMargin: 14
                             visible: root.view !== "settings"
-                                && !root.loading && root.visibleApps.length > 0
+                                && !root.viewLoading && root.visibleApps.length > 0
                             clip: true
                             focus: false
                             activeFocusOnTab: true
@@ -2620,7 +2647,7 @@ ShellRoot {
                             anchors.fill: parent
                             anchors.leftMargin: 14
                             anchors.rightMargin: 14
-                            visible: root.view !== "settings" && root.loading
+                            visible: root.view !== "settings" && root.viewLoading
                             model: 8
                             interactive: false
                             cellWidth: Math.max(1, Math.floor(width
@@ -2638,7 +2665,7 @@ ShellRoot {
                             anchors.centerIn: parent
                             width: Math.min(400, parent.width - 60)
                             spacing: 10
-                            visible: root.view !== "settings" && !root.loading
+                            visible: root.view !== "settings" && !root.viewLoading
                                 && root.visibleApps.length === 0
 
                             Item {
@@ -3453,17 +3480,19 @@ ShellRoot {
                     Loader {
                         id: consoleLoader
 
-                        anchors.fill: parent
+                        // No height here: a sized Loader would stretch the
+                        // panel over the whole page.
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        anchors.bottomMargin: 14
                         active: root.consoleLoaded
                         sourceComponent: Component {
                             ConsolePanel {
                                 id: consolePanel
 
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                anchors.rightMargin: 14
-                                anchors.bottomMargin: 14
-                                width: parent.width - 28
                                 reveal: root.consoleOpen ? 1 : 0
                                 title: root.consoleTitle
                                 status: root.actionStatus
@@ -3471,6 +3500,8 @@ ShellRoot {
                                 ok: root.actionOk
                                 progress: root.actionProgress
                                 logs: root.logs
+                                minimized: root.consoleMinimized
+                                onMinimizedChanged: root.consoleMinimized = minimized
                                 onClose: root.consoleOpen = false
                             }
                         }

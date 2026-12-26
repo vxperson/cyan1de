@@ -18,9 +18,12 @@ Item {
 
     readonly property int horizontalPadding: 16
 
+    // Minimized keeps only the header and the progress bar.
+    property bool minimized: false
+
     signal close()
 
-    height: 214
+    height: minimized ? header.height + progressSection.height + 6 : 214
     opacity: reveal
     visible: opacity > 0.01
     y: (1 - reveal) * 18
@@ -68,6 +71,14 @@ Item {
         clip: true
 
         Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+    }
+
+    // The whole minimized bar expands the log; the header buttons sit above.
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.minimized
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.minimized = false
     }
 
     // Header
@@ -135,61 +146,72 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
 
-            Rectangle {
+            HeaderButton {
                 id: hideButton
-                width: 26
-                height: 26
-                radius: 7
-                activeFocusOnTab: true
-                color: hideArea.containsMouse || activeFocus ? Theme.hover : "transparent"
-
-                PixelGlyph {
-                    anchors.centerIn: parent
-                    glyph: "󰅀"
-                    fontFamily: Theme.iconFont
-                    pixelSize: 11
-                    pixelIconSize: 16
-                    pixelArt: Theme.pixelIcons
-                    color: hideArea.containsMouse || hideButton.activeFocus
-                        ? Theme.text : Theme.subtext
-                }
-
-                MouseArea {
-                    id: hideArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        SoundFX.button();
-                        root.close();
-                    }
-                }
-
-                Keys.onReturnPressed: {
-                    event.accepted = true;
-                    SoundFX.enter();
-                    root.close();
-                }
-                Keys.onEnterPressed: {
-                    event.accepted = true;
-                    SoundFX.enter();
-                    root.close();
-                }
-                Keys.onSpacePressed: {
-                    event.accepted = true;
-                    SoundFX.button();
-                    root.close();
-                }
-
-                FocusRing {
-                    focused: hideButton.activeFocus
-                    baseRadius: hideButton.radius
-                    ringColor: Theme.accent
-                    m3Expressive: Theme.m3Expressive
-                    ringInset: 0
-                    pill: false
-                }
+                glyph: "󰅀"
+                flipped: root.minimized
+                onActivated: root.minimized = !root.minimized
             }
+
+            // Dismissing is only offered once nothing is running.
+            HeaderButton {
+                visible: !root.running
+                glyph: "󰅖"
+                onActivated: root.close()
+            }
+        }
+    }
+
+    component HeaderButton: Rectangle {
+        id: button
+
+        property string glyph: ""
+        property bool flipped: false
+
+        signal activated()
+
+        function press() {
+            SoundFX.button();
+            button.activated();
+        }
+
+        width: 26
+        height: 26
+        radius: 7
+        activeFocusOnTab: visible
+        color: area.containsMouse || activeFocus ? Theme.hover : "transparent"
+
+        PixelGlyph {
+            anchors.centerIn: parent
+            rotation: button.flipped ? 180 : 0
+            glyph: button.glyph
+            fontFamily: Theme.iconFont
+            pixelSize: 11
+            pixelIconSize: 16
+            pixelArt: Theme.pixelIcons
+            color: area.containsMouse || button.activeFocus
+                ? Theme.text : Theme.subtext
+        }
+
+        MouseArea {
+            id: area
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: button.press()
+        }
+
+        Keys.onReturnPressed: button.press()
+        Keys.onEnterPressed: button.press()
+        Keys.onSpacePressed: button.press()
+
+        FocusRing {
+            focused: button.activeFocus
+            baseRadius: button.radius
+            ringColor: Theme.accent
+            m3Expressive: Theme.m3Expressive
+            ringInset: 0
+            pill: false
         }
     }
 
@@ -213,8 +235,15 @@ Item {
             height: 6
             radius: 3
             color: Theme.withAlpha(Theme.surfaceAlt, 0.7)
+            clip: true
 
             Rectangle {
+                id: fill
+
+                // Position of the sliding segment while progress is unknown.
+                property real sweep: 0
+
+                x: root.running && root.progress < 0 ? sweep * parent.width : 0
                 width: root.progress >= 0
                     ? parent.width * Math.max(0, Math.min(100, root.progress)) / 100
                     : (root.running ? parent.width * 0.35 : 0)
@@ -226,15 +255,13 @@ Item {
                     NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic }
                 }
 
-                SequentialAnimation on x {
+                NumberAnimation on sweep {
                     running: root.running && root.progress < 0 && !Theme.reducedMotion
                     loops: Animation.Infinite
-                    NumberAnimation {
-                        from: -parent.width * 0.35
-                        to: parent.width
-                        duration: 1200
-                        easing.type: Easing.InOutQuad
-                    }
+                    from: -0.35
+                    to: 1
+                    duration: 1200
+                    easing.type: Easing.InOutQuad
                 }
             }
         }
@@ -276,6 +303,7 @@ Item {
     Flickable {
         id: logView
 
+        visible: !root.minimized
         anchors.top: progressSection.bottom
         anchors.topMargin: 2
         anchors.left: parent.left
