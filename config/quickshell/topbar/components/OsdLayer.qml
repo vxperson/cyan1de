@@ -541,7 +541,7 @@ Item {
                     fontFamily: Theme.iconFont
                     pixelSize: 20
                     pixelIconSize: 24
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: osd.tone
                 }
 

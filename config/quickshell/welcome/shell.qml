@@ -381,13 +381,8 @@ ShellRoot {
                 color: Theme.withAlpha(Theme.primary, 0.07)
                 line: Theme.withAlpha(Theme.primary, 0.14)
                 lineWidth: 1.5
-                RotationAnimator on rotation {
-                    from: 360
-                    to: 0
-                    duration: 150000
-                    loops: Animation.Infinite
-                    running: Theme.m3Expressive && root.shown && !Theme.motionOff
-                }
+                spinDuration: -150000
+                spinning: Theme.m3Expressive && root.shown && !Theme.motionOff
             }
 
             opacity: root.reveal
@@ -462,7 +457,7 @@ ShellRoot {
 
                             pixelIconSize: 19
 
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: Theme.subtext
                         }
 

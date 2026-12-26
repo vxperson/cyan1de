@@ -550,13 +550,8 @@ ColumnLayout {
                         root.playing ? 0.42 : 0.18)
                     lineWidth: 1.5
                     scale: root.playing ? 1 : 0.88
-                    RotationAnimator on rotation {
-                        from: 0
-                        to: 360
-                        duration: root.playing ? 18000 : 52000
-                        loops: Animation.Infinite
-                        running: Theme.m3Expressive && !Theme.motionOff
-                    }
+                    spinDuration: root.playing ? 18000 : 52000
+                    spinning: Theme.m3Expressive && !Theme.motionOff
                     Behavior on scale {
                         enabled: Theme.m3Expressive && !Theme.motionOff
                         NumberAnimation {
@@ -638,7 +633,7 @@ ColumnLayout {
 
                     pixelIconSize: 22
 
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: Theme.subtext
                     visible: coverImage.status !== Image.Ready
                 }
@@ -920,7 +915,7 @@ ColumnLayout {
 
                         pixelIconSize: 19
 
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: Theme.text
                     }
 
@@ -1014,7 +1009,7 @@ ColumnLayout {
 
                     M3AnimatedText {
                         anchors.centerIn: parent
-                        visible: Theme.m3Expressive
+                        visible: !Theme.pixelIcons
                         text: root.playing ? "󰏤" : "󰐊"
                         font.family: Theme.font
                         font.pixelSize: Theme.m3Expressive ? 21 : 15
@@ -1031,16 +1026,18 @@ ColumnLayout {
 
                     PixelGlyph {
                         anchors.centerIn: parent
-                        visible: !Theme.m3Expressive
+                        visible: Theme.pixelIcons
                         glyph: root.playing ? "󰏤" : "󰐊"
                         fontFamily: Theme.iconFont
                         pixelSize: 15
                         pixelIconSize: 22
-                        pixelArt: true
-                        color: toggleButton.toggleEnabled
-                            ? (toggleMouse.containsMouse
-                                ? Theme.accent : Theme.text)
-                            : Theme.dim
+                        pixelArt: Theme.pixelIcons
+                        color: !toggleButton.toggleEnabled ? Theme.dim
+                            : (Theme.m3Expressive
+                                ? (toggleMouse.containsMouse
+                                    ? Theme.onPrimary : Theme.onPrimaryContainer)
+                                : (toggleMouse.containsMouse
+                                    ? Theme.accent : Theme.text))
                     }
 
                     MouseArea {
@@ -1124,7 +1121,7 @@ ColumnLayout {
 
                         pixelIconSize: 19
 
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: Theme.text
                     }
 

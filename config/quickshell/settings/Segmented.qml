@@ -249,7 +249,7 @@ Item {
                     spring: Theme.m3eSpring
                     damping: Theme.m3eDamping
                     mass: Theme.m3eMass
-                    epsilon: Theme.m3eEpsilon
+                    epsilon: Theme.m3ePixelEpsilon
                 }
             }
             Behavior on y {
@@ -258,7 +258,7 @@ Item {
                     spring: Theme.m3eSpring
                     damping: Theme.m3eDamping
                     mass: Theme.m3eMass
-                    epsilon: Theme.m3eEpsilon
+                    epsilon: Theme.m3ePixelEpsilon
                 }
             }
             Behavior on width {
@@ -267,7 +267,7 @@ Item {
                     spring: Theme.m3eSpring
                     damping: Theme.m3eDamping
                     mass: Theme.m3eMass
-                    epsilon: Theme.m3eEpsilon
+                    epsilon: Theme.m3ePixelEpsilon
                 }
             }
             Behavior on height {
@@ -276,7 +276,7 @@ Item {
                     spring: Theme.m3eSpring
                     damping: Theme.m3eDamping
                     mass: Theme.m3eMass
-                    epsilon: Theme.m3eEpsilon
+                    epsilon: Theme.m3ePixelEpsilon
                 }
             }
             Behavior on radius {
@@ -376,7 +376,7 @@ Item {
                                 fontFamily: Theme.iconFont
                                 pixelSize: 11
                                 pixelIconSize: 15
-                                pixelArt: !Theme.m3Expressive
+                                pixelArt: Theme.pixelIcons
                                 color: Theme.onPrimary
                                 opacity: root.value === modelData.value ? 1 : 0
                                 scale: root.value === modelData.value ? 1 : 0.3

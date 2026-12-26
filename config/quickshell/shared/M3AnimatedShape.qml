@@ -1,8 +1,8 @@
 import QtQuick
 
 // Material 3 Expressive / Pixel shape cycler. It swaps between shape-library
-// kinds with a spring pop on every change; combine it with a RotationAnimator
-// for the slow turning Pixel lock-screen shape effect.
+// kinds with a spring pop on every change; set spinDuration for the slow
+// turning Pixel lock-screen shape effect.
 Item {
     id: root
 
@@ -14,6 +14,9 @@ Item {
     property color line: "transparent"
     property real lineWidth: 0
     property real pop: 1
+    // Milliseconds per turn; negative turns counter-clockwise, 0 stands still.
+    property int spinDuration: 0
+    property bool spinning: root.animate
 
     readonly property string kind: root.kinds && root.kinds.length > 0
         ? String(root.kinds[root.currentIndex % root.kinds.length]) : "cookie"
@@ -51,5 +54,7 @@ Item {
         color: root.color
         line: root.line
         lineWidth: root.lineWidth
+        spinDuration: root.spinDuration
+        spinning: root.spinning
     }
 }

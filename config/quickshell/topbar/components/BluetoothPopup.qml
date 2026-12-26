@@ -202,6 +202,7 @@ Item {
                 iconSize: 17
                 fontFamily: Theme.font
                 iconFont: Theme.iconFont
+                pixelArt: Theme.pixelIcons
             }
 
             PixelGlyph {
@@ -210,7 +211,7 @@ Item {
                 fontFamily: Theme.iconFont
                 pixelSize: 18
                 pixelIconSize: 22
-                pixelArt: true
+                pixelArt: Theme.pixelIcons
                 color: popup.btOn ? Theme.accent : Theme.dim
             }
 
@@ -292,7 +293,7 @@ Item {
                             fontFamily: Theme.iconFont
                             pixelSize: 17
                             pixelIconSize: 20
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: deviceRow.device.connected ? Theme.accent : Theme.subtext
                         }
 
@@ -326,7 +327,7 @@ Item {
                             fontFamily: Theme.iconFont
                             pixelSize: 15
                             pixelIconSize: 18
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: Theme.green
                         }
 
@@ -384,7 +385,7 @@ Item {
                             fontFamily: Theme.iconFont
                             pixelSize: 13
                             pixelIconSize: 18
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: forgetMouse.containsMouse ? Theme.red : Theme.dim
                         }
 

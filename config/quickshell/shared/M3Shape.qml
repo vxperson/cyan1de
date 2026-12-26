@@ -8,7 +8,8 @@ import QtQuick
 // Spiky:    burst, softburst, boom, softboom
 // Pixel:    pixelcircle, pixeltriangle
 // Filled with `color`, optional outline. Drawn once; rotation is done on the
-// item, so turning a shape costs nothing.
+// item, but the software renderer still repaints what it covers on every step,
+// so shapes turn on the shared M3Ticker clock instead of at every vsync.
 Canvas {
     id: b
     property string kind: "cookie"
@@ -26,27 +27,17 @@ Canvas {
     // pulses inward with the kick and spins faster with the music, then
     // settles back to rest when playback stops or Beat effects is disabled.
     // The pulse stays inside the shape box so clipped shapes never overflow,
-    // and the extra spin is a transform so external RotationAnimator on
-    // rotation keeps working (and squareMode shapes stay square).
+    // and the extra spin is a transform so the slow
+    // turn on rotation keeps working (and squareMode shapes stay square).
     property bool beatReactive: true
     property real beatPulse: 0
     property real beatSpin: 0
     property bool beatObserving: false
 
-    function ancestorVisible(item) {
-        let p = item;
-        while (p) {
-            if (p.visible === false)
-                return false;
-            p = p.parent;
-        }
-        return true;
-    }
     readonly property bool onScreen: {
+        // Item.visible already includes every ancestor.
         const win = Window.window;
-        if (win && win.visible === false)
-            return false;
-        return b.ancestorVisible(b);
+        return b.visible && (!win || win.visible);
     }
     readonly property bool beatActive: b.visible && b.beatReactive
         && b.onScreen && AudioBeat.beatActive
@@ -86,11 +77,22 @@ Canvas {
         }
     }
 
-    FrameAnimation {
+    // Milliseconds per turn; negative turns counter-clockwise, 0 stands still.
+    property int spinDuration: 0
+    property bool spinning: true
+    readonly property bool spinActive: b.spinning && b.spinDuration !== 0
+        && b.onScreen
+
+    M3Tick {
+        running: b.spinActive
+        onTriggered: dt => b.rotation = (b.rotation
+            + 360000 * dt / b.spinDuration) % 360
+    }
+
+    M3Tick {
         running: b.beatActive
-        onTriggered: {
-            const raw = Number(frameTime);
-            const dt = raw > 0 ? Math.min(0.05, Math.max(0.001, raw)) : 1 / 60;
+        fast: true
+        onTriggered: dt => {
             const level = AudioBeat.beatLevel;
             const kick = AudioBeat.kick;
             const target = Math.max(0, Math.min(1, level * 0.30 + kick * 0.95));
@@ -133,6 +135,9 @@ Canvas {
     }
 
     onPaint: {
+        // onVisibleChanged repaints once the shape is shown.
+        if (!visible)
+            return
         const c = getContext("2d")
         c.reset()
         trace(c, width, height, Math.max(1, lineWidth))

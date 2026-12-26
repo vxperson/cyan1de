@@ -560,14 +560,9 @@ Item {
                         color: Theme.withAlpha(card.urgencyColor, 0.18)
                         line: Theme.withAlpha(card.urgencyColor, 0.35)
                         lineWidth: 1
-                        RotationAnimator on rotation {
-                            from: 0
-                            to: 360
-                            duration: 60000
-                            loops: Animation.Infinite
-                            running: Theme.m3Expressive && !Theme.motionOff
-                                && card.visible
-                        }
+                        spinDuration: 60000
+                        spinning: Theme.m3Expressive && !Theme.motionOff
+                            && card.visible
                     }
 
                     Text {

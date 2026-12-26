@@ -76,7 +76,7 @@ Rectangle {
                 spring: Theme.m3eSpring
                 damping: Theme.m3eDamping
                 mass: Theme.m3eMass
-                epsilon: Theme.m3eEpsilon
+                epsilon: Theme.m3ePixelEpsilon
             }
         }
         Behavior on width {
@@ -108,7 +108,7 @@ Rectangle {
             fontFamily: Theme.iconFont
             pixelSize: 10
             pixelIconSize: 14
-            pixelArt: !Theme.m3Expressive
+            pixelArt: Theme.pixelIcons
             color: Theme.m3Expressive ? Theme.primary : Theme.accent
             opacity: root.checked ? 1 : 0
             scale: root.checked ? (Theme.m3Expressive ? 1.08 : 1) : 0.35

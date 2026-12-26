@@ -35,7 +35,7 @@ ColumnLayout {
             fontFamily: Theme.iconFont
             pixelSize: Theme.iconSize + 1
             pixelIconSize: 22
-            pixelArt: !Theme.m3Expressive
+            pixelArt: Theme.pixelIcons
             color: root.muted ? Theme.dim : Theme.text
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -116,7 +116,7 @@ ColumnLayout {
                 fontFamily: Theme.iconFont
                 pixelSize: Theme.iconSize
                 pixelIconSize: 22
-                pixelArt: !Theme.m3Expressive
+                pixelArt: Theme.pixelIcons
                 color: root.muted ? Theme.red : Theme.subtext
 
                 Behavior on color { ColorAnimation { duration: Theme.motionFast } }

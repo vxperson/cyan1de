@@ -101,6 +101,7 @@ Item {
                     iconSize: 13
                     fontFamily: Theme.font
                     iconFont: Theme.iconFont
+                    pixelArt: Theme.pixelIcons
                 }
 
                 PixelGlyph {
@@ -109,7 +110,7 @@ Item {
                     fontFamily: Theme.iconFont
                     pixelSize: 13
                     pixelIconSize: 22
-                    pixelArt: true
+                    pixelArt: Theme.pixelIcons
                     color: Theme.accent
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -141,7 +142,7 @@ Item {
                     fontFamily: Theme.iconFont
                     pixelSize: 13
                     pixelIconSize: 22
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: closeArea.containsMouse || closeButton.activeFocus
                         ? Theme.text : Theme.subtext
                 }

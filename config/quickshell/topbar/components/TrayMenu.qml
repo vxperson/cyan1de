@@ -471,7 +471,7 @@ PopupWindow {
                     fontFamily: Theme.iconFont
                     pixelSize: Theme.barFontSize
                     pixelIconSize: 16
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     visible: !row.isSeparator && row.entry && row.entry.buttonType !== 0
 
                     glyph: row.entry && row.entry.checkState === Qt.Checked

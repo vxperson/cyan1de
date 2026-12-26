@@ -54,6 +54,7 @@ Item {
                 iconSize: 17
                 fontFamily: Theme.font
                 iconFont: Theme.iconFont
+                pixelArt: Theme.pixelIcons
             }
 
             PixelGlyph {
@@ -62,7 +63,7 @@ Item {
                 fontFamily: Theme.iconFont
                 pixelSize: 18
                 pixelIconSize: 22
-                pixelArt: true
+                pixelArt: Theme.pixelIcons
                 color: Theme.accent
             }
 

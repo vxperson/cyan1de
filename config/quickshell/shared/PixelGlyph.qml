@@ -2,8 +2,8 @@ import QtQuick
 import "pixelIcons.js" as PixelIcons
 
 // Nerd Font glyph that switches to a pixel-art sprite when pixelArt is enabled
-// (Default mode). M3 Expressive keeps the original glyph and font metrics so
-// its typography and icon weights remain untouched.
+// (Theme.pixelIcons). The regular icon set keeps the original glyph and font
+// metrics so its typography and icon weights remain untouched.
 Item {
     id: root
 

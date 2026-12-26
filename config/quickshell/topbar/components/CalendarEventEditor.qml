@@ -218,7 +218,7 @@ Rectangle {
 
                     pixelIconSize: 16
 
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: Theme.subtext
                 }
 
@@ -492,7 +492,7 @@ Rectangle {
 
                 pixelIconSize: 16
 
-                pixelArt: !Theme.m3Expressive
+                pixelArt: Theme.pixelIcons
                 color: root.formNotify ? Theme.accent : Theme.dim
 
                 Behavior on color {
@@ -663,7 +663,7 @@ Rectangle {
 
                 pixelIconSize: 16
 
-                pixelArt: !Theme.m3Expressive
+                pixelArt: Theme.pixelIcons
                 color: root.formDeleteOnTrigger ? Theme.red : Theme.dim
 
                 Behavior on color {

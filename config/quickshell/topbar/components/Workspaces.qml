@@ -118,7 +118,7 @@ Item {
                 spring: Theme.m3eSpring
                 damping: Theme.m3eDamping
                 mass: Theme.m3eMass
-                epsilon: Theme.m3eEpsilon
+                epsilon: Theme.m3ePixelEpsilon
             }
         }
         Behavior on y {
@@ -127,7 +127,7 @@ Item {
                 spring: Theme.m3eSpring
                 damping: Theme.m3eDamping
                 mass: Theme.m3eMass
-                epsilon: Theme.m3eEpsilon
+                epsilon: Theme.m3ePixelEpsilon
             }
         }
         Behavior on width {
@@ -136,7 +136,7 @@ Item {
                 spring: Theme.m3eSpring
                 damping: Theme.m3eDamping
                 mass: Theme.m3eMass
-                epsilon: Theme.m3eEpsilon
+                epsilon: Theme.m3ePixelEpsilon
             }
         }
         Behavior on height {
@@ -145,7 +145,7 @@ Item {
                 spring: Theme.m3eSpring
                 damping: Theme.m3eDamping
                 mass: Theme.m3eMass
-                epsilon: Theme.m3eEpsilon
+                epsilon: Theme.m3ePixelEpsilon
             }
         }
     }

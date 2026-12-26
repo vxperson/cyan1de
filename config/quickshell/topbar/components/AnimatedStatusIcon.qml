@@ -119,12 +119,12 @@ Item {
         return root.ink;
     }
 
-    // Default mode uses crisp pixel-art icons; M3 Expressive keeps the
+    // The pixel icon set uses crisp pixel-art icons; the regular set keeps the
     // animated vector glyphs below.
     Item {
         id: pixelLayer
 
-        visible: !Theme.m3Expressive
+        visible: Theme.pixelIcons
         anchors.fill: parent
 
         PixelIcon {
@@ -149,7 +149,7 @@ Item {
     Item {
         id: bluetoothIcon
 
-        visible: Theme.m3Expressive && root.kind === "bluetooth"
+        visible: !Theme.pixelIcons && root.kind === "bluetooth"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize
@@ -267,7 +267,7 @@ Item {
     Item {
         id: networkIcon
 
-        visible: Theme.m3Expressive && root.kind === "network"
+        visible: !Theme.pixelIcons && root.kind === "network"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize
@@ -295,7 +295,7 @@ Item {
         Item {
             id: ethernetLayer
 
-            visible: Theme.m3Expressive && root.kind === "network"
+            visible: !Theme.pixelIcons && root.kind === "network"
                 && networkIcon.ethernetPresence > 0.001
             anchors.fill: parent
 
@@ -403,7 +403,7 @@ Item {
         Item {
             id: wifiLayer
 
-            visible: Theme.m3Expressive && root.kind === "network"
+            visible: !Theme.pixelIcons && root.kind === "network"
                 && networkIcon.wifiPresence > 0.001
             anchors.fill: parent
             opacity: root.clamp01(networkIcon.wifiPresence)
@@ -544,7 +544,7 @@ Item {
     Item {
         id: volumeLayer
 
-        visible: Theme.m3Expressive && root.kind === "volume"
+        visible: !Theme.pixelIcons && root.kind === "volume"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize
@@ -727,7 +727,7 @@ Item {
     Item {
         id: brightnessIcon
 
-        visible: Theme.m3Expressive && root.kind === "brightness"
+        visible: !Theme.pixelIcons && root.kind === "brightness"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize
@@ -835,7 +835,7 @@ Item {
     Item {
         id: batteryIcon
 
-        visible: Theme.m3Expressive && root.kind === "battery"
+        visible: !Theme.pixelIcons && root.kind === "battery"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize
@@ -865,30 +865,16 @@ Item {
             }
         }
 
-        SequentialAnimation {
-            id: chargePulseAnim
-
-            loops: Animation.Infinite
-            running: root.kind === "battery" && root.iconCharging
-                && root.visible && root.animationsActive && !Theme.motionOff
-
-            NumberAnimation {
-                target: batteryIcon
-                property: "chargePulse"
-                from: 0
-                to: 1
-                duration: 600
-                easing.type: Easing.InOutSine
+        // 1.2 s sine pulse on the shared clock: an animator here would repaint
+        // the bar at every vsync for as long as the laptop is plugged in.
+        M3Tick {
+            property real phase: 0
+            running: batteryIcon.visible && root.iconCharging
+                && root.animationsActive && !Theme.motionOff
+            onTriggered: dt => {
+                phase = (phase + dt / 1.2) % 1;
+                batteryIcon.chargePulse = (1 - Math.cos(phase * Math.PI * 2)) / 2;
             }
-            NumberAnimation {
-                target: batteryIcon
-                property: "chargePulse"
-                from: 1
-                to: 0
-                duration: 600
-                easing.type: Easing.InOutSine
-            }
-
             onRunningChanged: if (!running) batteryIcon.chargePulse = 0
         }
 
@@ -1014,7 +1000,7 @@ Item {
     Item {
         id: powerIcon
 
-        visible: Theme.m3Expressive && root.kind === "power"
+        visible: !Theme.pixelIcons && root.kind === "power"
         anchors.centerIn: parent
         width: root.visualSize
         height: root.visualSize

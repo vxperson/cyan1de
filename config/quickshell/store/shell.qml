@@ -1378,6 +1378,7 @@ ShellRoot {
                             iconSize: 13
                             fontFamily: Theme.font
                             iconFont: Theme.iconFont
+                            pixelArt: Theme.pixelIcons
                         }
 
                         PixelGlyph {
@@ -1390,7 +1391,7 @@ ShellRoot {
 
                             pixelIconSize: 22
 
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: field.activeFocus ? Theme.accent : Theme.dim
                         }
 
@@ -1543,7 +1544,7 @@ ShellRoot {
 
                                 pixelIconSize: 15
 
-                                pixelArt: !Theme.m3Expressive
+                                pixelArt: Theme.pixelIcons
                                 color: clearArea.containsMouse ? Theme.text : Theme.subtext
                             }
 
@@ -1660,7 +1661,7 @@ ShellRoot {
 
                             pixelIconSize: 22
 
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: refreshArea.containsMouse || refreshButton.activeFocus
                                 ? Theme.text : Theme.subtext
                         }
@@ -1725,7 +1726,7 @@ ShellRoot {
 
                             pixelIconSize: 22
 
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: closeArea.containsMouse || closeButton.activeFocus
                                 ? Theme.red : Theme.subtext
                         }
@@ -2297,7 +2298,7 @@ ShellRoot {
                                         spring: Theme.m3eSpring
                                         damping: Theme.m3eDamping
                                         mass: Theme.m3eMass
-                                        epsilon: Theme.m3eEpsilon
+                                        epsilon: Theme.m3ePixelEpsilon
                                     }
                                 }
                                 Behavior on width {
@@ -2306,7 +2307,7 @@ ShellRoot {
                                         spring: Theme.m3eSpring
                                         damping: Theme.m3eDamping
                                         mass: Theme.m3eMass
-                                        epsilon: Theme.m3eEpsilon
+                                        epsilon: Theme.m3ePixelEpsilon
                                     }
                                 }
                                 Behavior on radius {
@@ -2664,14 +2665,9 @@ ShellRoot {
                                         root.errorText.length > 0
                                             ? Theme.red : Theme.primary, 0.38)
                                     lineWidth: 1
-                                    RotationAnimator on rotation {
-                                        from: 0
-                                        to: 360
-                                        duration: 70000
-                                        loops: Animation.Infinite
-                                        running: Theme.m3Expressive
-                                            && !Theme.motionOff
-                                    }
+                                    spinDuration: 70000
+                                    spinning: Theme.m3Expressive
+                                        && !Theme.motionOff
                                 }
 
                                 PixelGlyph {
@@ -2684,7 +2680,7 @@ ShellRoot {
 
                                     pixelIconSize: 32
 
-                                    pixelArt: !Theme.m3Expressive
+                                    pixelArt: Theme.pixelIcons
                                     color: root.errorText.length > 0
                                         ? Theme.red : Theme.onPrimaryContainer
                                 }
@@ -2701,7 +2697,7 @@ ShellRoot {
 
                                 pixelIconSize: 38
 
-                                pixelArt: !Theme.m3Expressive
+                                pixelArt: Theme.pixelIcons
                                 color: root.errorText.length > 0
                                     ? Theme.red : Theme.dim
                             }
@@ -3517,7 +3513,7 @@ ShellRoot {
                         spring: Theme.m3eSpring
                         damping: Theme.m3eDamping
                         mass: Theme.m3eMass
-                        epsilon: Theme.m3eEpsilon
+                        epsilon: Theme.m3ePixelEpsilon
                     }
                 }
 

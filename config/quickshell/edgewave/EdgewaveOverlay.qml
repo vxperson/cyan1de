@@ -48,18 +48,25 @@ Item {
     onActiveChanged: overlay.reveal = overlay.active ? 1 : 0
     Component.onCompleted: overlay.reveal = overlay.active ? 1 : 0
 
-    // One full-screen click-through layer surface per monitor carries both
-    // narrow shader strips. Keeping the surface count to one per monitor
-    // halves the Wayland frame-commit overhead on high-refresh displays.
-    PanelWindow {
-        id: window
+    // One strip-sized surface per edge. A single full-screen surface would make
+    // the compositor blend the whole display for two narrow ribbons.
+    component Ribbon: PanelWindow {
+        id: ribbon
+
+        property bool rightSide: false
+
         screen: overlay.screen
         anchors {
             top: true
             bottom: true
-            left: true
-            right: true
+            left: !ribbon.rightSide
+            right: ribbon.rightSide
         }
+        margins {
+            left: ribbon.rightSide ? 0 : overlay.sideInset
+            right: ribbon.rightSide ? overlay.sideInset : 0
+        }
+        implicitWidth: overlay.ribbonBand
         visible: overlay.reveal > 0.001
         color: "transparent"
         focusable: false
@@ -74,57 +81,30 @@ Item {
             intersection: Intersection.Subtract
             x: 0
             y: 0
-            width: window.width
-            height: window.height
+            width: ribbon.width
+            height: ribbon.height
         }
 
-        Item {
+        ShaderEffect {
             anchors.fill: parent
             opacity: overlay.reveal
-
-            ShaderEffect {
-                x: overlay.sideInset
-                y: 0
-                width: overlay.ribbonBand
-                height: parent.height
-                fragmentShader: Qt.resolvedUrl(
-                    "shared/shaders/beat_spikes.frag.qsb")
-                property vector2d itemSize: Qt.vector2d(width, height)
-                property real phase: overlay.phase
-                property real beat: overlay.beat
-                property real kick: overlay.kick
-                property real low: overlay.low
-                property real mid: overlay.mid
-                property real high: overlay.high
-                property real mirror: 0
-                property real darkMode: Theme.lightMode ? 0 : 1
-                property real barTop: overlay.barClearTop
-                property real barBottom: overlay.barClearBottom
-                property color primaryColor: overlay.wavePrimary
-                property color secondaryColor: overlay.waveSecondary
-            }
-
-            ShaderEffect {
-                x: window.width - overlay.sideInset - width
-                y: 0
-                width: overlay.ribbonBand
-                height: parent.height
-                fragmentShader: Qt.resolvedUrl(
-                    "shared/shaders/beat_spikes.frag.qsb")
-                property vector2d itemSize: Qt.vector2d(width, height)
-                property real phase: overlay.phase
-                property real beat: overlay.beat
-                property real kick: overlay.kick
-                property real low: overlay.low
-                property real mid: overlay.mid
-                property real high: overlay.high
-                property real mirror: 1
-                property real darkMode: Theme.lightMode ? 0 : 1
-                property real barTop: overlay.barClearTop
-                property real barBottom: overlay.barClearBottom
-                property color primaryColor: overlay.wavePrimary
-                property color secondaryColor: overlay.waveSecondary
-            }
+            fragmentShader: Qt.resolvedUrl("shared/shaders/beat_spikes.frag.qsb")
+            property vector2d itemSize: Qt.vector2d(width, height)
+            property real phase: overlay.phase
+            property real beat: overlay.beat
+            property real kick: overlay.kick
+            property real low: overlay.low
+            property real mid: overlay.mid
+            property real high: overlay.high
+            property real mirror: ribbon.rightSide ? 1 : 0
+            property real darkMode: Theme.lightMode ? 0 : 1
+            property real barTop: overlay.barClearTop
+            property real barBottom: overlay.barClearBottom
+            property color primaryColor: overlay.wavePrimary
+            property color secondaryColor: overlay.waveSecondary
         }
     }
+
+    Ribbon {}
+    Ribbon { rightSide: true }
 }

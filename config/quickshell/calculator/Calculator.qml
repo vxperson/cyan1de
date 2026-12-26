@@ -433,7 +433,7 @@ Rectangle {
 
                         pixelIconSize: 16
 
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                     }
                     MouseArea {
                         id: closeMa
@@ -479,13 +479,8 @@ Rectangle {
                 color: Theme.withAlpha(Theme.primary, 0.16)
                 line: Theme.withAlpha(Theme.primary, 0.32)
                 lineWidth: 1.2
-                RotationAnimator on rotation {
-                    from: 0
-                    to: 360
-                    duration: 90000
-                    loops: Animation.Infinite
-                    running: root.m3 && !Theme.motionOff
-                }
+                spinDuration: 90000
+                spinning: root.m3 && !Theme.motionOff
             }
 
             Rectangle {

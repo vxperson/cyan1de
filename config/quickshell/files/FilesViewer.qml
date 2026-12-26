@@ -308,13 +308,8 @@ Item {
             color: Theme.withAlpha(Theme.primary, 0.10)
             line: Theme.withAlpha(Theme.primary, 0.20)
             lineWidth: 1
-            RotationAnimator on rotation {
-                from: 0
-                to: 360
-                duration: 90000
-                loops: Animation.Infinite
-                running: Theme.m3Expressive && root.open && !Theme.motionOff
-            }
+            spinDuration: 90000
+            spinning: Theme.m3Expressive && root.open && !Theme.motionOff
         }
 
         ColumnLayout {
@@ -472,13 +467,8 @@ Item {
                             color: Theme.withAlpha(Theme.primary, 0.16)
                             line: Theme.withAlpha(Theme.primary, 0.35)
                             lineWidth: 1.2
-                            RotationAnimator on rotation {
-                                from: 0
-                                to: 360
-                                duration: 50000
-                                loops: Animation.Infinite
-                                running: Theme.m3Expressive && root.open && !Theme.motionOff
-                            }
+                            spinDuration: 50000
+                            spinning: Theme.m3Expressive && root.open && !Theme.motionOff
                         }
                         Rectangle {
                             visible: !Theme.m3Expressive

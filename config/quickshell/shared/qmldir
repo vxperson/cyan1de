@@ -14,6 +14,8 @@ M3RollingDigit 1.0 M3RollingDigit.qml
 M3RollingClock 1.0 M3RollingClock.qml
 M3AnimatedShape 1.0 M3AnimatedShape.qml
 M3IconBadge 1.0 M3IconBadge.qml
+singleton M3Ticker 1.0 M3Ticker.qml
+M3Tick 1.0 M3Tick.qml
 CyanIcon 1.0 CyanIcon.qml
 PixelIcon 1.0 PixelIcon.qml
 PixelGlyph 1.0 PixelGlyph.qml

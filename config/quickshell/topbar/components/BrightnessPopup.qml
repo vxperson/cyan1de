@@ -63,6 +63,7 @@ Item {
                 iconSize: 17
                 fontFamily: Theme.font
                 iconFont: Theme.iconFont
+                pixelArt: Theme.pixelIcons
             }
 
             PixelGlyph {
@@ -71,7 +72,7 @@ Item {
                 fontFamily: Theme.iconFont
                 pixelSize: 18
                 pixelIconSize: 22
-                pixelArt: true
+                pixelArt: Theme.pixelIcons
                 color: Theme.yellow
             }
 
@@ -161,7 +162,7 @@ Item {
                 fontFamily: Theme.iconFont
                 pixelSize: Theme.iconSize + 1
                 pixelIconSize: 20
-                pixelArt: !Theme.m3Expressive
+                pixelArt: Theme.pixelIcons
                 color: NightLight.enabled ? Theme.yellow : Theme.dim
             }
 

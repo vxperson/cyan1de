@@ -14,6 +14,9 @@ Item {
 
     property bool shown: false
     property real reveal: 0
+    // What is painted: 1% steps, so the spring's invisible tail does not repaint
+    // the whole surface at every vsync.
+    readonly property real drawnReveal: Math.round(root.reveal * 100) / 100
     property bool closing: false
     property bool glassCaptured: false
     property string query: ""
@@ -864,7 +867,7 @@ Item {
                 + " queued=" + (root.iconQueue ? root.iconQueue.length : 0)
                 + " reveal=" + Number(root.reveal).toFixed(3)
                 + " scale=" + Number(root.enterScale
-                    + (1 - root.enterScale) * root.reveal).toFixed(3)
+                    + (1 - root.enterScale) * root.drawnReveal).toFixed(3)
                 + " query=" + JSON.stringify(root.query)
                 + " selected=" + root.selected;
         }
@@ -895,7 +898,7 @@ Item {
 
         Loader {
             anchors.fill: card
-            opacity: Math.max(0, Math.min(1, root.reveal))
+            opacity: Math.max(0, Math.min(1, root.drawnReveal))
             z: 1000
             source: "SoftwareDimOverlay.qml"
             onLoaded: item.radius = Qt.binding(function() { return card.radius; })
@@ -955,7 +958,7 @@ Item {
             anchors.margins: -1
             radius: card.radius + 1
             color: "#66000000"
-            opacity: Math.max(0, Math.min(1, root.reveal))
+            opacity: Math.max(0, Math.min(1, root.drawnReveal))
             z: -1
         }
 
@@ -1026,14 +1029,9 @@ Item {
                 color: Theme.withAlpha(Theme.primary, 0.07)
                 line: Theme.withAlpha(Theme.primary, 0.14)
                 lineWidth: 1.5
-                RotationAnimator on rotation {
-                    from: 0
-                    to: 360
-                    duration: 120000
-                    loops: Animation.Infinite
-                    running: Theme.m3Expressive && root.shown
-                        && !root.closing && !Theme.motionOff
-                }
+                spinDuration: 120000
+                spinning: Theme.m3Expressive && root.shown
+                    && !root.closing && !Theme.motionOff
             }
 
             M3AnimatedShape {
@@ -1051,21 +1049,16 @@ Item {
                 color: Theme.withAlpha(Theme.accentAlt, 0.07)
                 line: Theme.withAlpha(Theme.accentAlt, 0.14)
                 lineWidth: 1.3
-                RotationAnimator on rotation {
-                    from: 360
-                    to: 0
-                    duration: 150000
-                    loops: Animation.Infinite
-                    running: Theme.m3Expressive && root.shown
-                        && !root.closing && !Theme.motionOff
-                }
+                spinDuration: -150000
+                spinning: Theme.m3Expressive && root.shown
+                    && !root.closing && !Theme.motionOff
             }
 
             opacity: Math.max(0, Math.min(1,
-                root.reveal * (Theme.m3Expressive ? 1.25 : 1.0)))
-            scale: root.enterScale + (1 - root.enterScale) * root.reveal
+                root.drawnReveal * (Theme.m3Expressive ? 1.25 : 1.0)))
+            scale: root.enterScale + (1 - root.enterScale) * root.drawnReveal
             transform: Translate {
-                y: -(1 - root.reveal) * root.enterOffset
+                y: -(1 - root.drawnReveal) * root.enterOffset
             }
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -1146,6 +1139,7 @@ Item {
                             iconSize: 15
                             fontFamily: Theme.font
                             iconFont: Theme.iconFont
+                            pixelArt: Theme.pixelIcons
                             rotation: Theme.m3Expressive
                                 && (root.webMode || root.calcMode
                                     || root.fileMode || root.query.length > 0)
@@ -1172,7 +1166,7 @@ Item {
 
                             pixelIconSize: 22
 
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: Theme.dim
                         }
 
@@ -1591,7 +1585,7 @@ Item {
                                         fontFamily: Theme.iconFont
                                         pixelSize: 20
                                         pixelIconSize: 24
-                                        pixelArt: !Theme.m3Expressive
+                                        pixelArt: Theme.pixelIcons
                                         color: row.highlighted && Theme.m3Expressive
                                             ? Theme.onSecondaryContainer : Theme.accent
                                         scale: row.highlighted && Theme.m3Expressive ? 1.06 : 1
@@ -1688,14 +1682,9 @@ Item {
                             color: Theme.primaryContainer
                             line: Theme.withAlpha(Theme.primary, 0.35)
                             lineWidth: 1
-                            RotationAnimator on rotation {
-                                from: 0
-                                to: 360
-                                duration: 60000
-                                loops: Animation.Infinite
-                                running: Theme.m3Expressive && !Theme.motionOff
-                                    && root.shown && list.count === 0
-                            }
+                            spinDuration: 60000
+                            spinning: Theme.m3Expressive && !Theme.motionOff
+                                && root.shown && list.count === 0
                         }
 
                         Text {

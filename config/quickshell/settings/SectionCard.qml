@@ -37,13 +37,8 @@ Rectangle {
         color: Theme.withAlpha(Theme.primary, 0.12)
         line: Theme.withAlpha(Theme.primary, 0.26)
         lineWidth: 1
-        RotationAnimator on rotation {
-            from: 0
-            to: 360
-            duration: 52000
-            loops: Animation.Infinite
-            running: Theme.m3Expressive && !Theme.motionOff
-        }
+        spinDuration: 52000
+        spinning: Theme.m3Expressive && !Theme.motionOff
     }
 
     ColumnLayout {

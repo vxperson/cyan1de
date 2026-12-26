@@ -224,7 +224,7 @@ Rectangle {
 
                         pixelIconSize: 16
 
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: Theme.subtext
                     }
 
@@ -315,7 +315,7 @@ Rectangle {
 
                             pixelIconSize: 15
 
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: markDeleteMouse.containsMouse
                                 || markDeleteButton.activeFocus
                                 || markDeleteButton.keyboardFocused
@@ -469,7 +469,7 @@ Rectangle {
 
                             pixelIconSize: 14
 
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: Theme.accent
                         }
 
@@ -496,7 +496,7 @@ Rectangle {
 
                                 pixelIconSize: 15
 
-                                pixelArt: !Theme.m3Expressive
+                                pixelArt: Theme.pixelIcons
                                 color: Theme.subtext
                             }
 
@@ -550,7 +550,7 @@ Rectangle {
 
                                 pixelIconSize: 15
 
-                                pixelArt: !Theme.m3Expressive
+                                pixelArt: Theme.pixelIcons
                                 color: deleteMouse.containsMouse
                                     || eventDeleteButton.activeFocus
                                     || eventDeleteButton.keyboardFocused
@@ -720,7 +720,7 @@ Rectangle {
 
                     pixelIconSize: 16
 
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: root.reminderOn ? Theme.accent : Theme.dim
                 }
 

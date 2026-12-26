@@ -428,7 +428,7 @@ Rectangle {
 
                     pixelIconSize: 17
 
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: Theme.m3Expressive
                         ? Theme.onPrimaryContainer : Theme.accent
                 }
@@ -520,7 +520,7 @@ Rectangle {
 
                     pixelIconSize: 14
 
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: clearArea.containsMouse ? Theme.red : Theme.subtext
                     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
                 }
@@ -779,7 +779,7 @@ Rectangle {
 
                                     pixelIconSize: 13
 
-                                    pixelArt: !Theme.m3Expressive
+                                    pixelArt: Theme.pixelIcons
                                     color: entryCloseButton.hovered
                                         ? Theme.red : Theme.dim
 
@@ -886,13 +886,8 @@ Rectangle {
                         color: Theme.primaryContainer
                         line: Theme.withAlpha(Theme.primary, 0.35)
                         lineWidth: 1
-                        RotationAnimator on rotation {
-                            from: 0
-                            to: 360
-                            duration: 60000
-                            loops: Animation.Infinite
-                            running: Theme.m3Expressive && !Theme.motionOff
-                        }
+                        spinDuration: 60000
+                        spinning: Theme.m3Expressive && !Theme.motionOff
                     }
 
                     Rectangle {
@@ -911,7 +906,7 @@ Rectangle {
 
                         pixelIconSize: 24
 
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: Theme.m3Expressive
                             ? Theme.onPrimaryContainer : Theme.dim
                     }

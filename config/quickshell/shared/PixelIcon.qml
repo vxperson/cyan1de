@@ -1,7 +1,7 @@
 import QtQuick
 import "pixelIcons.js" as PixelIcons
 
-// Crisp pixel-art icon renderer used in Default mode. Sprites live in
+// Crisp pixel-art icon renderer used by the pixel icon set. Sprites live in
 // pixelIcons.js as 11x11 grids and are drawn on integer pixel boundaries so
 // they stay sharp without smoothing or fractional cell sizes. If no sprite is
 // available the original glyph is drawn with the supplied font as a fallback.

@@ -62,7 +62,7 @@ Item {
         fontFamily: Theme.iconFont
         pixelSize: 15
         pixelIconSize: 22
-        pixelArt: !Theme.m3Expressive
+        pixelArt: Theme.pixelIcons
         color: hover.containsMouse ? Theme.text : Theme.subtext
         rotation: Theme.m3Expressive && root.spin && hover.containsMouse ? 90 : 0
         Behavior on color { ColorAnimation { duration: Theme.motionFast } }

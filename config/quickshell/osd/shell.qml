@@ -553,14 +553,9 @@ ShellRoot {
                         color: Theme.withAlpha(osd.tone, 0.20)
                         line: Theme.withAlpha(osd.tone, 0.45)
                         lineWidth: 1.2
-                        RotationAnimator on rotation {
-                            from: 0
-                            to: 360
-                            duration: 42000
-                            loops: Animation.Infinite
-                            running: Theme.m3Expressive && osd.shown
-                                && !osd.closing && !Theme.motionOff
-                        }
+                        spinDuration: 42000
+                        spinning: Theme.m3Expressive && osd.shown
+                            && !osd.closing && !Theme.motionOff
                     }
 
                     Text {

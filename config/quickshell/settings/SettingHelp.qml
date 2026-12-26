@@ -62,6 +62,8 @@ QtObject {
         "Alacritty blur": "Blur the terminal background through the Alacritty config.",
         "Alacritty blur strength": "How strong the Alacritty background blur is.",
         "Hyprland blur radius": "Blur radius used by Hyprland.",
+        "Automatic icon set switching": "Use pixel art icons in Default and regular icons in M3 Expressive. Turn off to choose the icon set yourself.",
+        "Icon set": "Icons used across every Quickshell surface, in either style.",
         "Beat effects": "Make M3 Expressive progress bars, shapes and edge ribbons bounce and spin in time with the music.",
         "Edge waves": "Show wavy beat-reactive ribbons along the left and right screen edges while music plays.",
         "Fingerprint recognition": "Allow the lock screen to unlock with an enrolled fingerprint. Turn it off to require your password only.",

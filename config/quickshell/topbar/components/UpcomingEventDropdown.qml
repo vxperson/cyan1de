@@ -230,7 +230,7 @@ Rectangle {
                     fontFamily: Theme.iconFont
                     pixelSize: 10
                     pixelIconSize: 16
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: Theme.accent
                 }
             }

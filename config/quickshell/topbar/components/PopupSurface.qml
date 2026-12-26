@@ -19,6 +19,9 @@ Rectangle {
     property var owner: null
     property bool manageWindow: true
     property real reveal: 0
+    // What is painted: 1% steps, so the spring's invisible tail does not repaint
+    // the whole surface at every vsync.
+    readonly property real drawnReveal: Math.round(root.reveal * 100) / 100
     property bool closing: false
     // The frame appears first; content is revealed once the opening animation
     // is nearly finished.
@@ -157,11 +160,11 @@ Rectangle {
     border.width: (root.attached || Theme.glassEnabled) ? 0 : 1
     border.color: Theme.m3Expressive ? Theme.outlineVariant : Theme.border
 
-    opacity: root.reveal
-    scale: root.enterScale + (1 - root.enterScale) * root.reveal
+    opacity: root.drawnReveal
+    scale: root.enterScale + (1 - root.enterScale) * root.drawnReveal
     transform: Translate {
-        x: root.enterX * (1 - root.reveal)
-        y: root.enterY * (1 - root.reveal)
+        x: root.enterX * (1 - root.drawnReveal)
+        y: root.enterY * (1 - root.drawnReveal)
     }
 
     Behavior on reveal {
@@ -702,14 +705,9 @@ Rectangle {
             color: Theme.withAlpha(Theme.primary, 0.08)
             line: Theme.withAlpha(Theme.primary, 0.15)
             lineWidth: 1.3
-            RotationAnimator on rotation {
-                from: 0
-                to: 360
-                duration: 110000
-                loops: Animation.Infinite
-                running: Theme.m3Expressive && root.reveal > 0.01
-                    && !Theme.motionOff
-            }
+            spinDuration: 110000
+            spinning: Theme.m3Expressive && root.reveal > 0.01
+                && !Theme.motionOff
         }
 
         M3AnimatedShape {
@@ -728,21 +726,16 @@ Rectangle {
             color: Theme.withAlpha(Theme.accentAlt, 0.08)
             line: Theme.withAlpha(Theme.accentAlt, 0.15)
             lineWidth: 1.1
-            RotationAnimator on rotation {
-                from: 360
-                to: 0
-                duration: 140000
-                loops: Animation.Infinite
-                running: Theme.m3Expressive && root.reveal > 0.01
-                    && !Theme.motionOff
-            }
+            spinDuration: -140000
+            spinning: Theme.m3Expressive && root.reveal > 0.01
+                && !Theme.motionOff
         }
     }
 
     Flickable {
         id: flick
         visible: root.reveal > 0.35
-        opacity: Math.max(0, Math.min(1, (root.reveal - 0.3) / 0.6))
+        opacity: Math.max(0, Math.min(1, (root.drawnReveal - 0.3) / 0.6))
         scale: 0.965 + 0.035 * opacity
         transformOrigin: Item.Center
         anchors {

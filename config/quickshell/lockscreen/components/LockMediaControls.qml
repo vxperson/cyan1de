@@ -549,13 +549,8 @@ ColumnLayout {
                         root.playing ? 0.42 : 0.18)
                     lineWidth: 1.5
                     scale: root.playing ? 1 : 0.88
-                    RotationAnimator on rotation {
-                        from: 0
-                        to: 360
-                        duration: root.playing ? 18000 : 52000
-                        loops: Animation.Infinite
-                        running: Theme.m3Expressive && !Theme.motionOff
-                    }
+                    spinDuration: root.playing ? 18000 : 52000
+                    spinning: Theme.m3Expressive && !Theme.motionOff
                     Behavior on scale {
                         enabled: Theme.m3Expressive && !Theme.motionOff
                         NumberAnimation {
@@ -636,7 +631,7 @@ ColumnLayout {
 
                     pixelIconSize: 22
 
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: Theme.subtext
                     visible: coverImage.status !== Image.Ready
                 }
@@ -918,7 +913,7 @@ ColumnLayout {
 
                         pixelIconSize: 19
 
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: Theme.text
                     }
 
@@ -1107,7 +1102,7 @@ ColumnLayout {
 
                         pixelIconSize: 19
 
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: Theme.text
                     }
 

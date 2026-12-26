@@ -159,17 +159,12 @@ Item {
         }
     }
 
-    // Vsync-locked wave phase. frameTime is the real delta in seconds, so the
-    // wave travels the same distance per second at 60Hz, 144Hz and 280Hz.
-    // Beat-reactive waves use the same delta-time integration instead of
-    // waiting for 30Hz cava frames, keeping Canvas repaints frame-smooth.
-    FrameAnimation {
+    // Delta-time wave phase on the shared clock: the wave travels the same
+    // distance per second at any refresh rate, about half a pixel per repaint.
+    M3Tick {
         running: root.waveActive
-        onTriggered: {
-            const raw = Number(frameTime);
-            if (!(raw > 0))
-                return;
-            const dt = Math.min(0.08, raw);
+        fast: true
+        onTriggered: dt => {
             const speed = root.beatReactive
                 ? 4.92 + AudioBeat.beatLevel * 6.4
                 : (Math.PI * 2 / 1.4);

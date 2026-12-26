@@ -86,11 +86,11 @@ ComboBox {
     }
 
     indicator: PixelGlyph {
-        glyph: "󰸾"
+        glyph: "󰅀"
         fontFamily: Theme.iconFont
         pixelSize: 12
         pixelIconSize: 18
-        pixelArt: !Theme.m3Expressive
+        pixelArt: Theme.pixelIcons
         color: Theme.subtext
         anchors.right: parent.right
         anchors.rightMargin: 7

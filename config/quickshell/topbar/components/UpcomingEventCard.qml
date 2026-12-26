@@ -166,7 +166,7 @@ Rectangle {
             fontFamily: Theme.iconFont
             pixelSize: 12
             pixelIconSize: 18
-            pixelArt: !Theme.m3Expressive
+            pixelArt: Theme.pixelIcons
             color: pillMouse.containsMouse ? Theme.accent : Theme.dim
         }
 
@@ -209,7 +209,7 @@ Rectangle {
             fontFamily: Theme.iconFont
             pixelSize: 12
             pixelIconSize: 18
-            pixelArt: !Theme.m3Expressive
+            pixelArt: Theme.pixelIcons
             color: Theme.accent
         }
 
@@ -253,7 +253,7 @@ Rectangle {
                     fontFamily: Theme.iconFont
                     pixelSize: 12
                     pixelIconSize: 18
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: toggleMouse.containsMouse || root.dropdownOpen
                         ? Theme.accent : Theme.subtext
                 }

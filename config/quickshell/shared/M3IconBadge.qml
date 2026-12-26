@@ -20,6 +20,7 @@ Item {
     property int iconSize: 18
     property string fontFamily: "sans-serif"
     property string iconFont: ""
+    property bool pixelArt: false
     property real glyphScale: 1
 
     implicitWidth: 36
@@ -35,21 +36,17 @@ Item {
         color: root.color
         line: root.line
         lineWidth: root.lineWidth
-        RotationAnimator on rotation {
-            from: 0
-            to: 360
-            duration: root.spinDuration
-            loops: Animation.Infinite
-            running: root.animate && root.spin
-        }
+        spinDuration: root.spinDuration
+        spinning: root.animate && root.spin
     }
 
-    Text {
+    PixelGlyph {
         anchors.centerIn: parent
-        text: root.glyph
-        font.family: root.iconFont.length > 0
+        glyph: root.glyph
+        fontFamily: root.iconFont.length > 0
             ? root.iconFont : root.fontFamily
-        font.pixelSize: root.iconSize
+        pixelSize: root.iconSize
+        pixelArt: root.pixelArt
         color: root.iconColor
         scale: root.glyphScale
     }

@@ -363,7 +363,7 @@ Rectangle {
 
                     pixelIconSize: 15
 
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: Theme.subtext
                 }
 
@@ -1157,7 +1157,7 @@ Rectangle {
 
                         pixelIconSize: 15
 
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: root.formNotify ? Theme.accent : Theme.dim
 
                         Behavior on color {
@@ -1514,7 +1514,7 @@ Rectangle {
 
                                         pixelIconSize: 14
 
-                                        pixelArt: !Theme.m3Expressive
+                                        pixelArt: Theme.pixelIcons
                                         color: Theme.subtext
                                     }
 
@@ -1574,7 +1574,7 @@ Rectangle {
 
                                         pixelIconSize: 14
 
-                                        pixelArt: !Theme.m3Expressive
+                                        pixelArt: Theme.pixelIcons
                                         color: root.duplicatingId
                                             === entryDelegate.entry.id
                                             ? Theme.accent : Theme.subtext
@@ -1633,7 +1633,7 @@ Rectangle {
 
                                         pixelIconSize: 14
 
-                                        pixelArt: !Theme.m3Expressive
+                                        pixelArt: Theme.pixelIcons
                                         color: delSlotMouse.containsMouse
                                             ? Theme.red : Theme.subtext
                                     }

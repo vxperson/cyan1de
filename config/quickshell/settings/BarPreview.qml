@@ -893,19 +893,19 @@ Rectangle {
                                     PixelGlyph {
                                         anchors.centerIn: parent
                                         visible: root.elementIsIcon(elementKey)
-                                            && !Theme.m3Expressive
+                                            && Theme.pixelIcons
                                         glyph: root.elementLabel(elementKey)
                                         fontFamily: Theme.iconFont
                                         pixelSize: root.elementFontSize(elementKey)
                                         pixelIconSize: 18
-                                        pixelArt: true
+                                        pixelArt: Theme.pixelIcons
                                         color: Theme.accent
                                     }
 
                                     Text {
                                         anchors.centerIn: parent
                                         visible: !(root.elementIsIcon(elementKey)
-                                            && !Theme.m3Expressive)
+                                            && Theme.pixelIcons)
                                         width: parent.width
                                             - (root.mode === "elements" ? 10 : 4)
                                         text: root.elementLabel(elementKey)
@@ -1065,19 +1065,19 @@ Rectangle {
                             PixelGlyph {
                                 anchors.centerIn: parent
                                 visible: root.elementIsIcon(elementKey)
-                                    && !Theme.m3Expressive
+                                    && Theme.pixelIcons
                                 glyph: root.elementLabel(elementKey)
                                 fontFamily: Theme.iconFont
                                 pixelSize: root.elementFontSize(elementKey)
                                 pixelIconSize: 16
-                                pixelArt: true
+                                pixelArt: Theme.pixelIcons
                                 color: Theme.accent
                             }
 
                             Text {
                                 anchors.centerIn: parent
                                 visible: !(root.elementIsIcon(elementKey)
-                                    && !Theme.m3Expressive)
+                                    && Theme.pixelIcons)
                                 width: parent.width - 4
                                 text: root.elementLabel(elementKey)
                                 font.family: root.elementIsIcon(elementKey)
@@ -1133,19 +1133,19 @@ Rectangle {
                 PixelGlyph {
                     anchors.centerIn: parent
                     visible: root.elementIsIcon(elementGhost.elementKey)
-                        && !Theme.m3Expressive
+                        && Theme.pixelIcons
                     glyph: root.elementLabel(elementGhost.elementKey)
                     fontFamily: Theme.iconFont
                     pixelSize: root.elementFontSize(elementGhost.elementKey)
                     pixelIconSize: 16
-                    pixelArt: true
+                    pixelArt: Theme.pixelIcons
                     color: Theme.accent
                 }
 
                 Text {
                     anchors.centerIn: parent
                     visible: !(root.elementIsIcon(elementGhost.elementKey)
-                        && !Theme.m3Expressive)
+                        && Theme.pixelIcons)
                     width: parent.width - 4
                     text: root.elementLabel(elementGhost.elementKey)
                     font.family: root.elementIsIcon(elementGhost.elementKey)
@@ -1217,20 +1217,20 @@ Rectangle {
                         PixelGlyph {
                             anchors.centerIn: parent
                             visible: root.elementIsIcon(heldKey)
-                                && !Theme.m3Expressive
+                                && Theme.pixelIcons
                             glyph: root.elementLabel(heldKey)
                             fontFamily: Theme.iconFont
                             pixelSize: Math.min(
                                 root.elementFontSize(heldKey), 12)
                             pixelIconSize: 16
-                            pixelArt: true
+                            pixelArt: Theme.pixelIcons
                             color: Theme.accent
                         }
 
                         Text {
                             anchors.centerIn: parent
                             visible: !(root.elementIsIcon(heldKey)
-                                && !Theme.m3Expressive)
+                                && Theme.pixelIcons)
                             width: parent.width - 4
                             text: root.elementLabel(heldKey)
                             font.family: root.elementIsIcon(heldKey)

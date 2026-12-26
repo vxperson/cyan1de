@@ -22,6 +22,9 @@ QtObject {
     readonly property string uiStyle: data.uiStyle === "m3_expressive"
         ? "m3_expressive" : "default"
     readonly property bool m3Expressive: uiStyle === "m3_expressive"
+    // Pixel-art icons follow the style unless automatic switching is off.
+    readonly property bool pixelIcons: data.icons && data.icons.auto === false
+        ? data.icons.set === "pixel" : !m3Expressive
     readonly property string styleFont: m3Expressive ? "Google Sans"
         : "JetBrainsMono Nerd Font"
     // Glyph-only controls use Nerd Font directly so icons survive any
@@ -107,7 +110,10 @@ QtObject {
     readonly property real m3eSpring: m3Expressive ? 4.2 : 32.0
     readonly property real m3eDamping: m3Expressive ? 0.30 : 1.0
     readonly property real m3eMass: 1.0
-    readonly property real m3eEpsilon: 0.001
+    readonly property real m3eEpsilon: 0.005
+    // Pixel-valued springs stop at a quarter pixel: the invisible tail would
+    // otherwise repaint its surface for another half second.
+    readonly property real m3ePixelEpsilon: 0.25
     readonly property real m3eSpringScale: m3Expressive ? 0.92 : 0.97
     readonly property real motionEnterScale: motionOff ? 1.0 : 0.962
     readonly property int motionEnterOffset: motionOff ? 0 : 14

@@ -110,7 +110,7 @@ Item {
                 fontFamily: Theme.iconFont
                 pixelSize: 8
                 pixelIconSize: 12
-                pixelArt: !Theme.m3Expressive
+                pixelArt: Theme.pixelIcons
                 color: Theme.m3Expressive
                     ? Theme.onSecondaryContainer : Theme.bg
             }

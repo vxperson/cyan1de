@@ -93,7 +93,7 @@ Rectangle {
             spring: root.spring
             damping: root.damping
             mass: Theme.m3eMass
-            epsilon: Theme.m3eEpsilon
+            epsilon: Theme.m3ePixelEpsilon
         }
     }
 

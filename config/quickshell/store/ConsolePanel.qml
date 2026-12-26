@@ -149,7 +149,7 @@ Item {
                     fontFamily: Theme.iconFont
                     pixelSize: 11
                     pixelIconSize: 16
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: hideArea.containsMouse || hideButton.activeFocus
                         ? Theme.text : Theme.subtext
                 }

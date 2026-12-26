@@ -111,6 +111,7 @@ Item {
                 iconSize: 18
                 fontFamily: Theme.font
                 iconFont: Theme.iconFont
+                pixelArt: Theme.pixelIcons
             }
 
             PixelGlyph {
@@ -131,7 +132,7 @@ Item {
                 fontFamily: Theme.iconFont
                 pixelSize: 20
                 pixelIconSize: 24
-                pixelArt: true
+                pixelArt: Theme.pixelIcons
                 color: popup.battery && popup.percent < 20
                     ? Theme.red
                     : Theme.green

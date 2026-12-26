@@ -1049,7 +1049,7 @@ ColumnLayout {
                             fontFamily: Theme.iconFont
                             pixelSize: 13
                             pixelIconSize: 20
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: Theme.accent
                         }
 
@@ -1121,7 +1121,7 @@ ColumnLayout {
                     fontFamily: Theme.iconFont
                     pixelSize: 13
                     pixelIconSize: 20
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: root.fpToneColor()
                 }
 
@@ -1318,7 +1318,7 @@ ColumnLayout {
                         fontFamily: Theme.iconFont
                         pixelSize: 16
                         pixelIconSize: 24
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: Theme.m3Expressive
                             ? Theme.primary : Theme.accent
                     }
@@ -1487,7 +1487,7 @@ ColumnLayout {
                             fontFamily: Theme.iconFont
                             pixelSize: 15
                             pixelIconSize: 22
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: Theme.primary
                         }
 
@@ -1636,7 +1636,7 @@ ColumnLayout {
                             fontFamily: Theme.iconFont
                             pixelSize: 17
                             pixelIconSize: root.fpEnrollCompleted ? 26 : 24
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: root.fpToneColor()
                         }
                     }
@@ -1767,7 +1767,7 @@ ColumnLayout {
                         fontFamily: Theme.iconFont
                         pixelSize: 15
                         pixelIconSize: 22
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: Theme.primary
                     }
                 }
@@ -1935,7 +1935,7 @@ ColumnLayout {
                         fontFamily: Theme.iconFont
                         pixelSize: 15
                         pixelIconSize: 22
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: Theme.primary
                     }
                 }
@@ -2102,7 +2102,7 @@ ColumnLayout {
                         fontFamily: Theme.iconFont
                         pixelSize: 15
                         pixelIconSize: 22
-                        pixelArt: !Theme.m3Expressive
+                        pixelArt: Theme.pixelIcons
                         color: Theme.red
                     }
                 }

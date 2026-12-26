@@ -133,7 +133,7 @@ Item {
                     spring: Theme.m3eSpring
                     damping: Theme.m3eDamping
                     mass: Theme.m3eMass
-                    epsilon: Theme.m3eEpsilon
+                    epsilon: Theme.m3ePixelEpsilon
                 }
             }
             Behavior on width {
@@ -152,7 +152,7 @@ Item {
                 fontFamily: Theme.iconFont
                 pixelSize: 11
                 pixelIconSize: 15
-                pixelArt: !Theme.m3Expressive
+                pixelArt: Theme.pixelIcons
                 color: Theme.m3Expressive ? Theme.primary : Theme.accent
                 opacity: root.checked ? 1 : 0
                 scale: root.checked ? 1 : 0.5

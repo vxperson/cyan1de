@@ -870,13 +870,8 @@ Item {
                             color: Theme.withAlpha(Theme.primary, 0.16)
                             line: Theme.withAlpha(Theme.primary, 0.35)
                             lineWidth: 1.4
-                            RotationAnimator on rotation {
-                                from: 0
-                                to: 360
-                                duration: 80000
-                                loops: Animation.Infinite
-                                running: Theme.m3Expressive && !Theme.motionOff
-                            }
+                            spinDuration: 80000
+                            spinning: Theme.m3Expressive && !Theme.motionOff
                         }
                         Rectangle {
                             visible: !Theme.m3Expressive

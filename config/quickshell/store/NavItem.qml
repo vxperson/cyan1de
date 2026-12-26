@@ -121,6 +121,7 @@ Item {
             iconSize: 14
             fontFamily: Theme.font
             iconFont: Theme.iconFont
+            pixelArt: Theme.pixelIcons
         }
 
         PixelGlyph {
@@ -130,7 +131,7 @@ Item {
             fontFamily: Theme.iconFont
             pixelSize: 16
             pixelIconSize: 22
-            pixelArt: true
+            pixelArt: Theme.pixelIcons
             color: root.active ? Theme.accent : Theme.dim
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
         }

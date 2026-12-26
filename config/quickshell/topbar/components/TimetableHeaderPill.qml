@@ -171,7 +171,7 @@ Rectangle {
             fontFamily: Theme.iconFont
             pixelSize: 13
             pixelIconSize: 18
-            pixelArt: !Theme.m3Expressive
+            pixelArt: Theme.pixelIcons
             color: Theme.dim
         }
 

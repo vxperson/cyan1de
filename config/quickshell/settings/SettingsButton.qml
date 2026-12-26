@@ -91,7 +91,7 @@ Rectangle {
             fontFamily: Theme.iconFont
             pixelSize: 13
             pixelIconSize: 22
-            pixelArt: !Theme.m3Expressive
+            pixelArt: Theme.pixelIcons
             color: root.primary
                 ? (Theme.m3Expressive ? Theme.onPrimary : Theme.bg)
                 : (root.danger ? Theme.red : Theme.accent)

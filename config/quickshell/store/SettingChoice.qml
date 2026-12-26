@@ -152,7 +152,7 @@ Item {
                                 fontFamily: Theme.iconFont
                                 pixelSize: 9
                                 pixelIconSize: 14
-                                pixelArt: !Theme.m3Expressive
+                                pixelArt: Theme.pixelIcons
                                 color: Theme.onPrimary
                                 scale: active ? 1 : 0.3
                                 Behavior on scale {

@@ -255,7 +255,7 @@ ColumnLayout {
                             fontFamily: Theme.iconFont
                             pixelSize: 10
                             pixelIconSize: 14
-                            pixelArt: !Theme.m3Expressive
+                            pixelArt: Theme.pixelIcons
                             color: Theme.bg
                         }
                     }

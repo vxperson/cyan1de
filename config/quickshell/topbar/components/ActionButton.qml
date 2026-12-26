@@ -240,7 +240,7 @@ Rectangle {
             fontFamily: Theme.iconFont
             pixelSize: 19
             pixelIconSize: 22
-            pixelArt: !Theme.m3Expressive
+            pixelArt: Theme.pixelIcons
             color: root.danger ? Theme.red : root.accent
 
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }

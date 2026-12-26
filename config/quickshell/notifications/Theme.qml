@@ -104,6 +104,9 @@ QtObject {
     readonly property string uiStyle: data.uiStyle === "m3_expressive"
         ? "m3_expressive" : "default"
     readonly property bool m3Expressive: uiStyle === "m3_expressive"
+    // Pixel-art icons follow the style unless automatic switching is off.
+    readonly property bool pixelIcons: data.icons && data.icons.auto === false
+        ? data.icons.set === "pixel" : !m3Expressive
     readonly property string styleFont: m3Expressive ? "Google Sans"
         : "JetBrainsMono Nerd Font"
     // Glyph-only controls use Nerd Font directly so icons survive any

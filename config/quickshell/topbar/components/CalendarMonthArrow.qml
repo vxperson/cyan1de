@@ -136,7 +136,7 @@ Item {
         fontFamily: Theme.iconFont
         pixelSize: 14
         pixelIconSize: 18
-        pixelArt: !Theme.m3Expressive
+        pixelArt: Theme.pixelIcons
         color: arrowMouse.containsMouse || root.activeFocus
             ? Theme.accentSoft : Theme.subtext
 

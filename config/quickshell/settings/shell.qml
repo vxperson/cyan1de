@@ -158,6 +158,8 @@ ShellRoot {
         add("UI style", 0, "fonts", "default m3 expressive material material3 google sans", "Switch between the classic cyan1de interface and Material 3 Expressive.");
         add("Font family", 0, "fonts", "typography font switcher google sans jetbrains ttf", "Choose the font family used across Quickshell and the desktop.");
         add("Font Switcher", 0, "fonts", "drop ttf otf browse import typography font", "Drag and drop a .ttf or .otf font file, or browse for one.");
+        add("Automatic icon set switching", 0, "fonts", "icons pixel art regular style", "Use pixel art icons in Default and regular icons in M3 Expressive.");
+        add("Icon set", 0, "fonts", "icons pixel art regular nerd font glyphs", "Choose pixel art or regular icons for either style.");
         add("Import font", 0, "fonts", "drop ttf otf browse add typeface", "Install a font file into the user font directory and select it.");
 
         // Appearance — Themes
@@ -496,6 +498,8 @@ ShellRoot {
     property string uiStyle: "default"
     property string fontFamily: "JetBrainsMono Nerd Font"
     property bool fontCustom: false
+    property bool iconSetAuto: true
+    property string iconSet: ""   // "" until the user picks one
     property var fontFamilies: ["JetBrainsMono Nerd Font", "Noto Sans"]
     property bool fontsLoaded: false
     readonly property bool softwareRenderer:
@@ -1274,6 +1278,7 @@ ShellRoot {
                 family: "JetBrainsMono Nerd Font",
                 custom: false
             },
+            icons: { auto: true, set: "" },
             themeColors: {
                 dark: { surface: "#11141b", pill: "#121722" },
                 light: { surface: "#f5f6f8", pill: "#ffffff" }
@@ -1581,6 +1586,11 @@ ShellRoot {
             ? "Google Sans" : "JetBrainsMono Nerd Font";
         fontFamily = asText(savedFonts.family, presetFamily);
         fontCustom = asBool(savedFonts.custom, d.fonts.custom);
+        const savedIcons = (s && s.icons && typeof s.icons === "object")
+            ? s.icons : ({});
+        iconSetAuto = asBool(savedIcons.auto, d.icons.auto);
+        iconSet = savedIcons.set === "regular" || savedIcons.set === "pixel"
+            ? savedIcons.set : d.icons.set;
         cursorTheme = asText(c.theme, d.cursor.theme);
         cursorSize = Math.max(8, Math.min(96,
             asInt(c.size, d.cursor.size)));
@@ -1765,6 +1775,7 @@ ShellRoot {
                 family: fontFamily,
                 custom: fontCustom
             },
+            icons: { auto: iconSetAuto, set: iconSet },
             themeColors: themeColors,
             wallpaper: wallpaperPath,
             wallpaperMode: wallpaperMode,
@@ -2163,6 +2174,21 @@ ShellRoot {
             ? "M3 Expressive enabled" : "Default style enabled";
         root.statusColor = Theme.green;
         statusTimer.restart();
+    }
+
+    function setIconSetAuto(value) {
+        // Without an earlier choice, keep what is on screen.
+        if (!value && root.iconSet === "")
+            root.iconSet = Theme.pixelIcons ? "pixel" : "regular";
+        root.iconSetAuto = value;
+        root.saveSettings();
+        themeRefreshTimer.restart();
+    }
+
+    function setIconSet(value) {
+        root.iconSet = value;
+        root.saveSettings();
+        themeRefreshTimer.restart();
     }
 
     function setFontFamily(value) {
@@ -4969,14 +4995,9 @@ ShellRoot {
                 color: Theme.withAlpha(Theme.primary, 0.06)
                 line: Theme.withAlpha(Theme.primary, 0.12)
                 lineWidth: 1.5
-                RotationAnimator on rotation {
-                    from: 0
-                    to: 360
-                    duration: 130000
-                    loops: Animation.Infinite
-                    running: Theme.m3Expressive && root.shown
-                        && !Theme.motionOff
-                }
+                spinDuration: 130000
+                spinning: Theme.m3Expressive && root.shown
+                    && !Theme.motionOff
             }
 
             M3AnimatedShape {
@@ -4994,14 +5015,9 @@ ShellRoot {
                 color: Theme.withAlpha(Theme.accentAlt, 0.07)
                 line: Theme.withAlpha(Theme.accentAlt, 0.13)
                 lineWidth: 1.3
-                RotationAnimator on rotation {
-                    from: 360
-                    to: 0
-                    duration: 150000
-                    loops: Animation.Infinite
-                    running: Theme.m3Expressive && root.shown
-                        && !Theme.motionOff
-                }
+                spinDuration: -150000
+                spinning: Theme.m3Expressive && root.shown
+                    && !Theme.motionOff
             }
 
             ColumnLayout {
@@ -5126,6 +5142,7 @@ ShellRoot {
                                 iconSize: 12
                                 fontFamily: Theme.font
                                 iconFont: Theme.iconFont
+                                pixelArt: Theme.pixelIcons
                             }
 
                             PixelGlyph {
@@ -5134,7 +5151,7 @@ ShellRoot {
                                 fontFamily: Theme.iconFont
                                 pixelSize: 13
                                 pixelIconSize: 18
-                                pixelArt: true
+                                pixelArt: Theme.pixelIcons
                                 color: Theme.dim
                             }
 
@@ -5191,7 +5208,7 @@ ShellRoot {
                                     fontFamily: Theme.iconFont
                                     pixelSize: 9
                                     pixelIconSize: 14
-                                    pixelArt: !Theme.m3Expressive
+                                    pixelArt: Theme.pixelIcons
                                     color: Theme.dim
                                 }
 
@@ -5290,7 +5307,7 @@ ShellRoot {
                                         spring: Theme.m3eSpring
                                         damping: Theme.m3eDamping
                                         mass: Theme.m3eMass
-                                        epsilon: Theme.m3eEpsilon
+                                        epsilon: Theme.m3ePixelEpsilon
                                     }
                                 }
                             }
@@ -5406,7 +5423,9 @@ ShellRoot {
                                         pageOpacity = isCurrent ? 1 : 0;
                                     }
 
-                                    x: 16 + slideOffset
+                                    // Whole pixels: sub-pixel spring steps would repaint the
+                                    // page without moving it visibly.
+                                    x: 16 + Math.round(slideOffset)
                                     y: 16 + (index === 0 && !root.searchActive
                                         ? 50 : 0)
                                     width: contentWrapper.width - 32
@@ -5481,7 +5500,7 @@ ShellRoot {
                                             spring: Theme.m3eSpring
                                             damping: Theme.m3eDamping
                                             mass: Theme.m3eMass
-                                            epsilon: Theme.m3eEpsilon
+                                            epsilon: Theme.m3ePixelEpsilon
                                         }
                                         NumberAnimation {
                                             target: cachedPageLoader
@@ -5711,7 +5730,7 @@ ShellRoot {
                                         fontFamily: Theme.iconFont
                                         pixelSize: 13
                                         pixelIconSize: 18
-                                        pixelArt: !Theme.m3Expressive
+                                        pixelArt: Theme.pixelIcons
                                         color: Theme.accent
                                     }
 

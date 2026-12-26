@@ -425,14 +425,9 @@ Item {
             color: Theme.withAlpha(Theme.primary, 0.075)
             line: Theme.withAlpha(Theme.primary, 0.16)
             lineWidth: 2
-            RotationAnimator on rotation {
-                from: 0
-                to: 360
-                duration: 140000
-                loops: Animation.Infinite
-                running: Theme.m3Expressive && root.visible && !Theme.motionOff
-                    && root.reveal > 0.01
-            }
+            spinDuration: 140000
+            spinning: Theme.m3Expressive && root.visible && !Theme.motionOff
+                && root.reveal > 0.01
         }
 
         M3AnimatedShape {
@@ -445,14 +440,9 @@ Item {
             cycleInterval: 6800
             animate: Theme.m3Expressive && root.visible && !Theme.motionOff
             color: Theme.withAlpha(Theme.accentAlt, 0.07)
-            RotationAnimator on rotation {
-                from: 360
-                to: 0
-                duration: 180000
-                loops: Animation.Infinite
-                running: Theme.m3Expressive && root.visible && !Theme.motionOff
-                    && root.reveal > 0.01
-            }
+            spinDuration: -180000
+            spinning: Theme.m3Expressive && root.visible && !Theme.motionOff
+                && root.reveal > 0.01
         }
 
         M3AnimatedShape {
@@ -468,14 +458,9 @@ Item {
             cycleInterval: 4200
             animate: Theme.m3Expressive && root.visible && !Theme.motionOff
             color: Theme.withAlpha(Theme.primary, 0.16)
-            RotationAnimator on rotation {
-                from: 360
-                to: 0
-                duration: 46000
-                loops: Animation.Infinite
-                running: Theme.m3Expressive && root.visible && !Theme.motionOff
-                    && root.reveal > 0.01
-            }
+            spinDuration: -46000
+            spinning: Theme.m3Expressive && root.visible && !Theme.motionOff
+                && root.reveal > 0.01
         }
 
         M3AnimatedShape {
@@ -491,14 +476,9 @@ Item {
             cycleInterval: 3600
             animate: Theme.m3Expressive && root.visible && !Theme.motionOff
             color: Theme.withAlpha(Theme.accentAlt, 0.18)
-            RotationAnimator on rotation {
-                from: 0
-                to: 360
-                duration: 38000
-                loops: Animation.Infinite
-                running: Theme.m3Expressive && root.visible && !Theme.motionOff
-                    && root.reveal > 0.01
-            }
+            spinDuration: 38000
+            spinning: Theme.m3Expressive && root.visible && !Theme.motionOff
+                && root.reveal > 0.01
         }
     }
 
@@ -598,14 +578,9 @@ Item {
                     color: input.activeFocus
                         ? Theme.primaryContainer
                         : Theme.surfaceContainerHighest
-                    RotationAnimator on rotation {
-                        from: 0
-                        to: 360
-                        duration: 42000
-                        loops: Animation.Infinite
-                        running: Theme.m3Expressive && root.visible
-                            && !Theme.motionOff
-                    }
+                    spinDuration: 42000
+                    spinning: Theme.m3Expressive && root.visible
+                        && !Theme.motionOff
                 }
 
                 PixelGlyph {
@@ -616,7 +591,7 @@ Item {
 
                     pixelIconSize: 19
 
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: input.activeFocus
                         ? (Theme.m3Expressive
                             ? Theme.onPrimaryContainer : Theme.accent)
@@ -707,7 +682,7 @@ Item {
 
                     pixelIconSize: 20
 
-                    pixelArt: !Theme.m3Expressive
+                    pixelArt: Theme.pixelIcons
                     color: root.messageError
                         ? Theme.red
                         : (root.fpWorking ? Theme.accent : Theme.subtext)

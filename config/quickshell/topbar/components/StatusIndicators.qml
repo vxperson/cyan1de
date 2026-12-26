@@ -77,7 +77,7 @@ Flow {
 
             pixelIconSize: 17
 
-            pixelArt: !Theme.m3Expressive
+            pixelArt: Theme.pixelIcons
             color: Theme.barInk
         }
     }
@@ -118,7 +118,7 @@ Flow {
             fontFamily: Theme.mono
             pixelSize: 14
             pixelIconSize: 18
-            pixelArt: !Theme.m3Expressive
+            pixelArt: Theme.pixelIcons
             color: Theme.barInk
         }
     }

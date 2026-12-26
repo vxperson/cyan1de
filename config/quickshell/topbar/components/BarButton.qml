@@ -31,7 +31,7 @@ Item {
     property string iconMode: ""
     property bool animationsActive: true
     readonly property bool customIcon: root.iconKind !== ""
-    readonly property bool pixelMode: !Theme.m3Expressive
+    readonly property bool pixelMode: Theme.pixelIcons
     readonly property Item activeIconItem: root.vertical ? verticalIcon : horizontalIcon
 
     // Optional hover-expanding inline progress pill (used by Volume/Brightness).

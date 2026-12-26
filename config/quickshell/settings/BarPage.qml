@@ -492,7 +492,7 @@ ColumnLayout {
                                         fontFamily: Theme.iconFont
                                         pixelSize: 9
                                         pixelIconSize: 14
-                                        pixelArt: !Theme.m3Expressive
+                                        pixelArt: Theme.pixelIcons
                                         color: clearMouse.containsMouse ? Theme.red : Theme.dim
                                     }
 
@@ -847,184 +847,226 @@ ColumnLayout {
         visible: root.section === "fonts"
         asynchronous: true
         sourceComponent: Component {
-                SectionCard {
-                    Layout.fillWidth: true
-                    visible: root.section === "fonts"
-                    title: "FONT SWITCHER"
-                    subtitle: "Pick a family for every Quickshell surface and the desktop. M3 Expressive uses Google Sans; importing a .ttf or .otf adds it to the list and selects it."
+                ColumnLayout {
+                    spacing: 14
 
-                    RowLayout {
+                    SectionCard {
                         Layout.fillWidth: true
-                        spacing: 10
+                        title: "FONT SWITCHER"
+                        subtitle: "Pick a family for every Quickshell surface and the desktop. M3 Expressive uses Google Sans; importing a .ttf or .otf adds it to the list and selects it."
 
-                        SettingLabel {
-                            Layout.preferredWidth: 130
-                            text: "Font family"
-                            tooltipText: "System-wide font family. Icons keep Nerd Font and Noto Color Emoji fallbacks."
-                        }
-
-                        OptionCombo {
+                        RowLayout {
                             Layout.fillWidth: true
-                            Layout.preferredWidth: 340
-                            options: root.app.fontFamilyOptions
-                            selected: root.app.fontFamily
-                            tooltip: "System-wide font family"
-                            onPicked: value => root.app.setFontFamily(value)
-                        }
+                            spacing: 10
 
-                        SettingsButton {
-                            text: "Use style preset"
-                            icon: "󰑐"
-                            enabled: root.app.fontCustom
-                                || root.app.fontFamily !== root.app.presetFontFor(root.app.uiStyle)
-                            tooltip: "Return to the font selected by Default or M3 Expressive"
-                            onClicked: root.app.usePresetFont()
-                        }
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: {
-                            const preset = root.app.presetFontFor(root.app.uiStyle);
-                            const google = root.app.fontGoogleSans || "Google Sans";
-                            let line = "Default preset: JetBrainsMono Nerd Font  ·  M3 Expressive preset: "
-                                + google;
-                            if (root.app.fontCustom)
-                                line += "  ·  Custom override active";
-                            else if (root.app.fontFamily !== preset
-                                    && root.app.fontFamily !== root.app.fontGoogleSans)
-                                line += "  ·  Using fallback " + root.app.fontFamily;
-                            return line;
-                        }
-                        font.family: Theme.mono
-                        font.pixelSize: 9
-                        color: Theme.dim
-                    }
-
-                    // Drag-and-drop .ttf/.otf target with accessible browse fallback.
-                    Rectangle {
-                        id: dropZone
-
-                        readonly property bool dropActive: dropArea.containsDrag
-                            || root.app.fontDragActive
-
-                        Layout.fillWidth: true
-                        implicitHeight: 112
-                        radius: Theme.m3Expressive ? Theme.rowRadius : Theme.panelRadius
-                        color: dropActive
-                            ? (Theme.m3Expressive ? Theme.primaryContainer : Theme.active)
-                            : Theme.surface
-                        border.width: 1
-                        border.color: dropActive ? Theme.primary : Theme.outlineVariant
-
-                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                        Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
-
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            width: parent.width - 24
-                            spacing: 4
-
-                            PixelGlyph {
-                                Layout.alignment: Qt.AlignHCenter
-                                glyph: "󰉏"
-                                fontFamily: Theme.iconFont
-                                pixelSize: 24
-                                pixelIconSize: 28
-                                pixelArt: !Theme.m3Expressive
-                                color: dropZone.dropActive ? Theme.primary : Theme.accent
+                            SettingLabel {
+                                Layout.preferredWidth: 130
+                                text: "Font family"
+                                tooltipText: "System-wide font family. Icons keep Nerd Font and Noto Color Emoji fallbacks."
                             }
 
-                            Text {
+                            OptionCombo {
                                 Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignHCenter
-                                text: root.app.fontImportBusy
-                                    ? "Validating font…"
-                                    : (dropZone.dropActive
-                                        ? "Drop to install and apply"
-                                        : "Drag and drop a .ttf or .otf font here")
-                                font.family: Theme.mono
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                                color: dropZone.dropActive && Theme.m3Expressive
-                                    ? Theme.onPrimaryContainer : Theme.text
-                                elide: Text.ElideRight
+                                Layout.preferredWidth: 340
+                                options: root.app.fontFamilyOptions
+                                selected: root.app.fontFamily
+                                tooltip: "System-wide font family"
+                                onPicked: value => root.app.setFontFamily(value)
                             }
 
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignHCenter
-                                text: "Installed into ~/.local/share/fonts/cyan1de-custom/"
-                                font.family: Theme.mono
-                                font.pixelSize: 8
-                                color: Theme.dim
-                                elide: Text.ElideRight
+                            SettingsButton {
+                                text: "Use style preset"
+                                icon: "󰑐"
+                                enabled: root.app.fontCustom
+                                    || root.app.fontFamily !== root.app.presetFontFor(root.app.uiStyle)
+                                tooltip: "Return to the font selected by Default or M3 Expressive"
+                                onClicked: root.app.usePresetFont()
                             }
                         }
-
-                        DropArea {
-                            id: dropArea
-                            anchors.fill: parent
-                            onEntered: function(drag) {
-                                root.app.fontDragActive = true;
-                                if (drag && drag.acceptProposedAction)
-                                    drag.acceptProposedAction();
-                            }
-                            onExited: root.app.fontDragActive = false
-                            onDropped: function(drop) {
-                                if (drop && drop.acceptProposedAction)
-                                    drop.acceptProposedAction();
-                                root.app.fontDragActive = false;
-                                if (drop && drop.hasUrls && drop.urls.length > 0)
-                                    root.app.importFontFile(drop.urls[0]);
-                                else if (drop && drop.text)
-                                    root.app.importFontFile(drop.text);
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 10
-
-                        SettingsButton {
-                            text: "Browse .ttf File"
-                            icon: "󰈙"
-                            enabled: !root.app.fontImportBusy
-                            tooltip: "Choose a .ttf or .otf font file to import"
-                            onClicked: root.app.openFontDialog()
-                        }
-
-                        SettingsButton {
-                            text: root.app.fontGoogleSans.length > 0
-                                ? "Google Sans ready" : "Install Google Sans"
-                            icon: "󰊤"
-                            enabled: !root.app.fontProvisionBusy
-                            tooltip: "Check local fonts and the AUR for Google Sans"
-                            onClicked: root.app.provisionGoogleSans(false)
-                        }
-
-                        Item { Layout.fillWidth: true }
 
                         Text {
-                            visible: root.app.fontStatus.length > 0
-                            text: root.app.fontStatus
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: {
+                                const preset = root.app.presetFontFor(root.app.uiStyle);
+                                const google = root.app.fontGoogleSans || "Google Sans";
+                                let line = "Default preset: JetBrainsMono Nerd Font  ·  M3 Expressive preset: "
+                                    + google;
+                                if (root.app.fontCustom)
+                                    line += "  ·  Custom override active";
+                                else if (root.app.fontFamily !== preset
+                                        && root.app.fontFamily !== root.app.fontGoogleSans)
+                                    line += "  ·  Using fallback " + root.app.fontFamily;
+                                return line;
+                            }
                             font.family: Theme.mono
                             font.pixelSize: 9
-                            color: root.app.fontStatusColor
-                            elide: Text.ElideRight
-                            Layout.maximumWidth: 420
+                            color: Theme.dim
+                        }
+
+                        // Drag-and-drop .ttf/.otf target with accessible browse fallback.
+                        Rectangle {
+                            id: dropZone
+
+                            readonly property bool dropActive: dropArea.containsDrag
+                                || root.app.fontDragActive
+
+                            Layout.fillWidth: true
+                            implicitHeight: 112
+                            radius: Theme.m3Expressive ? Theme.rowRadius : Theme.panelRadius
+                            color: dropActive
+                                ? (Theme.m3Expressive ? Theme.primaryContainer : Theme.active)
+                                : Theme.surface
+                            border.width: 1
+                            border.color: dropActive ? Theme.primary : Theme.outlineVariant
+
+                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                width: parent.width - 24
+                                spacing: 4
+
+                                PixelGlyph {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    glyph: "󰉏"
+                                    fontFamily: Theme.iconFont
+                                    pixelSize: 24
+                                    pixelIconSize: 28
+                                    pixelArt: Theme.pixelIcons
+                                    color: dropZone.dropActive ? Theme.primary : Theme.accent
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: root.app.fontImportBusy
+                                        ? "Validating font…"
+                                        : (dropZone.dropActive
+                                            ? "Drop to install and apply"
+                                            : "Drag and drop a .ttf or .otf font here")
+                                    font.family: Theme.mono
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    color: dropZone.dropActive && Theme.m3Expressive
+                                        ? Theme.onPrimaryContainer : Theme.text
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: "Installed into ~/.local/share/fonts/cyan1de-custom/"
+                                    font.family: Theme.mono
+                                    font.pixelSize: 8
+                                    color: Theme.dim
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            DropArea {
+                                id: dropArea
+                                anchors.fill: parent
+                                onEntered: function(drag) {
+                                    root.app.fontDragActive = true;
+                                    if (drag && drag.acceptProposedAction)
+                                        drag.acceptProposedAction();
+                                }
+                                onExited: root.app.fontDragActive = false
+                                onDropped: function(drop) {
+                                    if (drop && drop.acceptProposedAction)
+                                        drop.acceptProposedAction();
+                                    root.app.fontDragActive = false;
+                                    if (drop && drop.hasUrls && drop.urls.length > 0)
+                                        root.app.importFontFile(drop.urls[0]);
+                                    else if (drop && drop.text)
+                                        root.app.importFontFile(drop.text);
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            SettingsButton {
+                                text: "Browse .ttf File"
+                                icon: "󰈙"
+                                enabled: !root.app.fontImportBusy
+                                tooltip: "Choose a .ttf or .otf font file to import"
+                                onClicked: root.app.openFontDialog()
+                            }
+
+                            SettingsButton {
+                                text: root.app.fontGoogleSans.length > 0
+                                    ? "Google Sans ready" : "Install Google Sans"
+                                icon: "󰊤"
+                                enabled: !root.app.fontProvisionBusy
+                                tooltip: "Check local fonts and the AUR for Google Sans"
+                                onClicked: root.app.provisionGoogleSans(false)
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Text {
+                                visible: root.app.fontStatus.length > 0
+                                text: root.app.fontStatus
+                                font.family: Theme.mono
+                                font.pixelSize: 9
+                                color: root.app.fontStatusColor
+                                elide: Text.ElideRight
+                                Layout.maximumWidth: 420
+                            }
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            wrapMode: Text.WordWrap
+                            text: "Changing the font updates settings.json live for every Quickshell session and rewrites managed blocks in fontconfig (99-cyan1de-font.conf), GTK 3/4, Qt6CT, Alacritty and Firefox profiles. A proportional UI font is paired with a monospace terminal fallback."
+                            font.family: Theme.mono
+                            font.pixelSize: 9
+                            color: Theme.dim
                         }
                     }
 
-                    Text {
+                    SectionCard {
                         Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
-                        text: "Changing the font updates settings.json live for every Quickshell session and rewrites managed blocks in fontconfig (99-cyan1de-font.conf), GTK 3/4, Qt6CT, Alacritty and Firefox profiles. A proportional UI font is paired with a monospace terminal fallback."
-                        font.family: Theme.mono
-                        font.pixelSize: 9
-                        color: Theme.dim
+                        title: "ICON SET"
+                        subtitle: "Pixel art icons belong to Default and regular icons to M3 Expressive, but either set works in both styles."
+
+                        ToggleRow {
+                            Layout.fillWidth: true
+                            label: "Automatic icon set switching"
+                            labelWidth: 260
+                            hint: "Icons follow the interface style"
+                            tooltip: SettingHelp.textFor("Automatic icon set switching")
+                            checked: root.app.iconSetAuto
+                            onToggled: value => root.app.setIconSetAuto(value)
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+                            enabled: !root.app.iconSetAuto
+                            opacity: enabled ? 1 : 0.42
+
+                            SettingLabel {
+                                Layout.preferredWidth: 130
+                                text: "Icon set"
+                                tooltipText: SettingHelp.textFor("Icon set")
+                            }
+
+                            Segmented {
+                                options: [
+                                    { label: "Pixel art", value: "pixel" },
+                                    { label: "Regular", value: "regular" }
+                                ]
+                                // While automatic, show the set in use.
+                                value: Theme.pixelIcons ? "pixel" : "regular"
+                                onSelected: value => root.app.setIconSet(value)
+                            }
+                        }
                     }
                 }
         }

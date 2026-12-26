@@ -413,6 +413,7 @@ PopupWindow {
                 iconSize: 19
                 fontFamily: Theme.font
                 iconFont: Theme.iconFont
+                pixelArt: Theme.pixelIcons
             }
 
             ColumnLayout {

@@ -5,6 +5,10 @@
     "family": "JetBrainsMono Nerd Font",
     "custom": false
   },
+  "icons": {
+    "auto": true,
+    "set": ""
+  },
   "themeColors": {
     "dark": {
       "surface": "#11141b",

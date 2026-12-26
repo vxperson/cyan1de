@@ -82,6 +82,7 @@ Rectangle {
             iconSize: 13
             fontFamily: Theme.font
             iconFont: Theme.iconFont
+            pixelArt: Theme.pixelIcons
         }
 
         PixelGlyph {
@@ -91,7 +92,7 @@ Rectangle {
             fontFamily: Theme.iconFont
             pixelSize: 16
             pixelIconSize: 22
-            pixelArt: true
+            pixelArt: Theme.pixelIcons
             color: root.active ? Theme.accent : Theme.subtext
             anchors.verticalCenter: parent.verticalCenter
         }
