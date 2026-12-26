@@ -24,7 +24,9 @@ ShellRoot {
             if (agent.isRegistered)
                 return;
             console.warn("polkit: could not register, starting hyprpolkitagent");
-            Quickshell.execDetached(["systemctl", "--user", "start", "hyprpolkitagent"]);
+            Quickshell.execDetached(["sh", "-c",
+                "systemctl --user unmask --runtime hyprpolkitagent; "
+                + "systemctl --user start hyprpolkitagent"]);
             Qt.quit();
         }
     }
