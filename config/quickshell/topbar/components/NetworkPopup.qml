@@ -62,9 +62,9 @@ Item {
     function close() { if (popup.host) popup.host.closePopup(popup); }
 
     function signalIcon(strength) {
-        if (strength > 75) return "󰤨";
-        if (strength > 50) return "󰤥";
-        if (strength > 25) return "󰤢";
+        if (strength > 0.75) return "󰤨";
+        if (strength > 0.5) return "󰤥";
+        if (strength > 0.25) return "󰤢";
         if (strength > 0) return "󰤟";
         return "󰤯";
     }

@@ -410,7 +410,7 @@ Item {
 
             property real active: root.iconConnected
                 && root.iconMode === "wifi" ? 1 : 0
-            property real signal: root.clamp01(root.iconStrength / 100)
+            property real signal: root.clamp01(root.iconStrength)
             property real slash: root.iconMode === "wifi" && !root.iconOn ? 1 : 0
             property real scanPhase: 0
             readonly property bool scanning: root.kind === "network"
