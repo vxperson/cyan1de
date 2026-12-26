@@ -217,9 +217,11 @@ Item {
         property string label: ""
         property string value: ""
         property real fraction: -1
-        height: 76
-        radius: Theme.sq ? 0 : Theme.rL
+        height: Theme.m3Expressive ? 76 : 64
+        radius: Theme.round(Theme.rL)
         color: Theme.surfaceHigh
+        border.width: Theme.m3Expressive ? 0 : 1
+        border.color: Theme.border
         Column {
             anchors.verticalCenter: parent.verticalCenter
             x: 16
@@ -230,7 +232,7 @@ Item {
             Rectangle {
                 visible: meter.fraction >= 0
                 width: parent.width; height: 4
-                radius: Theme.sq ? 0 : 2
+                radius: Theme.round(2)
                 color: Theme.alpha(Theme.inkVar, 0.2)
                 Rectangle {
                     height: parent.height; radius: parent.radius
@@ -272,7 +274,7 @@ Item {
         anchors.top: meters.bottom; anchors.topMargin: 12
         x: 16
         width: parent.width - 32
-        height: 48
+        height: Theme.m3Expressive ? 48 : 34
         Search {
             id: search
             anchors.left: parent.left
@@ -350,6 +352,8 @@ Item {
             }
         }
 
+        Rectangle { visible: !Theme.m3Expressive; anchors.top: head.bottom; width: parent.width; height: 1; color: Theme.border; z: 1 }
+
         ListView {
             id: list
             anchors.top: head.bottom
@@ -368,9 +372,11 @@ Item {
                 required property string stat
                 readonly property bool on: root.selectedPid === pid
                 width: list.width
-                height: 34
-                radius: Theme.sq ? 0 : Theme.rS
+                height: Theme.m3Expressive ? 34 : 28
+                radius: Theme.round(Theme.rS)
                 color: on ? Theme.secondaryContainer : (ma.containsMouse ? Theme.surfaceHigh : "transparent")
+                border.width: on && !Theme.m3Expressive ? 1 : 0
+                border.color: Theme.accent
                 readonly property color ink: on ? Theme.inkSecondaryC : Theme.ink
                 readonly property color sub: on ? Theme.inkSecondaryC : Theme.inkVar
                 Row {
@@ -416,8 +422,10 @@ Item {
         anchors.right: parent.right; anchors.rightMargin: root.selected ? 16 : 0
         width: root.selected ? 300 : 0
         visible: root.selected !== null
-        radius: Theme.sq ? 0 : Theme.rL
+        radius: Theme.round(Theme.rL)
         color: Theme.surfaceHigh
+        border.width: Theme.m3Expressive ? 0 : 1
+        border.color: Theme.border
 
         readonly property var p: root.selected || ({ name: "", pid: 0, ppid: 0, user: "", state: "", cpu: 0, rss: 0,
             threads: 0, nice: 0, started: 0, cmd: "", exe: "", mine: false })

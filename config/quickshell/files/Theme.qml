@@ -387,7 +387,10 @@ QtObject {
     // ---------------------------------------------------------------------
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property bool dark: !lightMode
-    readonly property bool sq: false
+    // Default mode keeps the small corners of the other cyan1de apps.
+    function round(radius) {
+        return m3Expressive ? radius : Math.min(radius, controlRadius);
+    }
 
     readonly property color surfaceLowest: bg
     readonly property color surfaceLow: m3Expressive

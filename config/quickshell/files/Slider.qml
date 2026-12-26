@@ -8,7 +8,7 @@ Item {
     property real value: 0
     property bool wavy: false
     property bool playing: false
-    property real trackH: 16
+    property real trackH: Theme.m3Expressive ? 16 : 4
     property real stepSize: 0.05
     property color active: Theme.primary
     property color rest: Theme.secondaryContainer
@@ -26,7 +26,7 @@ Item {
         visible: !s.wavy
         x: 0; width: Math.max(0, s.hx - s.gap); height: s.trackH
         anchors.verticalCenter: parent.verticalCenter
-        radius: Theme.sq ? 0 : (Math.min(height / 2, 8))
+        radius: Theme.round(Math.min(height / 2, 8))
         color: s.active
     }
     Canvas {
@@ -56,16 +56,16 @@ Item {
     Rectangle {
         x: s.hx + s.gap; width: Math.max(0, s.width - x); height: s.wavy ? 4 : s.trackH
         anchors.verticalCenter: parent.verticalCenter
-        radius: Theme.sq ? 0 : (Math.min(height / 2, 8))
+        radius: Theme.round(Math.min(height / 2, 8))
         color: s.rest
     }
     // the handle
     Rectangle {
         x: s.hx - width / 2
         width: ma.pressed ? 2 : 4
-        height: s.wavy ? 22 : s.trackH + 18
+        height: s.wavy ? 22 : s.trackH + (Theme.m3Expressive ? 18 : 10)
         anchors.verticalCenter: parent.verticalCenter
-        radius: Theme.sq ? 0 : (2)
+        radius: Theme.round(2)
         color: s.active
         Behavior on width { NumberAnimation { duration: 120 } }
     }

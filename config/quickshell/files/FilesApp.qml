@@ -825,12 +825,16 @@ Item {
     Rectangle {
         id: pane
         anchors.left: side.right
-        anchors.right: parent.right; anchors.rightMargin: 8
-        anchors.top: parent.top; anchors.topMargin: 8
-        anchors.bottom: parent.bottom; anchors.bottomMargin: 8
-        radius: Theme.sq ? 0 : (Theme.rXL)
+        anchors.right: parent.right; anchors.rightMargin: Theme.m3Expressive ? 8 : 0
+        anchors.top: parent.top; anchors.topMargin: Theme.m3Expressive ? 8 : 0
+        anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.m3Expressive ? 8 : 0
+        radius: Theme.m3Expressive ? Theme.rXL : 0
         color: Theme.surfaceLow
         clip: true
+
+        Rectangle { visible: !Theme.m3Expressive; width: 1; height: parent.height; color: Theme.border; z: 1 }
+        Rectangle { visible: !Theme.m3Expressive; y: bar.height - 1; width: parent.width; height: 1; color: Theme.border; z: 1 }
+        Rectangle { visible: !Theme.m3Expressive; y: status.y; width: parent.width; height: 1; color: Theme.border; z: 1 }
 
         FilesBar { id: bar; fa: files; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top }
 
@@ -898,7 +902,7 @@ Item {
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 24
-                    width: 44; height: 44; radius: Theme.sq ? 0 : (22)
+                    width: 44; height: 44; radius: Theme.round(22)
                     color: Theme.surfaceHigh
                     visible: files.loading
                     Ic { anchors.centerIn: parent; name: "progress_activity"; color: Theme.primary

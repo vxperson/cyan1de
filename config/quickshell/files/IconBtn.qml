@@ -9,7 +9,7 @@ Rectangle {
     property string kind: "standard"
     property bool toggled: false
     property bool enabledBtn: true
-    property real iconSize: 22
+    property real iconSize: Theme.m3Expressive ? 22 : 20
     property string sound: "button"
     property color ink: kind === "filled" ? Theme.inkPrimary : (kind === "tonal" || toggled ? Theme.inkSecondaryC : Theme.inkVar)
     signal clicked(var mouse)
@@ -28,12 +28,12 @@ Rectangle {
         default: SoundFX.button()
         }
     }
-    implicitWidth: 36
-    implicitHeight: 36
-    radius: Theme.sq ? 0 : (ma.pressed ? Math.min(width, height) * 0.32 : Math.min(width, height) / 2)
+    implicitWidth: Theme.m3Expressive ? 36 : 32
+    implicitHeight: implicitWidth
+    radius: Theme.round(ma.pressed ? Math.min(width, height) * 0.32 : Math.min(width, height) / 2)
     Behavior on radius { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     color: kind === "filled" ? Theme.primary : (kind === "tonal" || toggled ? Theme.secondaryContainer : "transparent")
-    border.width: kind === "outlined" ? 1 : 0
+    border.width: kind === "outlined" || (!Theme.m3Expressive && toggled) ? 1 : 0
     border.color: Theme.outlineVariant
     opacity: enabledBtn ? 1 : 0.38
     Behavior on color { ColorAnimation { duration: 160 } }

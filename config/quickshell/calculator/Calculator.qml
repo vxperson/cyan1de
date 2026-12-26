@@ -242,7 +242,7 @@ Rectangle {
         readonly property bool isFn: kind === "fn" || kind === "mode"
         readonly property bool isClear: kind === "clear"
 
-        radius: Theme.sq ? 0 : (root.m3
+        radius: (root.m3
             ? (isEq ? Theme.rL : Theme.rM)
             : (isEq ? 18 : 12))
         color: {
@@ -357,7 +357,7 @@ Rectangle {
                     id: modeSwitch
                     width: 152
                     height: 30
-                    radius: Theme.sq ? 0 : 15
+                    radius: 15
                     color: Theme.surfaceC
                     border.width: root.m3 ? 0 : 1
                     border.color: Theme.outlineVariant
@@ -366,7 +366,7 @@ Rectangle {
                         y: 2
                         width: modeSwitch.width / 2 - 3
                         height: modeSwitch.height - 4
-                        radius: Theme.sq ? 0 : (height / 2)
+                        radius: (height / 2)
                         color: Theme.primaryContainer
                         Behavior on x {
                             NumberAnimation {
@@ -419,7 +419,7 @@ Rectangle {
                 Rectangle {
                     width: 30
                     height: 30
-                    radius: Theme.sq ? 0 : (root.m3 ? 10 : 15)
+                    radius: (root.m3 ? 10 : 15)
                     color: closeMa.containsMouse ? Theme.errorContainer : "transparent"
                     border.width: root.m3 ? 0 : 1
                     border.color: closeMa.containsMouse ? "transparent" : Theme.outlineVariant
@@ -491,7 +491,7 @@ Rectangle {
                 anchors.topMargin: 12
                 width: angleLabel.implicitWidth + 16
                 height: 20
-                radius: Theme.sq ? 0 : 10
+                radius: 10
                 color: Theme.alpha(Theme.primary, root.m3 ? 0.18 : 0.22)
                 Text {
                     id: angleLabel

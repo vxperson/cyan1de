@@ -574,7 +574,7 @@ Item {
                             id: progressKnob
                             width: progressWrap.knobSize
                             height: progressWrap.knobSize
-                            radius: Theme.sq ? 0 : (width / 2)
+                            radius: Theme.round(width / 2)
                             anchors.verticalCenter: parent.verticalCenter
                             x: progressWrap.pad + progressWrap.trackW * root.progressValue - width / 2
                             color: Theme.primary

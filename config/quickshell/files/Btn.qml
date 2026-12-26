@@ -11,13 +11,13 @@ Rectangle {
     signal clicked()
     readonly property color ink: kind === "filled" ? Theme.inkPrimary : (kind === "tonal" ? Theme.inkSecondaryC
                                  : (kind === "danger" ? Theme.inkErrorC : Theme.primary))
-    implicitHeight: 40
+    implicitHeight: Theme.m3Expressive ? 40 : 32
     implicitWidth: row.implicitWidth + (icon !== "" ? 40 : 48)
-    radius: Theme.sq ? 0 : (ma.pressed ? 12 : height / 2)
+    radius: Theme.round(ma.pressed ? 12 : height / 2)
     Behavior on radius { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     color: kind === "filled" ? Theme.primary : (kind === "tonal" ? Theme.secondaryContainer : (kind === "danger" ? Theme.errorContainer : "transparent"))
-    border.width: kind === "outlined" ? 1 : 0
-    border.color: Theme.outlineVariant
+    border.width: kind === "outlined" || (!Theme.m3Expressive && kind !== "text") ? 1 : 0
+    border.color: !Theme.m3Expressive && kind === "filled" ? Theme.accent : Theme.outlineVariant
     opacity: enabledBtn ? 1 : 0.38
     Layer { area: ma; ink: b.ink }
     Row {

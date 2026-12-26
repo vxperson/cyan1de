@@ -56,7 +56,7 @@ Item {
         // Always grow from the cursor toward the top right.
         x: Math.max(8, Math.min(ov.width - width - 8, ox + 2))
         y: Math.max(8, Math.min(ov.height - height - 8, oy - height - 6))
-        radius: Theme.sq ? 0 : (Theme.rL)
+        radius: Theme.round(Theme.rL)
         color: Theme.surfaceC
         border.width: 1
         border.color: Theme.alpha(Theme.outlineVariant, 0.6)
@@ -66,7 +66,7 @@ Item {
         transformOrigin: Item.BottomLeft
         Behavior on opacity { NumberAnimation { duration: Theme.d(menu.open ? 180 : 120) } }
         Behavior on scale { NumberAnimation { duration: Theme.d(260); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emph } }
-        Rectangle { anchors.fill: parent; anchors.margins: -1; anchors.topMargin: 4; anchors.bottomMargin: -6; radius: Theme.sq ? 0 : (parent.radius + 2); color: Qt.rgba(0, 0, 0, 0.28); z: -1 }
+        Rectangle { anchors.fill: parent; anchors.margins: -1; anchors.topMargin: 4; anchors.bottomMargin: -6; radius: Theme.round(parent.radius + 2); color: Qt.rgba(0, 0, 0, 0.28); z: -1 }
         Keys.onEscapePressed: ov.closeMenu()
         Keys.onDownPressed: step(1)
         Keys.onUpPressed: step(-1)
@@ -92,12 +92,12 @@ Item {
                     readonly property bool off: modelData.enabled === false
                     width: col.width
                     implicitWidth: rowIn.implicitWidth + 40
-                    height: modelData.sep ? 9 : 44
+                    height: modelData.sep ? 9 : (Theme.m3Expressive ? 44 : 30)
                     Rectangle { visible: !!row.modelData.sep; anchors.centerIn: parent; width: parent.width - 16; height: 1; color: Theme.outlineVariant }
                     Rectangle {
                         visible: !row.modelData.sep
                         anchors.fill: parent
-                        radius: Theme.sq ? 0 : (Theme.rS)
+                        radius: Theme.round(Theme.rS)
                         color: row.modelData.danger ? Theme.error : Theme.ink
                         opacity: row.off ? 0 : (im.pressed ? 0.14 : (im.containsMouse || menu.cur === row.index ? 0.08 : 0))
                     }
@@ -172,8 +172,10 @@ Item {
         width: Math.min(ov.width - 48, 420)
         height: dc.implicitHeight + 48
         anchors.centerIn: parent
-        radius: Theme.sq ? 0 : (Theme.rXL)
+        radius: Theme.round(Theme.rXL)
         color: Theme.surfaceHigh
+        border.width: Theme.m3Expressive ? 0 : 1
+        border.color: Theme.border
         visible: opacity > 0.01
         opacity: open ? 1 : 0
         scale: open ? 1 : 0.92
@@ -193,8 +195,8 @@ Item {
             T { visible: !!ov.dlgO.text; text: ov.dlgO.text || ""; color: Theme.inkVar; width: parent.width; wrapMode: Text.Wrap; elide: Text.ElideNone; maximumLineCount: 8 }
             Rectangle {
                 visible: ov.dlgO.field !== undefined
-                width: parent.width; height: 56
-                radius: Theme.sq ? 0 : (Theme.rXS)
+                width: parent.width; height: Theme.m3Expressive ? 56 : 34
+                radius: Theme.round(Theme.rXS)
                 color: "transparent"
                 border.width: field.activeFocus ? 2 : 1
                 border.color: field.activeFocus ? Theme.primary : Theme.outline
@@ -202,7 +204,7 @@ Item {
                     id: field
                     anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
                     verticalAlignment: TextInput.AlignVCenter
-                    font.family: Theme.font; font.pixelSize: 16
+                    font.family: Theme.font; font.pixelSize: Theme.m3Expressive ? 16 : 12
                     color: Theme.ink
                     selectionColor: Theme.alpha(Theme.primary, 0.4)
                     selectedTextColor: Theme.ink
@@ -304,8 +306,10 @@ Item {
         width: Math.min(ov.width - 48, 560)
         height: Math.min(ov.height - 48, 460)
         anchors.centerIn: parent
-        radius: Theme.sq ? 0 : (Theme.rXL)
+        radius: Theme.round(Theme.rXL)
         color: Theme.surfaceHigh
+        border.width: Theme.m3Expressive ? 0 : 1
+        border.color: Theme.border
         visible: opacity > 0.01
         opacity: ov.chooserOpen ? 1 : 0
         scale: ov.chooserOpen ? 1 : 0.92
@@ -346,7 +350,7 @@ Item {
             anchors.bottomMargin: 14
             anchors.leftMargin: 20
             anchors.rightMargin: 20
-            radius: Theme.sq ? 0 : (Theme.rL)
+            radius: Theme.round(Theme.rL)
             color: Theme.surfaceLow
             border.width: 1
             border.color: Theme.outlineVariant
@@ -380,7 +384,7 @@ Item {
                     Rectangle {
                         visible: !chItem.isHeader
                         anchors.fill: parent
-                        radius: Theme.sq ? 0 : (Theme.rS)
+                        radius: Theme.round(Theme.rS)
                         color: chItem.on ? Theme.secondaryContainer : (chMouse.containsMouse ? Theme.surfaceHigh : "transparent")
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Row {
@@ -460,7 +464,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         y: open ? ov.height - height - 20 : ov.height + 10
         Behavior on y { NumberAnimation { duration: Theme.d(360); easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emph } }
-        radius: Theme.sq ? 0 : (Theme.rM)
+        radius: Theme.round(Theme.rM)
         color: Theme.dark ? "#e3e2e6" : "#303034"
         visible: y < ov.height
         Row {
@@ -476,13 +480,13 @@ Item {
         }
         Rectangle {
             visible: ov.prog > -2
-            x: 16; width: parent.width - 32; height: 6; radius: Theme.sq ? 0 : (3)
+            x: 16; width: parent.width - 32; height: 6; radius: Theme.round(3)
             anchors.bottom: parent.bottom; anchors.bottomMargin: 13
             color: Theme.alpha(Theme.dark ? "#303034" : "#e3e2e6", 0.18)
             clip: true
             Rectangle {
                 visible: ov.prog >= 0
-                height: parent.height; radius: Theme.sq ? 0 : (3)
+                height: parent.height; radius: Theme.round(3)
                 color: Theme.mix(Theme.primary, "#000000", Theme.dark ? 0.45 : 0)
                 width: parent.width * Math.max(0, ov.prog)
                 Behavior on width { NumberAnimation { duration: 200 } }
@@ -490,7 +494,7 @@ Item {
             Rectangle {
                 id: bar
                 visible: ov.prog === -1
-                height: parent.height; radius: Theme.sq ? 0 : (3)
+                height: parent.height; radius: Theme.round(3)
                 width: parent.width * 0.3
                 color: Theme.mix(Theme.primary, "#000000", Theme.dark ? 0.45 : 0)
                 NumberAnimation on x {
@@ -519,7 +523,7 @@ Item {
         }
         width: tt.implicitWidth + 16
         height: 26
-        radius: Theme.sq ? 0 : (Theme.rXS)
+        radius: Theme.round(Theme.rXS)
         color: Theme.dark ? "#e3e2e6" : "#303034"
         opacity: shown ? 1 : 0
         visible: opacity > 0.01

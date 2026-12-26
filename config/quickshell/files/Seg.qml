@@ -7,9 +7,9 @@ Rectangle {
     property var options: []
     property string value: ""
     signal picked(string key)
-    implicitHeight: 36
+    implicitHeight: Theme.m3Expressive ? 36 : 30
     implicitWidth: row.implicitWidth
-    radius: Theme.sq ? 0 : (height / 2)
+    radius: Theme.round(height / 2)
     color: "transparent"
     border.width: 1
     border.color: Theme.outlineVariant
@@ -28,7 +28,7 @@ Rectangle {
                 color: on ? Theme.secondaryContainer : "transparent"
                 Behavior on color { ColorAnimation { duration: 160 } }
                 Rectangle { visible: index > 0; width: 1; height: parent.height; color: Theme.outlineVariant }
-                Layer { area: sm; ink: Theme.inkSecondaryC; radius: Theme.sq ? 0 : (0) }
+                Layer { area: sm; ink: Theme.inkSecondaryC; radius: Theme.round(0) }
                 Row {
                     id: inner
                     anchors.centerIn: parent

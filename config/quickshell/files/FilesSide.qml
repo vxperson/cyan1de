@@ -54,10 +54,10 @@ Item {
                     spacing: 10
                     CyanIcon {
                         icon: "cyan1de-files"
-                        size: 34
+                        size: Theme.m3Expressive ? 34 : 22
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    T { text: "cyan1de Files"; role: "headline"; font.pixelSize: 22; anchors.verticalCenter: parent.verticalCenter }
+                    T { text: "cyan1de Files"; role: "headline"; font.pixelSize: Theme.m3Expressive ? 22 : 14; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
             Item { width: 1; height: 6 }
