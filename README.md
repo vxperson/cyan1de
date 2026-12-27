@@ -60,6 +60,7 @@ cyan1de targets **Arch Linux** or a derivative because `cyanctl` installs packag
 - `python`, `xdg-utils`, `ripgrep`, `wl-clipboard`
 - `hyprpicker`, `wf-recorder`, `ffmpeg`
 - `flatpak`, `base-devel`, `git` for the package store
+- `udisks2` and `libnotify` for mounting drives in Files and the device notifications
 - `fontconfig` (`fc-list`, `fc-cache`, `fc-scan`) and `python` for the Font Switcher and style font loading
 
 You can decline package installation with `--no-packages` (or answer `n` to the prompt) and install them yourself.

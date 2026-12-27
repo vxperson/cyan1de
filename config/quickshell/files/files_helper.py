@@ -112,6 +112,51 @@ def user_dirs():
     return d
 
 
+# EFI, Microsoft reserved and Windows recovery partitions are not for browsing
+SYSTEM_PARTS = ("c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "e3c9e316-0b5c-4db8-817d-f92df00215ae",
+                "de94bba4-06d1-4d40-a16a-bfd50179d6ac")
+
+
+def unmounted_in(devices, parent=None):
+    """Mountable filesystems in an `lsblk -J` tree that are not mounted."""
+    found = []
+    for d in devices:
+        removable = bool(d.get("hotplug") or d.get("rm") or d.get("tran") == "usb"
+                         or (parent or {}).get("removable"))
+        model = (d.get("model") or (parent or {}).get("model") or "").strip()
+        fstype = d.get("fstype") or ""
+        if (fstype and fstype not in ("swap", "crypto_LUKS", "linux_raid_member", "LVM2_member", "squashfs")
+                and not any(d.get("mountpoints") or []) and str(d.get("parttype")).lower() not in SYSTEM_PARTS
+                and d.get("type") in ("disk", "part")):
+            name = d.get("label") or model or (str(d.get("size")) + " drive")
+            found.append({"name": name, "path": "", "device": d["path"], "icon": "usb" if removable else "hard_drive",
+                          "removable": removable, "unmounted": True, "total": 0, "free": 0})
+        found += unmounted_in(d.get("children") or [], {"removable": removable, "model": model})
+    return found
+
+
+def unmounted():
+    try:
+        r = subprocess.run(["lsblk", "-J", "-o", "NAME,PATH,TYPE,FSTYPE,LABEL,SIZE,MOUNTPOINTS,HOTPLUG,RM,TRAN,MODEL,PARTTYPE"],
+                           capture_output=True, text=True, timeout=10, check=True)
+        return unmounted_in(json.loads(r.stdout)["blockdevices"])
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return []
+
+
+def mount(device, removable):
+    """Mount as the logged-in user, always behind a password prompt."""
+    # Linux lets the desktop user mount removable drives without asking, so ask first.
+    # For internal drives udisks brings up the prompt itself.
+    if removable and subprocess.run(["pkexec", "/usr/bin/true"], capture_output=True).returncode != 0:
+        return out({"error": "Not mounted: no password given"})
+    r = subprocess.run(["udisksctl", "mount", "-b", device], capture_output=True, text=True)
+    where = r.stdout.partition(" at ")[2].strip().rstrip(".") if r.returncode == 0 else ""
+    if not where:
+        return out({"error": "Could not mount it: " + (r.stderr.strip().splitlines() or ["unknown error"])[-1]})
+    out({"path": where})
+
+
 def places():
     ud = user_dirs()
     names = [("DESKTOP", "Desktop", "desktop_windows"), ("DOCUMENTS", "Documents", "description"), ("DOWNLOAD", "Downloads", "download"),
@@ -160,6 +205,7 @@ def places():
                 drive(os.path.basename(mp), mp, "usb" if mp.startswith(("/run/media/", "/media/")) else "hard_drive", True)
     except OSError:
         pass
+    drives += unmounted()
     n = 0
     try:
         n = len(os.listdir(TRASH + "/files"))
@@ -1323,6 +1369,8 @@ def main():
         print(__doc__)
         return
     c = a[0]
+    if c == "mount":
+        return mount(a[1], a[2:] == ["removable"])
     if c == "places":
         places()
     elif c == "recent":

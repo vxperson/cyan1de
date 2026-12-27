@@ -860,11 +860,13 @@ ShellRoot {
     }
 
     onPasswordOpenChanged: {
-        if (root.passwordOpen)
+        if (root.passwordOpen) {
+            SoundFX.passwordPrompt();
             Qt.callLater(function () {
                 if (passwordField)
                     passwordField.forceActiveFocus(Qt.PopupFocusReason);
             });
+        }
     }
 
     onDetailOpenChanged: {

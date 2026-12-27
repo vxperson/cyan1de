@@ -102,6 +102,7 @@ ShellRoot {
         id: card
 
         property var flow: null
+        Component.onCompleted: SoundFX.passwordPrompt()
         readonly property bool waiting: !!flow && !flow.isResponseRequired
 
         function submit() {

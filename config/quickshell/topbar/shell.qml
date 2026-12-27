@@ -213,6 +213,12 @@ ShellRoot {
     // Hyprland draws the software cursor after every layer surface, so the
     // dim overlay cannot cover it. The helper switches a dimmed Xcursor theme
     // when the cursor is over a software-brightness monitor.
+    // Notifications for USB and storage devices being plugged in or removed.
+    Process {
+        running: true
+        command: ["python3", Quickshell.env("HOME") + "/.config/quickshell/topbar/device-watch.py"]
+    }
+
     Process {
         id: cursorDimProcess
         command: [Brightness.cursorDimScript]

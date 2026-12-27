@@ -27,6 +27,7 @@ ColumnLayout {
     property string fpSelectedFinger: ""
     property string fpHoveredFinger: ""
     property bool fpPasswordOpen: false
+    onFpPasswordOpenChanged: if (fpPasswordOpen) SoundFX.passwordPrompt()
     property string fpPasswordError: ""
     property bool fpSudoActive: false
     property bool fpSudoBusy: false
@@ -662,6 +663,8 @@ ColumnLayout {
     }
 
     onFpSudoPasswordOpenChanged: {
+        if (fpSudoPasswordOpen)
+            SoundFX.passwordPrompt();
         if (root.fpSudoPasswordOpen) {
             fpSudoAuthDialog.open();
             fpSudoField.text = "";
@@ -672,6 +675,8 @@ ColumnLayout {
     }
 
     onFpPolkitPasswordOpenChanged: {
+        if (fpPolkitPasswordOpen)
+            SoundFX.passwordPrompt();
         if (root.fpPolkitPasswordOpen) {
             fpPolkitAuthDialog.open();
             fpPolkitField.text = "";
@@ -682,6 +687,8 @@ ColumnLayout {
     }
 
     onFpDeletePasswordOpenChanged: {
+        if (fpDeletePasswordOpen)
+            SoundFX.passwordPrompt();
         if (root.fpDeletePasswordOpen) {
             fpDeleteAuthDialog.open();
             fpDeleteField.text = "";

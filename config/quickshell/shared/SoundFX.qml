@@ -80,6 +80,9 @@ Item {
         case "lock": return "lock.wav";
         case "unlock": return "unlock.wav";
         case "passwordwrong": return "passwordwrong.wav";
+        case "passwordprompt": return "passwordprompt.wav";
+        case "devicein": return "devicein.wav";
+        case "deviceout": return "deviceout.wav";
         case "opencloseqsapplet": return "opencloseqsapplet.wav";
         case "slidersnap": return "slidersnap.wav";
         case "workspaceswitch": return "workspaceswitch.wav";
@@ -178,6 +181,10 @@ Item {
         root.play("passwordwrong");
     }
 
+    function passwordPrompt() {
+        root.play("passwordprompt");
+    }
+
     function openCloseApplet() {
         root.play("opencloseqsapplet");
     }
@@ -200,7 +207,9 @@ Item {
     function notify(appName, summary) {
         const app = String(appName || "").toLowerCase();
         const text = String(summary || "").toLowerCase();
-        if (app.indexOf("battery") !== -1 || text.indexOf("low battery") !== -1)
+        if (app === "cyan1de devices")
+            root.play(text.indexOf("removed") !== -1 ? "deviceout" : "devicein");
+        else if (app.indexOf("battery") !== -1 || text.indexOf("low battery") !== -1)
             root.play("lowbattery");
         else if (app.indexOf("calendar") !== -1 || app.indexOf("timetable") !== -1)
             root.play("calendartimetable");

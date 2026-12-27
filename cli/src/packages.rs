@@ -34,6 +34,8 @@ pub const PACKAGES: &[&str] = &[
     "noto-fonts-emoji",
     "python",
     "fontconfig",
+    "udisks2",
+    "libnotify",
     "xdg-utils",
     "ripgrep",
     "wl-clipboard",

@@ -94,8 +94,12 @@ Item {
                 NavItem { required property var modelData; fa: side.fa; rail: side.rail; icon: modelData.icon; text: modelData.name; path: modelData.path
                     usage: modelData.total > 0 ? 1 - modelData.free / modelData.total : -1
                     sub: Theme.size(modelData.free) + " free of " + Theme.size(modelData.total)
-                    on: side.fa.mode === "folder" && side.fa.cur === modelData.path; onClicked: side.fa.go(modelData.path)
-                    onMenu: function(it, mx, my) { if (modelData.removable) Ui.menu([{ icon: "eject", text: "Unmount", act: function() { side.fa.unmount(modelData.path) } }], it, mx, my) } }
+                    opacity: modelData.unmounted ? 0.55 : 1
+                    on: side.fa.mode === "folder" && side.fa.cur === modelData.path
+                    onClicked: modelData.unmounted ? side.fa.mount(modelData) : side.fa.go(modelData.path)
+                    onMenu: function(it, mx, my) {
+                        if (modelData.unmounted) Ui.menu([{ icon: "hard_drive", text: "Mount", act: function() { side.fa.mount(modelData) } }], it, mx, my)
+                        else if (modelData.removable) Ui.menu([{ icon: "eject", text: "Unmount", act: function() { side.fa.unmount(modelData.path) } }], it, mx, my) } }
             }
             Item { width: 1; height: 8 }
             Rectangle { width: parent.width - 24; x: 12; height: 1; color: Theme.outlineVariant; visible: !side.rail }

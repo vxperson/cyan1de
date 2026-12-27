@@ -105,7 +105,7 @@ Item {
     onPinnedChanged: savePrefs()
 
     function loadPlaces() { Sys.run(["places"], function(j) { if (j) files.places = j }) }
-    Timer { interval: 15000; running: true; repeat: true; onTriggered: files.loadPlaces() }
+    Timer { interval: 4000; running: true; repeat: true; onTriggered: files.loadPlaces() }
 
     // ---------------------------------------------------------------- models
     FolderListModel {
@@ -483,6 +483,13 @@ Item {
         bmT.restart()
     }
     Timer { id: bmT; interval: 400; onTriggered: files.loadPlaces() }
+    function mount(d) {
+        Sys.run(["mount", d.device].concat(d.removable ? ["removable"] : []), function(r) {
+            if (!files.done(r)) return
+            files.loadPlaces()
+            files.go(r.path)
+        })
+    }
     function unmount(p) {
         Sys.sh('d="$(findmnt -no SOURCE --target "$1")"; udisksctl unmount -b "$d" >/dev/null 2>&1 || gio mount -u "$1" >/dev/null 2>&1 || notify-send "cyan1de Files" "It could not be unmounted (is something still using it?)"', [p])
         if (cur.indexOf(p) === 0) go(Theme.home)
