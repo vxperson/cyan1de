@@ -784,14 +784,21 @@ capture_target_dir() {
 
 # wf-recorder cannot scale via a simple flag, so use its ffmpeg filter option.
 # Pad preserves aspect ratio instead of stretching a 16:10 display to 16:9.
-capture_scale_filter() {
+# Hyprland delivers rotated monitors upright, but wf-recorder turns them again
+# unless the filter mentions a flip, hence the "@hflip" label. It flips nothing.
+capture_video_filter() {
     local value="$1" width height
     if [[ "$value" == "native" || ! "$value" =~ ^[0-9]+x[0-9]+$ ]]; then
+        if [[ "$(capture_video_encoder)" == "h264_vaapi" ]]; then
+            printf 'scale_vaapi@hflip=format=nv12:out_range=full\n'
+        else
+            printf 'null@hflip\n'
+        fi
         return 0
     fi
     width="${value%x*}"
     height="${value#*x}"
-    printf '%s\n' "scale=$width:$height:force_original_aspect_ratio=decrease,pad=$width:$height:(ow-iw)/2:(oh-ih)/2"
+    printf '%s\n' "scale@hflip=$width:$height:force_original_aspect_ratio=decrease,pad=$width:$height:(ow-iw)/2:(oh-ih)/2"
 }
 
 capture_unique_file() {

@@ -237,7 +237,7 @@ run_replay() {
     output="$(capture_resolve_display "$clip_display")"
     [[ -n "$output" ]] && args+=(-o "$output")
     args+=(-r "$clip_fps")
-    filter="$(capture_scale_filter "$clip_resolution")"
+    filter="$(capture_video_filter "$clip_resolution")"
     [[ -n "$filter" ]] && args+=(-F "$filter")
     args+=("${encoder_args[@]}")
     args+=(-p "g=$((clip_fps * segment_seconds))" -y -f "$fifo")

@@ -70,7 +70,7 @@ start_recorder() {
     fi
     [[ -n "$output" ]] && args+=(-o "$output")
     [[ "$rec_fps" -gt 0 ]] && args+=(-r "$rec_fps")
-    filter="$(capture_scale_filter "$rec_resolution")"
+    filter="$(capture_video_filter "$rec_resolution")"
     [[ -n "$filter" ]] && args+=(-F "$filter")
     args+=("${encoder_args[@]}")
     [[ "$rec_fps" -gt 0 ]] && args+=(-p "g=$rec_fps")

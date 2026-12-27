@@ -136,9 +136,11 @@ PanelWindow {
         overlay.captureTarget = path;
         overlay.capturePending = true;
         captureProc.serial = overlay.captureSerial;
+        // The "@hflip" label stops wf-recorder from rotating frames that
+        // Hyprland already delivers upright (see capture/common.sh).
         captureProc.command = [
             "wf-recorder", "--no-dmabuf", "-o", overlay.screen.name,
-            "-c", "png", "-f", path
+            "-F", "null@hflip", "-c", "png", "-f", path
         ];
         captureProc.running = true;
     }
